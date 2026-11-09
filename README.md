@@ -137,6 +137,7 @@ LP02-DUOX/
   * Definición y sustitución de macros de objeto y con parámetros: `#define SUMA(x, y) ((x) + (y))`.
   * Compilación condicional anidable: `#ifdef`, `#ifndef`, `#else`, `#endif`.
   * Eliminación de directivas e inserción limpia de texto para el siguiente módulo.
+* **Documentación detallada:** arquitectura, pila de fuentes, resolución de includes, explicación archivo por archivo y pruebas en [`preprocesador/README.md`](preprocesador/README.md).
 
 ### 4.2 Analizador Léxico del Compilador (`AnalizadorLexico/`) — Inciso d
 * **Herramientas:** FLEX + Lenguaje C (C99).

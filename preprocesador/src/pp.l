@@ -1,9 +1,27 @@
-/* pp.l - preprocesador del SPL de DUOS (FLEX).
+/* pp.l - preprocesador del SPL de DUOS (especificación FLEX).
  *
- * Reconoce, al inicio de línea, las macros de incluir y definir, las
- * condicionales y el resto de directivas; expande las macros en el texto y
- * copia sin tocar cadenas, caracteres y comentarios. La pila de buffers de
- * FLEX es la que resuelve #include y las expansiones anidadas.
+ * Entrada : fuente de texto (.spl / .asm) con directivas y macros.
+ * Salida  : el mismo texto sin directivas y con las macros expandidas.
+ *
+ * Idea general
+ * ------------
+ *  1. Las directivas se reconocen solo al inicio de línea (^) para no
+ *     confundirlas con texto normal.
+ *  2. Cada archivo incluido y cada cuerpo de macro expandido se procesa desde
+ *     un buffer propio de FLEX. La pila `pila` guarda el frame anterior y
+ *     `<<EOF>>` lo restaura. Así se resuelven #include y expansiones anidadas
+ *     sin recursión de funciones.
+ *  3. La tabla de macros vive en macros.c. Aquí solo se consulta para decidir
+ *     si un identificador se emite tal cual o se sustituye.
+ *  4. El estado condicional (#ifdef/#ifndef) es una pila aparte que decide si
+ *     el texto se emite/expande (ACTIVO) o se descarta.
+ *
+ * Convenciones
+ * ------------
+ *   dir_*        acción de una directiva.
+ *   emitir()     copia el lexema actual a la salida si el bloque está activo.
+ *   contar()     actualiza el número de línea del frame en curso.
+ *   errorf()/aviso() reportan con el archivo y línea del frame en curso.
  */
 %{
 #include <stdio.h>
@@ -13,37 +31,45 @@
 #include <stdarg.h>
 #include "pp.h"
 
-#define MAX_PILA    256
-#define MAX_COND    128
-#define MAX_RUTAS    16
-#define MAX_ANIDAR   32
-#define MAX_ACTIVAS  64
+/* Cotas de las estructuras de control. */
+#define MAX_PILA    256   /* frames simultáneos (archivos + expansiones) */
+#define MAX_COND    128   /* bloques condicionales anidados */
+#define MAX_RUTAS    16   /* directorios -I */
+#define MAX_ANIDAR   32   /* profundidad máxima de #include */
+#define MAX_ACTIVAS  64   /* macros expandiéndose simultáneamente */
 
+/* Un frame representa "de dónde estoy leyendo ahora": el archivo principal,
+ * un archivo incluido o el cuerpo de una macro en expansión. */
 typedef enum { F_ARCHIVO, F_EXPANSION } TipoFuente;
 
 typedef struct {
-    struct yy_buffer_state *buf;
-    FILE *archivo;
-    TipoFuente tipo;
-    char *nombre;
-    char *dir;
-    const char *activa;
-    int linea;
-    int cond_al_entrar;
+    struct yy_buffer_state *buf; /* buffer de FLEX asociado al frame */
+    FILE *archivo;               /* descriptor abierto (solo F_ARCHIVO) */
+    TipoFuente tipo;             /* archivo o expansión de macro */
+    char *nombre;                /* nombre visible en los diagnósticos */
+    char *dir;                   /* directorio para resolver #include relativos */
+    const char *activa;          /* macro en expansión (solo F_EXPANSION) */
+    int linea;                   /* línea actual dentro de este frame */
+    int cond_al_entrar;          /* ncond al entrar; detecta bloques sin cerrar */
 } Fuente;
 
-static Fuente pila[MAX_PILA];
-static int tope = -1;
-static const char *activas[MAX_ACTIVAS];
+/* Estado global del procesador (un solo archivo de entrada por ejecución). */
+static Fuente pila[MAX_PILA];        /* pila de fuentes (frame actual = tope) */
+static int tope = -1;                /* índice del frame actual; -1 = vacía */
+static const char *activas[MAX_ACTIVAS]; /* macros que se están expandiendo */
 static int nactivas = 0;
-static char *rutas[MAX_RUTAS];
+static char *rutas[MAX_RUTAS];       /* directorios de búsqueda (-I) */
 static int nrutas = 0;
+/* Pila de condicionales. `padre` indica si el bloque contenedor estaba activo
+ * al abrir este; así un #ifdef dentro de una rama inactiva no se activa. */
 static struct { int padre, rama, visto_else, linea; } cond[MAX_COND];
 static int ncond = 0;
-static int anidados = 0;
+static int anidados = 0;             /* profundidad actual de #include */
 
-int pp_fallos = 0;
+int pp_fallos = 0;                   /* errores acumulados (código de salida) */
 
+/* Un bloque está activo si no hay condicionales o si tanto el padre como la
+ * rama actual del bloque de cima lo están. */
 #define ACTIVO (ncond == 0 || (cond[ncond - 1].padre && cond[ncond - 1].rama))
 
 static void emitir(void);
@@ -74,15 +100,20 @@ static char *sin_continuaciones(const char *);
 
 %option noyywrap nodefault nounput 8bit
 
-ESP      [ \t]
-NL       \r?\n
-NOMBRE   [A-Za-z_][A-Za-z0-9_]*
-CADENA   \"[^\"\n]*\"
-ANGULO   "<"[^>\n]*">"
-COMENT   ({ESP}*(";"|\/\/)[^\n]*)?
-CUERPO   ([^\\\n]|\\{NL}|\\[^\n])*
-PARAMS   \({ESP}*({NOMBRE}{ESP}*(,{ESP}*{NOMBRE}{ESP}*)*)?\)
+    /* --- Patrones reutilizables -----------------------------------------
+     * Se definen una vez y se referencian como {NOMBRE} en las reglas. */
+ESP      [ \t]                 /* blancos horizontales */
+NL       \r?\n                 /* fin de línea Unix o Windows */
+NOMBRE   [A-Za-z_][A-Za-z0-9_]* /* identificador estilo C */
+CADENA   \"[^\"\n]*\"          /* cadena simple: sin saltos; se copia literal */
+ANGULO   "<"[^>\n]*">"         /* ruta entre <...> para #include */
+COMENT   ({ESP}*(";"|\/\/)[^\n]*)?  /* comentario opcional al final de directiva */
+CUERPO   ([^\\\n]|\\{NL}|\\[^\n])*  /* cuerpo de #define; \ + NL continúa */
+PARAMS   \({ESP}*({NOMBRE}{ESP}*(,{ESP}*{NOMBRE}{ESP}*)*)?\)  /* (a, b) opcional */
 
+    /* Palabras clave de directivas, insensibles a mayúsculas/minúsculas.
+     * FLEX no tiene flag "case-insensitive", así que se escribe cada letra como
+     * una clase [Xx]. */
 INCLUDE  [Ii][Nn][Cc][Ll][Uu][Dd][Ee]
 DEFINE   [Dd][Ee][Ff][Ii][Nn][Ee]
 UNDEF    [Uu][Nn][Dd][Ee][Ff]
@@ -93,6 +124,12 @@ ENDIF    [Ee][Nn][Dd][Ii][Ff]
 ERROR    [Ee][Rr][Rr][Oo][Rr]
 
 %%
+  /* --------------------------------------------------------------------
+   * REGLAS DE DIRECTIVAS
+   * Todas van ancladas con ^ y toleran blancos delante. No emiten texto:
+   * solo cambian el estado (tabla de macros, pila de fuentes o pila de
+   * condicionales).
+   * -------------------------------------------------------------------- */
 ^{ESP}*"#"{ESP}*{INCLUDE}{ESP}+({CADENA}|{ANGULO}){COMENT}{ESP}*{NL}?   { contar(yytext); dir_include(yytext); }
 ^{ESP}*"."{ESP}*{INCLUDE}{ESP}+({CADENA}|{ANGULO}){COMENT}{ESP}*{NL}?   { contar(yytext); dir_include(yytext); }
 ^{ESP}*"#"{ESP}*{DEFINE}{ESP}+{NOMBRE}{PARAMS}?([ \t]+{CUERPO})?{NL}?   { dir_define(yytext); contar(yytext); }
@@ -102,24 +139,42 @@ ERROR    [Ee][Rr][Rr][Oo][Rr]
 ^{ESP}*"#"{ESP}*{ELSE}{COMENT}{ESP}*{NL}?                               { dir_else(); contar(yytext); }
 ^{ESP}*"#"{ESP}*{ENDIF}{COMENT}{ESP}*{NL}?                              { dir_endif(); contar(yytext); }
 ^{ESP}*"#"{ESP}*{ERROR}{ESP}+[^\n]*{NL}?                                { dir_error(yytext); contar(yytext); }
+  /* Cualquier otra #directiva se reporta (solo si el bloque está activo). */
 ^{ESP}*"#"{ESP}*{NOMBRE}[^\n]*{NL}?                                     { if (ACTIVO) errorf("directiva no soportada: %.*s", (int)strcspn(yytext, "\r\n"), yytext); contar(yytext); }
+  /* Directivas del ensamblador (.WORD, .DOUBLE, ...): no son del
+   * preprocesador, así que se copian a la salida. */
 ^{ESP}*"."[A-Za-z_][A-Za-z0-9_]*                                        { emitir(); }
 
+  /* --------------------------------------------------------------------
+   * REGLAS DE TEXTO NORMAL
+   * -------------------------------------------------------------------- */
+  /* Posible llamada a macro con parámetros: NOMBRE seguido de '(' (con
+   * blancos opcionales). Si NOMBRE no es macro, llamada() lo emite igual. */
 {NOMBRE}{ESP}*"("   { llamada(yytext, (size_t)(strcspn(yytext, " \t("))); }
+  /* Identificador suelto: puede ser macro objeto o texto normal. */
 {NOMBRE}            { identificador(yytext); }
+  /* Literales y comentarios: se copian tal cual, sin expandir macros. */
 {CADENA}            { emitir(); }
 "'"([^'\\\n]|\\.)*"'"   { emitir(); }
 ";"[^\n]*           { emitir(); }
 "//"[^\n]*          { emitir(); }
 "/*"([^*]|\*+[^*/])*\*+"/"  { emitir(); contar(yytext); }
+  /* Saltos de línea, blancos y cualquier otro carácter. */
 {NL}                { emitir(); contar(yytext); }
 [ \t\r]+            { emitir(); }
 .                   { emitir(); }
+  /* Fin de un buffer: si queda un frame anterior, se desapila y el lexer
+   * continúa en él; si no, termina la ejecución. */
 <<EOF>>             { if (tope <= 0) { if (ncond) errorf("faltó #endif (el #if de la línea %d quedó abierto)", cond[ncond - 1].linea); yyterminate(); } desempujar(); if (tope < 0) yyterminate(); }
 
 %%
-/* ------------------------------------------------------------- utilidades */
+/* ======================================================================
+ * UTILIDADES BÁSICAS
+ * ==================================================================== */
 
+/* Suma al frame actual las líneas contenidas en `s`.
+ * Se llama con el lexema de cada regla que puede incluir saltos de línea
+ * (directivas, NL, comentarios de bloque). */
 static void contar(const char *s) {
     if (tope < 0)
         return;
@@ -128,6 +183,9 @@ static void contar(const char *s) {
             pila[tope].linea++;
 }
 
+/* Reporta un error con el formato "archivo:línea: error: mensaje".
+ * Usa el frame de cima, de modo que el diagnóstico apunta al archivo
+ * incluido y no al que lo incluye. Incrementa pp_fallos. */
 static void errorf(const char *fmt, ...) {
     va_list ap;
     if (tope >= 0)
@@ -141,6 +199,8 @@ static void errorf(const char *fmt, ...) {
     pp_fallos++;
 }
 
+/* Igual que errorf(), pero no incrementa pp_fallos: es solo una advertencia
+ * (por ejemplo, redefinir una macro con otro cuerpo). */
 static void aviso(const char *fmt, ...) {
     va_list ap;
     if (tope >= 0)
@@ -153,11 +213,19 @@ static void aviso(const char *fmt, ...) {
     fputc('\n', stderr);
 }
 
+/* Copia el lexema actual a la salida, pero solo si el bloque condicional
+ * está activo. Es el único punto por el que el texto llega a yyout. */
 static void emitir(void) {
     if (ACTIVO)
         fputs(yytext, yyout);
 }
 
+/* ======================================================================
+ * PILA DE FUENTES
+ * ==================================================================== */
+
+/* Apila un buffer nuevo y pasa a leer de él.
+ * Guarda el estado necesario para restaurarlo al llegar a su EOF. */
 static void empujar(struct yy_buffer_state *buf, TipoFuente tipo, char *nombre, char *dir,
                     const char *act, FILE *archivo, int linea) {
     if (tope + 1 >= MAX_PILA) {
@@ -176,6 +244,9 @@ static void empujar(struct yy_buffer_state *buf, TipoFuente tipo, char *nombre, 
     yy_switch_to_buffer(buf);
 }
 
+/* Cierra el frame de cima y vuelve al anterior.
+ * Verifica que el frame no deje condicionales abiertos; libera archivo,
+ * buffer y cadenas, y restaura el buffer de FLEX del frame previo. */
 static void desempujar(void) {
     Fuente *f = &pila[tope];
     if (ncond != f->cond_al_entrar) {
@@ -198,6 +269,8 @@ static void desempujar(void) {
         yy_switch_to_buffer(pila[tope].buf);
 }
 
+/* ¿La macro `nombre` ya se está expandiendo? Sirve para cortar la recursión
+ * (por ejemplo, #define A A). */
 static int activa(const char *nombre) {
     for (int i = 0; i < nactivas; i++)
         if (strcmp(activas[i], nombre) == 0)
@@ -205,6 +278,9 @@ static int activa(const char *nombre) {
     return 0;
 }
 
+/* Expande una macro: apila su texto como un buffer nuevo.
+ * `texto` es el cuerpo ya sustituido; `macro` es el nombre para el control
+ * de recursión y para los diagnósticos. */
 static void expandir(const char *texto, const char *macro) {
     if (nactivas >= MAX_ACTIVAS || tope + 1 >= MAX_PILA) {
         errorf("expansión de %s demasiado profunda", macro);
@@ -222,6 +298,12 @@ static void expandir(const char *texto, const char *macro) {
     activas[nactivas++] = macro;
 }
 
+/* ======================================================================
+ * RESOLUCIÓN DE #include
+ * ==================================================================== */
+
+/* Devuelve una copia del directorio de `ruta` ("." si no tiene '/').
+ * Solo se considera el separador '/'. */
 static char *dir_de(const char *ruta) {
     const char *barra = strrchr(ruta, '/');
     if (!barra)
@@ -237,6 +319,7 @@ static char *dir_de(const char *ruta) {
     return d;
 }
 
+/* Construye "dir/nombre" en memoria nueva. */
 static char *unir(const char *dir, const char *nombre) {
     size_t n = strlen(dir) + strlen(nombre) + 2;
     char *r = malloc(n);
@@ -245,6 +328,8 @@ static char *unir(const char *dir, const char *nombre) {
     return r;
 }
 
+/* Intenta abrir `dir/pedido`. Si lo logra, deja en *resuelto la ruta usada
+ * (para diagnósticos y para resolver includes relativos al archivo). */
 static FILE *buscar(const char *dir, const char *pedido, char **resuelto) {
     char *ruta = unir(dir, pedido);
     if (!ruta)
@@ -257,6 +342,14 @@ static FILE *buscar(const char *dir, const char *pedido, char **resuelto) {
     return f;
 }
 
+/* Resuelve y apila un archivo incluido.
+ *
+ * Orden de búsqueda para "...":
+ *   1. ruta absoluta;
+ *   2. directorio del archivo que incluye;
+ *   3. directorios -I;
+ *   4. ruta relativa al directorio de trabajo.
+ * Para <...> solo se consultan los -I. */
 static void incluir(const char *pedido, int angular) {
     if (anidados >= MAX_ANIDAR) {
         errorf("profundidad de #include excedida (%d)", MAX_ANIDAR);
@@ -288,14 +381,20 @@ static void incluir(const char *pedido, int angular) {
     anidados++;
 }
 
-/* ------------------------------------------------------------- directivas */
+/* ======================================================================
+ * DIRECTIVAS
+ * ==================================================================== */
 
+/* Avanza sobre espacios y tabulaciones. */
 static const char *salta_blancos(const char *p) {
     while (*p == ' ' || *p == '\t')
         p++;
     return p;
 }
 
+/* Copia en `destino` el identificador que empieza en `p` y devuelve su
+ * longitud. El llamador ya garantiza (por la regla FLEX) que el primer
+ * carácter es válido. */
 static int lee_nombre(const char *p, char *destino, size_t max) {
     size_t n = 0;
     while ((isalnum((unsigned char)*p) || *p == '_') && n + 1 < max)
@@ -304,6 +403,9 @@ static int lee_nombre(const char *p, char *destino, size_t max) {
     return (int)n;
 }
 
+/* #include "archivo" o .INCLUDE "archivo".
+ * Localiza el delimitador ("..." o <...>), extrae el nombre y delega en
+ * incluir(). Si el bloque está inactivo, no hace nada. */
 static void dir_include(const char *linea) {
     if (!ACTIVO)
         return;
@@ -335,6 +437,15 @@ static void dir_include(const char *linea) {
     incluir(pedido, angular);
 }
 
+/* #define NOMBRE[(params)] cuerpo
+ *
+ * Recorre la línea a mano (la regla FLEX ya validó la forma general):
+ *   1. salta '#', blancos y la palabra "define";
+ *   2. lee el nombre;
+ *   3. si sigue un '(' sin blancos intermedios, parsea los parámetros;
+ *   4. el resto de la línea es el cuerpo, al que se quitan las
+ *      continuaciones "\<salto>";
+ *   5. delega en macro_definir() y avisa si la redefinición cambia el cuerpo. */
 static void dir_define(const char *linea) {
     if (!ACTIVO)
         return;
@@ -351,10 +462,11 @@ static void dir_define(const char *linea) {
     p += strlen(nombre);
 
     char *params[PP_MAX_PARAMS];
-    int nparams = -1;
+    int nparams = -1;                  /* por defecto: macro objeto */
     for (int i = 0; i < PP_MAX_PARAMS; i++)
         params[i] = NULL;
 
+    /* Lista de parámetros formales, si existe. */
     if (*p == '(') {
         nparams = 0;
         p++;
@@ -383,6 +495,7 @@ static void dir_define(const char *linea) {
                 errorf("%s tiene demasiados parámetros", nombre);
                 return;
             }
+            /* No se permiten parámetros repetidos. */
             for (int i = 0; i < nparams; i++)
                 if (strlen(params[i]) == (size_t)(p - ini)
                     && strncmp(params[i], ini, (size_t)(p - ini)) == 0) {
@@ -393,7 +506,7 @@ static void dir_define(const char *linea) {
         }
     }
     p = salta_blancos(p);
-    char *cuerpo = sin_continuaciones(p);
+    char *cuerpo = sin_continuaciones(p);   /* cuerpo sin "\" de continuación */
     if (!cuerpo) {
         errorf("sin memoria");
         return;
@@ -409,6 +522,7 @@ static void dir_define(const char *linea) {
         aviso("%s redefinida con otro cuerpo", nombre);
 }
 
+/* #undef NOMBRE: extrae el nombre y lo elimina de la tabla. */
 static void dir_undef(const char *linea) {
     if (!ACTIVO)
         return;
@@ -424,6 +538,12 @@ static void dir_undef(const char *linea) {
     macro_borrar(nombre);
 }
 
+/* #ifdef / #ifndef.
+ * `largo_kw` es la longitud de la palabra clave (5 o 6) y `negar` indica si
+ * la condición se invierte. Guarda el estado del bloque en la pila.
+ *
+ * Importante: `padre` se calcula con ACTIVO *antes* de apilar. Así, un
+ * #ifdef que aparece dentro de una rama inactiva queda también inactivo. */
 static void dir_cond(const char *linea, int largo_kw, int negar) {
     const char *p = salta_blancos(linea);
     p = salta_blancos(p + 1);
@@ -446,6 +566,7 @@ static void dir_cond(const char *linea, int largo_kw, int negar) {
     ncond++;
 }
 
+/* #else: invierte la rama del bloque de cima. Solo una vez por bloque. */
 static void dir_else(void) {
     if (ncond == 0) {
         errorf("#else sin #if");
@@ -459,6 +580,7 @@ static void dir_else(void) {
     cond[ncond - 1].rama = !cond[ncond - 1].rama;
 }
 
+/* #endif: cierra el bloque de cima. */
 static void dir_endif(void) {
     if (ncond == 0) {
         errorf("#endif sin #if");
@@ -467,6 +589,8 @@ static void dir_endif(void) {
     ncond--;
 }
 
+/* #error mensaje: reporta el texto que sigue a la palabra clave.
+ * Si el bloque está inactivo, se ignora (igual que en C). */
 static void dir_error(const char *linea) {
     if (!ACTIVO)
         return;
@@ -478,8 +602,12 @@ static void dir_error(const char *linea) {
     free(msg);
 }
 
-/* ------------------------------------------------------------- expansión */
+/* ======================================================================
+ * EXPANSIÓN DE MACROS
+ * ==================================================================== */
 
+/* Maneja un identificador suelto.
+ * Si es macro objeto y no está activa, apila su cuerpo; si no, lo emite. */
 static void identificador(const char *nombre) {
     if (!ACTIVO)
         return;
@@ -491,6 +619,15 @@ static void identificador(const char *nombre) {
     expandir(m->cuerpo, m->nombre);
 }
 
+/* Maneja "NOMBRE(" (posible llamada a macro con parámetros).
+ * `texto` es el lexema completo y `largo` la longitud del nombre.
+ *
+ * Casos:
+ *   - No es macro o está activa: se emite tal cual.
+ *   - Es macro objeto seguida de '(': se expande el cuerpo y se reinyecta
+ *     el paréntesis (y lo que siga en el lexema).
+ *   - Es macro con parámetros: se leen los argumentos del flujo, se separan,
+ *     se sustituyen en el cuerpo y se apila el resultado. */
 static void llamada(const char *texto, size_t largo) {
     if (!ACTIVO)
         return;
@@ -519,6 +656,8 @@ static void llamada(const char *texto, size_t largo) {
         return;
     }
 
+    /* Macro con parámetros: el resto de la llamada se lee directamente del
+     * flujo con input(), porque los argumentos pueden ocupar varias líneas. */
     char args_texto[PP_MAX_TEXTO];
     if (leer_argumentos(args_texto, sizeof args_texto) < 0)
         return;
@@ -541,6 +680,11 @@ static void llamada(const char *texto, size_t largo) {
     free(res);
 }
 
+/* Lee del flujo actual el texto entre paréntesis de una llamada.
+ * El '(' inicial ya lo consumió la regla FLEX, por eso prof empieza en 1.
+ * Respeta paréntesis anidados y cadenas (con escapes) para no cortar en una
+ * coma o ')' que pertenezca a un argumento. Cuenta las líneas consumidas.
+ * Devuelve 0, o -1 si falta el ')' o el texto excede el buffer. */
 static int leer_argumentos(char *buf, size_t max) {
     int prof = 1, i = 0, c, en_cad = 0, esc = 0;
     while ((c = input()) != 0 && c != EOF) {
@@ -568,7 +712,7 @@ static int leer_argumentos(char *buf, size_t max) {
         if (c == '(') {
             prof++;
         } else if (c == ')') {
-            if (--prof == 0) {
+            if (--prof == 0) {       /* paréntesis de cierre de la llamada */
                 buf[i] = 0;
                 return 0;
             }
@@ -579,6 +723,9 @@ static int leer_argumentos(char *buf, size_t max) {
     return -1;
 }
 
+/* Divide `texto` por comas de nivel 1 (ignora las que están dentro de
+ * paréntesis o de cadenas) y recorta cada argumento. Devuelve el número de
+ * argumentos, 0 si la lista está vacía, o -1 si hay demasiados/sin memoria. */
 static int separar_args(char *texto, char **args, int max) {
     char *p = texto;
     while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')
@@ -622,6 +769,13 @@ static int separar_args(char *texto, char **args, int max) {
     return n;
 }
 
+/* Construye el cuerpo de la macro reemplazando cada parámetro formal por su
+ * argumento. Recorre el cuerpo identificador a identificador, de modo que
+ * solo sustituye coincidencias completas (no subcadenas).
+ *
+ * Los argumentos se insertan sin pre-expandir: el texto resultante se
+ * reescanea como un buffer nuevo y allí se expanden las macros que contenga.
+ * El buffer crece con realloc si el cuerpo sustituido es más largo. */
 static char *sustituir(const Macro *m, char **args, int nargs) {
     size_t cap = strlen(m->cuerpo) + 32, len = 0;
     char *res = malloc(cap);
@@ -667,6 +821,7 @@ static char *sustituir(const Macro *m, char **args, int nargs) {
     return res;
 }
 
+/* Devuelve una copia de [ini, fin) sin blancos en los extremos. */
 static char *recortar(const char *ini, const char *fin) {
     while (ini < fin && isspace((unsigned char)*ini))
         ini++;
@@ -681,6 +836,8 @@ static char *recortar(const char *ini, const char *fin) {
     return s;
 }
 
+/* Elimina las secuencias "\<salto>" (continuación de línea) y los blancos
+ * finales. Se usa para unir el cuerpo de un #define multilínea. */
 static char *sin_continuaciones(const char *s) {
     size_t n = strlen(s), len = 0;
     char *r = malloc(n + 1);
@@ -703,13 +860,18 @@ static char *sin_continuaciones(const char *s) {
     return r;
 }
 
-/* ---------------------------------------------------------------- arranque */
+/* ======================================================================
+ * ARRANQUE (llamado desde main.c)
+ * ==================================================================== */
 
+/* Registra un directorio -I (máximo MAX_RUTAS). */
 void pp_agregar_ruta(const char *dir) {
     if (nrutas < MAX_RUTAS)
         rutas[nrutas++] = strdup(dir);
 }
 
+/* Define una macro desde la línea de comandos.
+ * Acepta "NOMBRE" (cuerpo "1") o "NOMBRE=valor". */
 int pp_definir_cli(const char *definicion) {
     char *copia = strdup(definicion);
     if (!copia)
@@ -722,6 +884,7 @@ int pp_definir_cli(const char *definicion) {
     return r >= 0;
 }
 
+/* Abre el archivo de entrada, crea su buffer y lo apila como primer frame. */
 int pp_iniciar(const char *ruta) {
     FILE *f = fopen(ruta, "r");
     if (!f) {
