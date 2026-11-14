@@ -1,0 +1,12 @@
+[Preprocesador] tarea29/pruebas/busqueda.asm -> tarea29/bin/busqueda.pp.asm
+[Ensamblador] 4473 bytes en 0x1000-0x2178
+========================================================================
+Lista: [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225]
+Clave 49: encontrada en la posicion 7
+Clave 0: encontrada en la posicion 0
+Clave 225: encontrada en la posicion 15
+Clave 50: no esta en la lista
+Clave 144: encontrada en la posicion 12
+Clave 7: no esta en la lista
+========================================================================
+[DUOS] HALT tras 5,796 instrucciones en 0.0 s

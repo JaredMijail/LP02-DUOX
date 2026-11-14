@@ -106,6 +106,13 @@ LP02-DUOX/
 │   ├── Makefile                 # Automatización (make, make test, make clean)
 │   └── README.md                # Informe técnico académico con vocabulario y expresiones regulares
 │
+├── tarea29/                     # [TAREA 29] Librería de estructuras de datos (listas y matrices)
+│   ├── lib/estructuras.inc      # La librería: cabecera de macros que gestiona el preprocesador
+│   ├── pruebas/                 # mezclas.asm, matrices.asm, busqueda.asm, error_rango.asm
+│   ├── resultados/              # Salida de referencia de cada programa de prueba
+│   ├── correr.py                # Cadena completa: preprocesador -> ensamblador -> emulador
+│   └── Tarea29_Documento.pdf    # Documento de la entrega
+│
 └── src/lp02_duox/               # [PUNTOS B, C y EMULADOR] Entorno de Ejecución DUOX
     ├── config.py                # Constantes globales: RAM (64KB), pilas, vectores de interrupción
     ├── instrucciones.py         # Mapeo de microinstrucciones y semántica por opcode
@@ -171,6 +178,12 @@ LP02-DUOX/
   * `PSW` (Program Status Word): Banderas de estado `C` (acarreo), `Z` (cero), `N` (negativo), `V` (overflow), `I` (interrupciones), `LOCK` (bus) y `CORE_ID` (núcleo 0 o 1).
 * **FPU IEEE 754:** Procesador matemático emulado en software mediante vectores de interrupción (vectores 16 a 29) con soporte para sumas, restas, productos, cocientes, conversiones entero-flotante e impresiones decimales.
 
+### 4.6 Librería de estructuras de datos (`tarea29/`) — Tarea 29
+* **Propósito:** Listas (vectores) y matrices para programas en ensamblador DUOS. El programa la incluye con `#include <estructuras.inc>` y el preprocesador la inserta, aplica su guarda de inclusión (`#ifndef ESTRUCTURAS_INC`) y su configuración (`#define ED_ZONA`, `ED_HEAP_FIN`).
+* **Diseño:** Las estructuras se reservan en un montículo (desde `ED_ZONA + 0x100`). Lista: `[capacidad | longitud | e0 ...]`. Matriz: `[filas | columnas | a00 ...]` por filas. Como DUOS no tiene direccionamiento indexado, cada acceso escribe la dirección calculada en el operando del `LOAD`/`STORE` siguiente (código automodificable). Los índices se verifican: un índice fuera de rango, una lista llena o un montículo agotado detienen la máquina con un mensaje.
+* **Operaciones:** `ED_INICIAR`, `VEC_NUEVO(I)`, `VEC_DESDE`, `VEC_LONG`, `VEC_CAP`, `VEC_FIJARLONG`, `VEC_LEER`, `VEC_ESCRIBIR`, `VEC_AGREGAR(I)`, `VEC_INTERCAMBIAR`, `VEC_IMPRIMIR`, `MAT_NUEVA(I)`, `MAT_FILAS`, `MAT_COLS`, `MAT_LEER`, `MAT_ESCRIBIR`, `MAT_IMPRIMIR`, `ED_IMPRIMIR_ENTERO`. Los valores son enteros sin signo menores que 2^63.
+* **Pruebas:** ordenamiento por mezclas, producto de matrices, búsqueda binaria y verificación de límites. Detalle en [`tarea29/Tarea29_Documento.pdf`](tarea29/Tarea29_Documento.pdf).
+
 ---
 
 ## 5. Guía Rápida de Compilación y Ejecución
@@ -218,6 +231,18 @@ python3 ejecutar.py asm/brun.asm
 
 # 4. Probar la librería matemática mate.inc (40 de 40 operaciones correctas)
 python3 ejecutar.py asm/prueba_mate.asm
+```
+
+### 5.4 Probar la librería de estructuras de datos (Tarea 29)
+Necesita el preprocesador compilado (flex + gcc); `correr.py` ejecuta `make` si falta.
+```bash
+# Desde la raíz del repositorio
+python3 tarea29/correr.py tarea29/pruebas/mezclas.asm
+python3 tarea29/correr.py tarea29/pruebas/matrices.asm
+python3 tarea29/correr.py tarea29/pruebas/busqueda.asm
+python3 tarea29/correr.py tarea29/pruebas/error_rango.asm
+# La salida debe coincidir con tarea29/resultados/*.txt.
+# El texto preprocesado y el .hex quedan en tarea29/bin/ (no se versiona).
 ```
 
 ---

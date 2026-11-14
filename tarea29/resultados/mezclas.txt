@@ -1,0 +1,7 @@
+[Preprocesador] tarea29/pruebas/mezclas.asm -> tarea29/bin/mezclas.pp.asm
+[Ensamblador] 4953 bytes en 0x1000-0x2358
+========================================================================
+Lista original: [38, 27, 43, 3, 9, 82, 10, 3, 55, 1, 70, 16]
+Lista ordenada: [1, 3, 3, 9, 10, 16, 27, 38, 43, 55, 70, 82]
+========================================================================
+[DUOS] HALT tras 10,448 instrucciones en 0.0 s
