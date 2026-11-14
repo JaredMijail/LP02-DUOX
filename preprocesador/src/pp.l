@@ -102,14 +102,22 @@ static char *sin_continuaciones(const char *);
 
     /* --- Patrones reutilizables -----------------------------------------
      * Se definen una vez y se referencian como {NOMBRE} en las reglas. */
-ESP      [ \t]                 /* blancos horizontales */
-NL       \r?\n                 /* fin de línea Unix o Windows */
-NOMBRE   [A-Za-z_][A-Za-z0-9_]* /* identificador estilo C */
-CADENA   \"[^\"\n]*\"          /* cadena simple: sin saltos; se copia literal */
-ANGULO   "<"[^>\n]*">"         /* ruta entre <...> para #include */
-COMENT   ({ESP}*(";"|\/\/)[^\n]*)?  /* comentario opcional al final de directiva */
-CUERPO   ([^\\\n]|\\{NL}|\\[^\n])*  /* cuerpo de #define; \ + NL continúa */
-PARAMS   \({ESP}*({NOMBRE}{ESP}*(,{ESP}*{NOMBRE}{ESP}*)*)?\)  /* (a, b) opcional */
+  /* blancos horizontales */
+ESP      [ \t]
+  /* fin de línea Unix o Windows */
+NL       \r?\n
+  /* identificador estilo C */
+NOMBRE   [A-Za-z_][A-Za-z0-9_]*
+  /* cadena simple: sin saltos; se copia literal */
+CADENA   \"[^\"\n]*\"
+  /* ruta entre <...> para #include */
+ANGULO   "<"[^>\n]*">"
+  /* comentario opcional al final de directiva */
+COMENT   ({ESP}*(";"|\/\/)[^\n]*)?
+  /* cuerpo de #define; \ + NL continúa */
+CUERPO   ([^\\\n]|\\{NL}|\\[^\n])*
+  /* (a, b) opcional */
+PARAMS   \({ESP}*({NOMBRE}{ESP}*(,{ESP}*{NOMBRE}{ESP}*)*)?\)
 
     /* Palabras clave de directivas, insensibles a mayúsculas/minúsculas.
      * FLEX no tiene flag "case-insensitive", así que se escribe cada letra como
