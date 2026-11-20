@@ -1,0 +1,15 @@
+caso,app,defines,instrucciones,tiempo_s,bytes,verificacion
+mezclas_n8,mezclas.asm,N=8,33450,0.058819,23112,OK
+mezclas_n16,mezclas.asm,N=16,79058,0.138316,23112,OK
+mezclas_n32,mezclas.asm,N=32,185575,0.324898,23112,OK
+mezclas_n32_rapido,mezclas.asm,N=32 DS_SIN_COMPROBACION,168878,0.293621,22556,OK
+matrices_3x3,matrices.asm,,52765,0.088051,24526,OK
+matrices_4x4,matrices.asm,MF=4 MC=4 NC=4,97449,0.163534,24526,OK
+matrices_6x6,matrices.asm,MF=6 MC=6 NC=6,248665,0.425664,24526,OK
+matrices_2x3x4,matrices.asm,MF=2 MC=3 NC=4,46537,0.079367,24526,OK
+det_3x3,determinante.asm,CASO3,23985,0.041806,27627,OK
+det_4x4,determinante.asm,CASO4,38190,0.066283,27683,OK
+det_5x5,determinante.asm,CASO5,65718,0.114015,27755,OK
+det_pivote,determinante.asm,PIVOTE,23880,0.041359,27627,OK
+det_singular,determinante.asm,SINGULAR,28064,0.048789,27627,OK
+errores_rango,errores.asm,,7164,0.012056,24366,OK

@@ -1,0 +1,13 @@
+# caso: mezclas_n8
+# app: mezclas.asm
+# defines: N=8
+# instrucciones: 33450
+# tiempo_s: 0.058819
+# bytes: 23112 (0x1000-0x6A47)
+
+N=8
+ENTRADA: [606, 775, 924, 573, 178, 459, 192, 793]
+SALIDA:  [178, 192, 459, 573, 606, 775, 793, 924]
+COMPARACIONES=17
+ORDENADO=SI
+ESTADO=0

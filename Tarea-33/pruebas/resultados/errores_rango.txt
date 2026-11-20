@@ -1,0 +1,15 @@
+# caso: errores_rango
+# app: errores.asm
+# defines: (ninguno)
+# instrucciones: 7164
+# tiempo_s: 0.012056
+# bytes: 24366 (0x1000-0x6F2D)
+
+E1_INDICE=2
+E2_SET=2
+E3_VALIDO=0
+E4_HANDLE=1
+E5_CAPACIDAD=3
+E6_FILA=6
+E7_VALIDO=0
+E8_DIMENSION=4
