@@ -121,6 +121,7 @@ LP02-DUOX/
 ├── AnalizadorLexico/            # [PUNTO D] Módulo de Análisis Léxico del Compilador DUOXC
 │   ├── duoxc.l                  # Especificación FLEX del analizador léxico + tabla de símbolos (arreglo)
 │   ├── test_programa.dx         # Programa de prueba exhaustivo (274 líneas, todos los tokens)
+│   ├── comparar_con_gramatica.py # Taller #02b: los tokens coinciden con la gramática E-BNF
 │   ├── Makefile                 # Automatización (make, make test, make clean)
 │   └── README.md                # Informe técnico académico con vocabulario y expresiones regulares
 │
@@ -180,6 +181,7 @@ LP02-DUOX/
   * **48 Mnemónicos Inline de DUOX:** Permite insertar microinstrucciones de hardware en bloques `asm { @asm_LOAD_IMM ... }`.
   * **Tabla de símbolos en un arreglo:** cada identificador se guarda una vez por ámbito en `tabla_simbolos[]` (arreglo estático de 512 `Simbolo`) con categoría (variable, parámetro, campo, función, procedimiento, struct), tipo, ámbito, línea de declaración, apariciones y líneas de uso; se imprime al final del análisis.
   * **Compatibilidad Futura:** Códigos numéricos de tokens iniciados en `258` para engranar de forma directa con el analizador sintáctico de Bison/Yacc en el Taller #02.
+  * **Ajuste del Taller #02 (inciso b):** los nombres ya declarados con `struct` salen como `TOKEN_ID_TIPO` (307), el terminal `ID_TIPO` que pide la gramática para distinguir `T * x;` (declaración) de una multiplicación. `make gramatica` comprueba que los tokens coinciden con los terminales de la gramática ([`AnalizadorLexico/README.md`](AnalizadorLexico/README.md), sección 7).
 
 ### 4.3 Ensamblador (`src/lp02_duox/ensamblador.py`) — Inciso b
 * **Propósito:** Traduce programas escritos en lenguaje ensamblador con mnemónicos hacia las palabras binarias/hexadecimales de la máquina DUOX. Es el **único** ensamblador del proyecto (el prototipo `LexerAssembler.py` se movió a `historico/`).
@@ -228,6 +230,9 @@ make
 
 # Ejecutar la prueba automática (analiza test_programa.dx)
 make test
+
+# Taller #02: comparar los tokens con los terminales de la gramática E-BNF
+make gramatica
 
 # Limpiar archivos temporales
 make clean

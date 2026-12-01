@@ -20,6 +20,8 @@ SRC = os.path.join(RAIZ, "src", "lp02_duox")
 PASOS = [
     ("Gramática E-BNF del compilador (Taller #02a): completitud y casos",
      [sys.executable, "docs/pruebas_gramatica/validar_gramatica.py"], "."),
+    ("Léxico DUOXC ajustado (Taller #02b): mismos terminales que la gramática",
+     [sys.executable, "AnalizadorLexico/comparar_con_gramatica.py"], "."),
     ("Preprocesador (FLEX + C): directivas, bibliotecas y marcas #linea",
      ["make", "-s", "test"], "preprocesador"),
     ("ISA: 48 instrucciones", [sys.executable, "pruebas/prueba_isa.py"], SRC),

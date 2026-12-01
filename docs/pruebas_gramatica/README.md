@@ -77,3 +77,5 @@ derivación en la gramática. No comprueban tipos, ámbitos, *lvalues*, número 
 argumentos ni otras reglas semánticas, que corresponden a los incisos d y e del
 Taller #02. El reconocedor tampoco sustituye al analizador léxico FLEX del
 Taller #01: su léxico es el mínimo necesario para alimentar la gramática.
+`AnalizadorLexico/comparar_con_gramatica.py` comprueba que el léxico FLEX,
+ajustado en el inciso b, produce los mismos terminales en todos estos casos.

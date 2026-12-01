@@ -6,6 +6,7 @@
 # Uso:
 #   make          -> compila duoxc_lex
 #   make test     -> compila y ejecuta con test_programa.dx
+#   make gramatica -> compara los tokens con la gramática E-BNF (Taller #02)
 #   make run      -> ejecuta en modo interactivo (stdin)
 #   make clean    -> elimina archivos generados
 #   make help     -> muestra esta ayuda
@@ -19,7 +20,7 @@ SRC_L   = duoxc.l
 GEN_C   = lex.yy.c
 TEST    = test_programa.dx
 
-.PHONY: all test run clean help
+.PHONY: all test gramatica run clean help
 
 # Objetivo por defecto: compilar el analizador léxico
 all: $(TARGET)
@@ -42,6 +43,10 @@ test: $(TARGET)
 	@echo "============================================================"
 	./$(TARGET) $(TEST)
 
+# Taller #02 (inciso b): los tokens coinciden con los terminales de la gramática
+gramatica: $(TARGET)
+	python3 comparar_con_gramatica.py
+
 # Modo interactivo (stdin)
 run: $(TARGET)
 	@echo "[INFO] Modo interactivo - escribe DUOXC, Ctrl+D para terminar"
@@ -61,6 +66,7 @@ help:
 	@echo " Objetivos disponibles:"
 	@echo "   make        -> compila el analizador léxico"
 	@echo "   make test   -> ejecuta el análisis sobre $(TEST)"
+	@echo "   make gramatica -> compara los tokens con la gramática E-BNF"
 	@echo "   make run    -> modo interactivo desde stdin"
 	@echo "   make clean  -> elimina binarios y código C generado"
 	@echo "   make help   -> muestra este mensaje"

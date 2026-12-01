@@ -6,6 +6,10 @@
 **Entorno de Construcción:** Linux / WSL2 / GCC & Flex  
 **Ubicación del Módulo:** `S:\Tareas Trivino\LP02-DUOX\AnalizadorLexico\`
 
+> **Taller #02 (inciso b).** Este mismo analizador léxico, con un ajuste
+> (`TOKEN_ID_TIPO`), es el que usa la gramática del Taller #02. Ver la
+> [sección 7](#7-ajuste-para-el-taller-02-inciso-b).
+
 ---
 
 ## 1. Introducción y Marco Teórico
@@ -154,6 +158,7 @@ El vocabulario léxico de DUOXC comprende todos los símbolos terminales admitid
 | `TOKEN_LIT_FLOAT` | 304 | `3.14159`, `2.5e-3`, `.5`, `1.` | Flotantes IEEE 754 de 64 bits |
 | `TOKEN_LIT_CHAR` | 305 | `'a'`, `'\n'`, `'\x41'` | Constantes de carácter con escape |
 | `TOKEN_LIT_STR` | 306 | `"Hola DUOX\n"`, `""` | Cadenas literales entre comillas |
+| `TOKEN_ID_TIPO` | 307 | `Punto2D` (después de `struct Punto2D`) | Nombre ya declarado con `struct` (Taller #02, sección 7) |
 
 ### 3.3 Operadores Aritméticos, Relacionales, Lógicos y de Asignación
 | Categoría | Token | ID | Lexema | Semántica |
@@ -219,7 +224,7 @@ Para la construcción del analizador sintáctico en el Taller #02, los tokens de
    - *Gestión de Memoria*: `{ new, free, sizeof }`
    - *Control de CPU*: `{ asm, halt }`
    - *Constantes literales especiales*: `{ true, false, null }`
-2. **`Terminal_Identificador`**: `{ IDENTIFICADOR }` (nombres definidos por el usuario para variables, TDAs, procedimientos y campos).
+2. **`Terminal_Identificador`**: `{ IDENTIFICADOR, ID_TIPO }` (nombres definidos por el usuario para variables, procedimientos y campos; `ID_TIPO` para los TDAs ya declarados con `struct`).
 3. **`Terminales_Literales`**: Constantes numéricas y alfanuméricas:
    - `{ LIT_ENTERO_DEC, LIT_ENTERO_HEX, LIT_ENTERO_BIN, LIT_FLOTANTE, LIT_CARACTER, LIT_CADENA }`
 4. **`Terminales_Operadores`**:
@@ -339,6 +344,10 @@ semántico: no verifica tipos, no detecta redeclaraciones y los punteros
 (`Punto2D* p`) quedan como `identificador`. Eso le corresponde al analizador
 sintáctico/semántico del Taller #02, que heredará esta tabla.
 
+`struct T` declara el tipo `T` solo la primera vez que aparece. Si `T` ya es
+un tipo (`struct T;` adelantado y luego su cuerpo, o `struct T x;` dentro de
+una función), es un uso y no se crea otra entrada.
+
 Salida para `test_programa.dx` (al final del listado de tokens):
 
 ```
@@ -362,35 +371,113 @@ Salida para `test_programa.dx` (al final del listado de tokens):
 
 ---
 
-## 7. Estructura de Archivos y Guía de Construcción
+## 7. Ajuste para el Taller #02 (inciso b)
+
+El inciso b pide ajustar, si hace falta, el analizador léxico del Taller #01 e
+incluirlo en la solución. Para saber qué había que ajustar se comparó, programa
+por programa, la secuencia de tokens de `duoxc_lex` con la de terminales que
+espera la gramática E-BNF ([`docs/gramatica_duoxc.md`](../docs/gramatica_duoxc.md)).
+Todas las palabras reservadas, operadores, delimitadores, literales y
+mnemónicos `@asm_*` ya coincidían. **La única diferencia era `ID_TIPO`.**
+
+### 7.1 Por qué hace falta `ID_TIPO`
+
+En `T * x;` el analizador sintáctico tiene que decidir si es la declaración de
+un puntero `x` a `T` o la multiplicación `T * x`. Con solo `ID` las dos
+lecturas son posibles y la gramática sería ambigua. La gramática lo resuelve
+como C con los nombres de `typedef`: el léxico entrega `ID_TIPO` cuando el
+nombre ya fue declarado con `struct` (nota 2 de la gramática).
+
+### 7.2 Qué se cambió en `duoxc.l`
+
+| Cambio | Dónde |
+| --- | --- |
+| Nuevo token `TOKEN_ID_TIPO` = 307 y su nombre `ID_TIPO` en el listado | Sección 1.2 y `token_nombre()` |
+| La regla `{ID}` pregunta `es_struct(yytext)` **antes** de registrar el nombre: si ya es un `struct`, devuelve `TOKEN_ID_TIPO`; si no, `TOKEN_ID` | Regla 3.5 |
+| La tabla de símbolos reconoce `Punto2D a` y el tipo de retorno `: Punto2D` con el nuevo token (antes miraba `TOKEN_ID` + `es_struct`) | `es_declaracion()`, `clasificar()`, `contexto_actualizar()` |
+| `struct T` ya declarado cuenta como uso, no como otra declaración | `es_declaracion()`, `tabla_registrar()` |
+
+En `struct Punto2D { ... }` el nombre todavía no es un tipo, así que esa
+primera vez sale como `ID`; a partir de ahí todas sus apariciones son
+`ID_TIPO`. La gramática acepta las dos formas después de `struct`.
+
+```
+[L  30] [ID 276] [KW_STRUCT             ] "struct"
+[L  30] [ID 300] [IDENTIFICADOR         ] "Punto2D"
+...
+[L  77] [ID 307] [ID_TIPO               ] "Punto2D"
+[L  77] [ID 300] [IDENTIFICADOR         ] "a"
+```
+
+En `test_programa.dx` cambiaron 9 de los 760 tokens (de `IDENTIFICADOR` a
+`ID_TIPO`); la tabla de símbolos y el resumen quedaron iguales.
+
+### 7.3 Lo que no se cambió
+
+* `**` sigue siendo la potencia. Un puntero a puntero se escribe `T* *p`, como
+  indica la nota 5 de la gramática; cambiar el léxico para eso no aporta.
+* El token `TOKEN_OP_AMP` (359) no se emite: `&` siempre sale como `TOKEN_OP_BAND`
+  y el analizador sintáctico distingue "dirección de" (unario) de "AND de bits"
+  (binario) por su posición, como en C.
+* El programa principal sigue imprimiendo el listado de tokens y la tabla; las
+  reglas ya devuelven el código de cada token (`return TOKEN_...`), que es lo
+  que necesita el analizador sintáctico.
+
+### 7.4 Verificación
+
+`comparar_con_gramatica.py` corre `duoxc_lex` sobre los 12 casos de
+`docs/pruebas_gramatica/casos/` y sobre `test_programa.dx`, traduce cada token
+a su terminal (`300 → ID`, `307 → ID_TIPO`, `304 → FLOAT`, ...) y comprueba
+que la secuencia sea la misma que acepta el validador de la gramática. El caso
+con `#` debe dar error léxico.
+
+```bash
+cd AnalizadorLexico
+make gramatica
+```
+
+```
+  OK     docs/pruebas_gramatica/casos/validos/estructuras_punteros.dx: 266 tokens iguales, 11 ID_TIPO
+  OK     AnalizadorLexico/test_programa.dx: 760 tokens iguales, 9 ID_TIPO
+  ...
+Resultado: 13/13 programas con los mismos terminales que la gramática
+```
+
+También corre dentro de `python3 probar_todo.py`.
+
+---
+
+## 8. Estructura de Archivos y Guía de Construcción
 
 ```
 S:\Tareas Trivino\LP02-DUOX\AnalizadorLexico\
 ├── duoxc.l             # Especificación léxica en Flex + tabla de símbolos (arreglo)
 ├── Makefile            # Automatizador de compilación GCC + Flex
 ├── test_programa.dx    # Programa de prueba que ejercita todos los tokens
+├── comparar_con_gramatica.py  # Taller #02: tokens = terminales de la gramática
 └── README.md           # Este informe técnico y académico
 ```
 
-### 7.1 Compilación
+### 8.1 Compilación
 ```bash
 cd "/mnt/s/Tareas Trivino/LP02-DUOX/AnalizadorLexico"
 make
 ```
 
-### 7.2 Ejecución de Pruebas
+### 8.2 Ejecución de Pruebas
 ```bash
-make test
+make test        # listado de tokens y tabla de símbolos de test_programa.dx
+make gramatica   # Taller #02: comparación con la gramática E-BNF
 ```
 
-### 7.3 Limpieza
+### 8.3 Limpieza
 ```bash
 make clean
 ```
 
 ---
 
-## 8. Resultados Experimentales
+## 9. Resultados Experimentales
 
 El programa de prueba `test_programa.dx` (274 líneas) cubre de manera exhaustiva:
 - Estructuras `if / elif / else / fi` y bucles `while / do / done` y `for / in`.
@@ -415,9 +502,10 @@ El programa de prueba `test_programa.dx` (274 líneas) cubre de manera exhaustiv
 
 ---
 
-## 9. Conclusiones
+## 10. Conclusiones
 
 1. **Cumplimiento Integral de los Requerimientos:** El analizador léxico satisface a cabalidad los incisos **d.i**, **d.ii** y **d.iii**, proveyendo un vocabulario riguroso, una taxonomía gramatical completa y expresiones regulares optimizadas.
 2. **Coherencia con la Arquitectura DUOX:** Integra la totalidad de las 48 instrucciones nativas de la CPU, los registros (`PC`, `TOS`, `NOS`, `SP`, `BP`, `PSW`), los vectores del FPU (bibliotecas `mate` y `fpu`) y los mecanismos de concurrencia de la máquina diseñada en las Tareas #09 y #10.
 3. **Tabla de Símbolos:** Cada identificador queda registrado una vez por ámbito en un arreglo, con su categoría, tipo, línea de declaración y líneas de uso, lista para el analizador sintáctico.
 4. **Preparación para la Fase Sintáctica:** Los códigos numéricos de los tokens inician en `258` y se organizan con nombres estándar, garantizando una transición directa a la gramática libre de contexto de Bison/Yacc en el Taller #02.
+5. **Ajuste del Taller #02:** Con `TOKEN_ID_TIPO` el léxico entrega exactamente los terminales de la gramática E-BNF (13/13 programas comprobados).

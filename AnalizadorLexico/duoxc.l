@@ -42,7 +42,7 @@
  * ------------------------------
  * Categorías Léxicas (ver Sección 3 - Reglas):
  *   1.  Palabras reservadas (keywords)    - 35 tokens
- *   2.  Identificadores                   - TOKEN_ID
+ *   2.  Identificadores                   - TOKEN_ID, TOKEN_ID_TIPO (Taller #02)
  *   3.  Literales enteros (dec, hex, bin) - TOKEN_LIT_INT, TOKEN_LIT_HEX, TOKEN_LIT_BIN
  *   4.  Literales flotantes               - TOKEN_LIT_FLOAT
  *   5.  Literales de carácter             - TOKEN_LIT_CHAR
@@ -59,6 +59,11 @@
  *   16. Comentarios // y / * * /          - ignorados, conteo de líneas
  *   17. Espacios en blanco                - ignorados, conteo de líneas
  *   18. Token de error                    - TOKEN_ERROR
+ *
+ * AJUSTE DEL TALLER #02 (inciso b): la gramática (docs/gramatica_duoxc.md)
+ * distingue ID de ID_TIPO para que "T * x;" sea una declaración de puntero y
+ * no una multiplicación. Un identificador que ya fue declarado con "struct"
+ * se entrega como TOKEN_ID_TIPO; los demás siguen siendo TOKEN_ID.
  *
  * TABLA DE SÍMBOLOS: cada identificador se registra en el arreglo
  * tabla_simbolos[] (una entrada por nombre y ámbito) con su categoría, tipo,
@@ -159,6 +164,7 @@
 #define TOKEN_LIT_FLOAT      304   /* Literal flotante: 3.14, 2.5e-3, .5    */
 #define TOKEN_LIT_CHAR       305   /* Literal de carácter: 'a', '\n', '\x41'*/
 #define TOKEN_LIT_STR        306   /* Literal de cadena: "hola mundo\n"     */
+#define TOKEN_ID_TIPO        307   /* Nombre ya declarado con struct: Punto2D (Taller #02) */
 
 /* --- 1.3 Operadores Aritméticos --- */
 #define TOKEN_OP_PLUS        310   /* +   Suma entera o flotante            */
@@ -329,6 +335,7 @@ int  tabla_buscar(const char *nombre);
 int  tabla_registrar(const char *nombre, int linea);
 void tabla_imprimir(void);
 void contexto_actualizar(int tok, const char *lexema);
+static int es_struct(const char *nombre);
 
 %}
 
@@ -511,7 +518,15 @@ ASM_MNEM     @asm_({LETTER}|{UNDERSCORE})({ALNUM}|{UNDERSCORE})*
 "@asm_DI"          { imprimir_token(TOKEN_ASM_DI,          yytext); return TOKEN_ASM_DI;          }
 
     /* --- 3.5 Identificadores --- */
-{ID}    { tabla_registrar(yytext, yylineno); imprimir_token(TOKEN_ID, yytext); return TOKEN_ID; }
+    /* Taller #02: si el nombre ya se declaró con struct, es un nombre de tipo
+     * (TOKEN_ID_TIPO). Se pregunta ANTES de registrarlo: en "struct Punto2D {"
+     * la primera vez Punto2D todavía no es un tipo y sale como TOKEN_ID.      */
+{ID}    {
+    int tok = es_struct(yytext) ? TOKEN_ID_TIPO : TOKEN_ID;
+    tabla_registrar(yytext, yylineno);
+    imprimir_token(tok, yytext);
+    return tok;
+}
 
     /* --- 3.6 Literales Numéricos --- */
 {FLOAT_NUM}    { imprimir_token(TOKEN_LIT_FLOAT, yytext); return TOKEN_LIT_FLOAT; }
@@ -649,6 +664,7 @@ const char *token_nombre(int tok) {
         case TOKEN_KW_SIZEOF:      return "KW_SIZEOF";
         /* Identificadores y literales */
         case TOKEN_ID:             return "IDENTIFICADOR";
+        case TOKEN_ID_TIPO:        return "ID_TIPO";
         case TOKEN_LIT_INT:        return "LIT_ENTERO_DEC";
         case TOKEN_LIT_HEX:        return "LIT_ENTERO_HEX";
         case TOKEN_LIT_BIN:        return "LIT_ENTERO_BIN";
@@ -877,7 +893,7 @@ static int clasificar(int i) {
             copiar(tipo, nombre_tipo(previo1), MAX_TEXTO);
         copiar(s->categoria, categoria_variable(), MAX_TEXTO);
         copiar(s->tipo, tipo, MAX_TEXTO);
-    } else if (previo1 == TOKEN_ID && es_struct(lexema_previo)
+    } else if (previo1 == TOKEN_ID_TIPO
                && strcmp(lexema_previo, s->nombre) != 0) {
         copiar(s->categoria, categoria_variable(), MAX_TEXTO);
         copiar(s->tipo, lexema_previo, MAX_TEXTO);
@@ -890,10 +906,14 @@ static int clasificar(int i) {
 
 /* ¿Los tokens previos hacen de este identificador una declaración? */
 static int es_declaracion(const char *nombre) {
-    if (previo1 == TOKEN_KW_FUNC || previo1 == TOKEN_KW_PROC || previo1 == TOKEN_KW_STRUCT)
+    if (previo1 == TOKEN_KW_FUNC || previo1 == TOKEN_KW_PROC)
         return 1;
+    /* "struct T" declara T solo la primera vez; si T ya es un tipo, es un uso
+     * ("struct T;" adelantado y luego "struct T { ... }", o "struct T x;") */
+    if (previo1 == TOKEN_KW_STRUCT)
+        return !es_struct(nombre);
     if (es_tipo_basico(previo1)) return 1;
-    return previo1 == TOKEN_ID && es_struct(lexema_previo) && strcmp(lexema_previo, nombre) != 0;
+    return previo1 == TOKEN_ID_TIPO && strcmp(lexema_previo, nombre) != 0;
 }
 
 static int tabla_buscar_en(const char *nombre, const char *ambito) {
@@ -951,6 +971,7 @@ int tabla_registrar(const char *nombre, int linea) {
         i = tabla_buscar_uso(nombre);
         if (i < 0) i = tabla_nueva(nombre);
         if (i < 0) return -1;
+        if (previo1 == TOKEN_KW_STRUCT) struct_pendiente = i;  /* "struct T {" */
     }
     tabla_simbolos[i].apariciones++;
     anotar_linea(&tabla_simbolos[i], linea);
@@ -986,10 +1007,12 @@ void contexto_actualizar(int tok, const char *lexema) {
             if (prof_llaves > 0) prof_llaves--;
             break;
         default:
-            if (cabecera == 4 && (es_tipo_basico(tok) || tok == TOKEN_ID)) {
+            /* el '{' de un struct debe venir justo después de su nombre */
+            if (tok != TOKEN_ID && tok != TOKEN_ID_TIPO) struct_pendiente = -1;
+            if (cabecera == 4 && (es_tipo_basico(tok) || tok == TOKEN_ID || tok == TOKEN_ID_TIPO)) {
                 if (funcion_actual >= 0)
                     copiar(tabla_simbolos[funcion_actual].tipo,
-                           tok == TOKEN_ID ? lexema : nombre_tipo(tok), MAX_TEXTO);
+                           es_tipo_basico(tok) ? nombre_tipo(tok) : lexema, MAX_TEXTO);
                 cabecera = 5;
             }
             break;

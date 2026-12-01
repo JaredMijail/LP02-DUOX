@@ -310,8 +310,9 @@ interpreta como `-(2**2)`. El operando derecho de `**` admite unarios:
 2. **`ID_TIPO` y el conflicto tipo/variable.** La gramática distingue `ID` de
    `ID_TIPO` para que `T * x;` sea inequívocamente una declaración de puntero y
    no una multiplicación. `ID_TIPO` es un refinamiento léxico de `ID`: el
-   analizador léxico debe emitirlo cuando el nombre ya fue declarado con
-   `struct` (la tabla de símbolos del Taller #1 ya registra esa categoría). Es
+   analizador léxico lo emite (`TOKEN_ID_TIPO`, 307) cuando el nombre ya fue
+   declarado con `struct`, consultando su tabla de símbolos (ajuste del inciso
+   b, [`AnalizadorLexico/README.md`](../AnalizadorLexico/README.md) sección 7). Es
    la solución clásica al *typedef-name* de C y evita ambigüedad en un parser
    LR. Si se usa `struct T x;`, el tipo también se reconoce por la palabra
    `struct`.
@@ -327,8 +328,8 @@ interpreta como `-(2**2)`. El operando derecho de `**` admite unarios:
    sólo en `func`; y los tipos deben ser compatibles. Estas reglas no forman
    parte de la GLC.
 5. **Punteros múltiples.** El lexer reconoce `**` como el operador de potencia.
-   Para declarar un puntero a puntero se separan los asteriscos (`T* *p`), o
-   bien se ajusta el lexer en el inciso b.
+   Para declarar un puntero a puntero se separan los asteriscos (`T* *p`); el
+   léxico no se cambió para esto.
 6. **Terminales reservados.** `=>` está reservado para una futura construcción
    de patrones y no se usa en esta versión de la gramática. `@` se usa para
    anotaciones.
