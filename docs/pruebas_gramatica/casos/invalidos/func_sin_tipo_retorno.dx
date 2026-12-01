@@ -1,0 +1,4 @@
+// Inválido: func exige ":" y el tipo de retorno.
+func f() {
+    return 1;
+}

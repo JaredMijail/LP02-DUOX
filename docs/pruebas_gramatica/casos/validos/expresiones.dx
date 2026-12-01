@@ -1,0 +1,44 @@
+// Caso válido: precedencia, asociatividad, unarios y asignaciones.
+proc main() {
+    int a = 2;
+    int b = 3;
+    int c = -a ** 2 + b * 3 % 2;
+    int d = 2 ** -1;
+    int e = a & b | b ^ a;
+    int f = a << 2 >> 1;
+    int g = ~a;
+    int h = *(&a);
+    bool r1 = a < b && b != 0 || not false;
+    bool r2 = (a == b) || (a <= b && b >= a);
+
+    a += b;
+    a -= 1;
+    a *= 2;
+    a /= 2;
+    a %= 3;
+    a = b = c;
+
+    int leido = input("valor: ");
+    println(c, d, e, f, g, h, r1, r2, leido);
+
+    int cero = 0;
+    if cero == 0 do
+        print("cero");
+    elif cero < 0 do
+        print("negativo");
+    else
+        print("positivo");
+    fi
+
+    while cero < 3 do
+        cero += 1;
+        if cero == 2 do
+            continue;
+        fi
+        if cero == 3 do
+            break;
+        fi
+    done
+
+    halt;
+}

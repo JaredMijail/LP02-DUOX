@@ -1,0 +1,49 @@
+// Caso válido: TDA, punteros, arreglos, matrices, memoria y for.
+struct Nodo {
+    int valor;
+    Nodo* siguiente;
+};
+
+struct Nodo;
+
+struct Punto {
+    float x;
+    float y;
+};
+
+func nuevo(int v) : Nodo* {
+    Nodo* n = new Nodo;
+    n->valor = v;
+    n->siguiente = null;
+    return n;
+}
+
+func distancia(Punto a, Punto b) : float {
+    float dx = a.x - b.x;
+    float dy = a.y - b.y;
+    return (dx * dx + dy * dy) ** 0.5;
+}
+
+proc main() {
+    Nodo* lista = nuevo(7);
+    Punto origen = {0.0, 0.0};
+    Punto destino = {3.0, 4.0};
+    float d = distancia(origen, destino);
+    int t = sizeof(Nodo*);
+    int u = sizeof(int);
+
+    array int v[3] = {1, 2, 3};
+    matrix float m[2][2] = {{1.0, 0.0}, {0.0, 1.0}};
+
+    for i in v do
+        println(i);
+    done
+
+    for (int j = 0; j < t; j += 1) do
+        m[0][0] += 1.0;
+    done
+
+    free(lista);
+    println(d, u, m[0][0]);
+    halt;
+}

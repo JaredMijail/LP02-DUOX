@@ -97,6 +97,8 @@ LP02-DUOX/
 │   ├── ISA_CPU.md               # Especificación formal del hardware y de las 48 instrucciones nativas
 │   ├── mapeo_ensamblador.md     # Mapeo de la librería mate (40 operaciones) a nativas y al FPU
 │   ├── bibliotecas.md           # Bibliotecas precompiladas: formato .lib y cómo se enlazan
+│   ├── gramatica_duoxc.md       # [TALLER #02a] Gramática libre de contexto en E-BNF
+│   ├── pruebas_gramatica/       # Pruebas de completitud, aceptación y rechazo de la gramática
 │   └── informes/                # Informe del FPU IEEE 754 (.docx)
 │
 ├── CAMBIOS.md                   # Cambios de la versión 1.1
@@ -288,8 +290,16 @@ python3 tarea29/correr.py tarea29/pruebas/error_rango.asm
 
 ### 5.5 Todas las pruebas
 ```bash
-python3 probar_todo.py          # analizador léxico, preprocesador, ISA, bibliotecas, FPU y Tarea 29
+python3 probar_todo.py          # gramática, analizador léxico, preprocesador, ISA, bibliotecas, FPU y Tarea 29
 python3 probar_todo.py --largo  # además Herón y Brun contra Python
+```
+
+### 5.6 Gramática del compilador (Taller #02, inciso a)
+La gramática E-BNF está en [`docs/gramatica_duoxc.md`](docs/gramatica_duoxc.md)
+y sus pruebas de completitud, aceptación y rechazo en
+[`docs/pruebas_gramatica/`](docs/pruebas_gramatica/README.md):
+```bash
+python3 docs/pruebas_gramatica/validar_gramatica.py
 ```
 
 ---

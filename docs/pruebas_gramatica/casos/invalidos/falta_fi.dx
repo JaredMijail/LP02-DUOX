@@ -1,0 +1,5 @@
+// Inválido: el if no cierra con fi.
+proc main() {
+    if true do
+        halt;
+}

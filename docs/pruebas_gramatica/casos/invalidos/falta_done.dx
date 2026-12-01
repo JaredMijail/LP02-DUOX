@@ -1,0 +1,5 @@
+// Inválido: el while no cierra con done.
+proc main() {
+    while true do
+        halt;
+}

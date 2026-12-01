@@ -1,0 +1,4 @@
+// Inválido: # no pertenece al vocabulario léxico de DUOXC.
+proc main() {
+    int x = 1 # 2;
+}

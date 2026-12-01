@@ -1,0 +1,4 @@
+// Inválido: => está reservado y no pertenece a esta versión de la gramática.
+proc main() {
+    int x = 1 => 2;
+}

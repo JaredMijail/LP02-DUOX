@@ -1,0 +1,4 @@
+// Inválido: falta cerrar un paréntesis.
+proc main() {
+    print((1 + 2);
+}

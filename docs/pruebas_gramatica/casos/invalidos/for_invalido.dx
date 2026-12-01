@@ -1,0 +1,6 @@
+// Inválido: el for-in exige un identificador antes de in.
+proc main() {
+    for 1 in x do
+        halt;
+    done
+}

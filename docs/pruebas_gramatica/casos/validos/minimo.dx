@@ -1,0 +1,2 @@
+// Caso válido mínimo: la gramática permite sentencias en el nivel superior.
+halt;

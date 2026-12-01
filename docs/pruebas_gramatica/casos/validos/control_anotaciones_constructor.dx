@@ -1,0 +1,47 @@
+// Caso válido: anotaciones, parámetros por defecto, constructor y asm.
+@version(1, 2)
+struct Punto {
+    float x;
+    float y;
+};
+
+@inline
+func suma(int a, int b = 0) : int {
+    return a + b;
+}
+
+@entry
+proc main() {
+    @local
+    int x = 0;
+
+    if x == 0 do
+        x = suma(1);
+    elif x < 0 do
+        x = suma(2, 3);
+    else
+        x = 0;
+    fi
+
+    while x < 5 do
+        x += 1;
+        if x == 3 do
+            continue;
+        fi
+        if x == 4 do
+            break;
+        fi
+    done
+
+    asm {
+        @asm_LOAD_IMM 1
+        @asm_PUSH 2
+        @asm_ADD
+        @asm_OUT
+    }
+
+    Punto p = Punto(1.0, 2.0);
+    @deprecated("prueba")
+    println(p.x, x);
+    halt;
+}
