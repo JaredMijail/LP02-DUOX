@@ -9,9 +9,8 @@ authors = [
 requires-python = ">=3.12"
 dependencies = []
 
-[project.scripts]
-lp02-duox = "lp02_duox:main"
-
-[build-system]
-requires = ["uv_build>=0.13.5,<0.14.0"]
-build-backend = "uv_build"
+[tool.uv]
+# El código del emulador se ejecuta desde src/lp02_duox con imports planos
+# (`import config`, `import ejecutar`, ...). No es un paquete instalable:
+# el entorno uv solo se usa para ejecutar las pruebas y los scripts.
+package = false

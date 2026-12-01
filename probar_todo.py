@@ -4,8 +4,9 @@ Corre todas las pruebas del proyecto LP02-DUOX desde la raíz del repositorio.
     python3 probar_todo.py           (menos de un minuto)
     python3 probar_todo.py --largo   (agrega Herón y Brun contra Python, ~1 min más)
 
-Necesita Python 3.10+, gcc y flex (sudo apt install flex). El visor usa
-Tkinter (sudo apt install python3-tk); si no está, su prueba se omite.
+Necesita Python 3.10+, gcc y flex. Para el visor Tkinter se recomienda el
+entorno uv del repositorio (uv sync), cuyo Python incluye Tcl/Tk y evita
+depender de las librerías Tk del sistema.
 """
 import os
 import re

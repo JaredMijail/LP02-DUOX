@@ -289,10 +289,23 @@ python3 tarea29/correr.py tarea29/pruebas/error_rango.asm
 ```
 
 ### 5.5 Todas las pruebas
+El entorno reproducible está en `.venv` (Python 3.12 administrado por `uv`, con
+Tcl/Tk incluido). Se crea o sincroniza una sola vez:
+
 ```bash
-python3 probar_todo.py          # gramática, analizador léxico, preprocesador, ISA, bibliotecas, FPU y Tarea 29
-python3 probar_todo.py --largo  # además Herón y Brun contra Python
+uv sync
+source .venv/bin/activate
 ```
+
+Y luego:
+
+```bash
+python probar_todo.py          # gramática, analizador léxico, preprocesador, ISA, bibliotecas, FPU y Tarea 29
+python probar_todo.py --largo  # además Herón y Brun contra Python
+```
+
+También se puede ejecutar sin activar el entorno:
+`.venv/bin/python probar_todo.py` o `uv run python probar_todo.py`.
 
 ### 5.6 Gramática del compilador (Taller #02, inciso a)
 La gramática E-BNF está en [`docs/gramatica_duoxc.md`](docs/gramatica_duoxc.md)
