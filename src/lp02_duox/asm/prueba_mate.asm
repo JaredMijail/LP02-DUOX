@@ -6,7 +6,7 @@
 ;  |obtenido - esperado| <= 1e-12 * max(1, |esperado|). Los valores
 ;  esperados de punto flotante se calcularon con el módulo math de Python.
 ; =====================================================================
-.INCLUDE "mate.inc"
+#include <mate>           ; biblioteca precompilada (enlaza también macros y fpu)
 .EQU V_CHKI, 30
 .EQU V_CHKF, 31
 
@@ -329,5 +329,3 @@ f_tan05: .DOUBLE 0.5463024898437905
 f_tol:   .DOUBLE 1e-12
 .VAR ta, tb, tc, CK_R, CK_E, ok_n, cf_d, cf_m, cf_c
 
-MATE_RUTINAS
-.INCLUDE "fpu.asm"

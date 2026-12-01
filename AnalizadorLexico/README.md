@@ -286,35 +286,111 @@ Para evitar expresiones regulares no deterministas o desbordamiento en comentari
 
 ---
 
-## 6. Estructura de Archivos y Guía de Construcción
+## 6. Tabla de Símbolos (en un arreglo)
+
+El analizador léxico guarda los identificadores en una **tabla de símbolos
+implementada como un arreglo estático** (`duoxc.l`, sección "TABLA DE SÍMBOLOS"):
+
+```c
+typedef struct {
+    char nombre[64];        /* lexema del identificador                     */
+    char categoria[32];     /* variable, parametro, campo, funcion, ...     */
+    char tipo[32];          /* int, float, array int, Punto2D, ...          */
+    char ambito[64];        /* global, nombre de la función o del struct    */
+    int  linea_decl;        /* línea de la declaración (0 = no se vio)      */
+    int  apariciones;       /* cuántas veces aparece                        */
+    int  lineas[16];        /* líneas donde aparece (las primeras 16)       */
+    int  num_lineas, mas_lineas;
+} Simbolo;
+
+static Simbolo tabla_simbolos[MAX_SIMBOLOS];   /* MAX_SIMBOLOS = 512 */
+static int     num_simbolos = 0;
+```
+
+**Cómo se llena.** La regla `{ID}` llama a `tabla_registrar(yytext, yylineno)`
+antes de devolver `TOKEN_ID`:
+
+1. `es_declaracion()` mira los tokens inmediatamente anteriores (el analizador
+   recuerda los dos últimos): `int x`, `array int fib`, `func f`, `proc p`,
+   `interrupt proc isr`, `struct Punto2D` o `Punto2D a` (un struct ya visto)
+   son declaraciones.
+2. **Declaración:** busca `(nombre, ámbito actual)` en el arreglo; si no está,
+   ocupa la siguiente posición (`num_simbolos++`). `clasificar()` le pone la
+   categoría y el tipo según ese contexto, y la línea de declaración.
+3. **Uso:** busca el nombre en el ámbito actual, luego en el global y, si no,
+   la última entrada con ese nombre (por ejemplo un campo en `origen.x`). Si no
+   existe, se crea como `identificador` (uso sin declaración vista).
+4. En los dos casos suma una aparición y anota la línea.
+
+**Ámbitos.** `contexto_actualizar()`, llamado desde `imprimir_token()` con cada
+token, sigue la cabecera `func nombre ( parámetros ) : tipo {` para saber
+cuándo se está en los parámetros, cuál es el tipo de retorno y cuándo empieza y
+termina el cuerpo (contando llaves), y si se está dentro de un `struct`. Por
+eso la `a` parámetro de `distancia` y la `a` variable de `main` son dos
+entradas distintas.
+
+**Búsqueda lineal.** Con cientos de símbolos basta recorrer el arreglo; una
+tabla hash sería la mejora natural si el lenguaje creciera. Al llenarse el
+arreglo se avisa una vez y los demás identificadores se siguen reconociendo
+como tokens.
+
+**Límites.** Es un análisis léxico con contexto inmediato, no un análisis
+semántico: no verifica tipos, no detecta redeclaraciones y los punteros
+(`Punto2D* p`) quedan como `identificador`. Eso le corresponde al analizador
+sintáctico/semántico del Taller #02, que heredará esta tabla.
+
+Salida para `test_programa.dx` (al final del listado de tokens):
+
+```
+  TABLA DE SÍMBOLOS (80 entradas, arreglo de 512 posiciones)
+-----------------------------------------------------------------
+    #  NOMBRE               CATEGORIA           TIPO          AMBITO           DECL APAR  LINEAS
+    0  DUOX                 identificador       -             global              -    5  20,21,22,23,204
+    1  PROGRAMA_BASE        identificador       -             global              -    2  20,204
+    2  STACK_TOP            identificador       -             global              -    1  21
+    3  V_FADD               identificador       -             global              -    1  22
+    4  MASK_SIGN            identificador       -             global              -    1  23
+    5  Punto2D              tipo (struct)       struct        global             30    8  30,77,183,187,265,268
+    6  x                    campo               float         Punto2D            31    6  31,78,184,188,266
+    7  y                    campo               float         Punto2D            32    6  32,79,185,189,267
+    8  ProcesoDUOX          tipo (struct)       struct        global             36    3  36,193,200
+    9  pc_inicial           campo               int           ProcesoDUOX        37    2  37,194
+  ...
+   29  a                    variable            int           main              112   22  112,130,131,132,133,134,137,138,139,140,142,145,146,147,148,149,...
+   72  destino              variable            Punto2D       main              187    4  187,188,189,191
+```
+
+---
+
+## 7. Estructura de Archivos y Guía de Construcción
 
 ```
 S:\Tareas Trivino\LP02-DUOX\AnalizadorLexico\
-├── duoxc.l             # Archivo de especificación léxica en Flex
+├── duoxc.l             # Especificación léxica en Flex + tabla de símbolos (arreglo)
 ├── Makefile            # Automatizador de compilación GCC + Flex
 ├── test_programa.dx    # Programa de prueba que ejercita todos los tokens
 └── README.md           # Este informe técnico y académico
 ```
 
-### 6.1 Compilación
+### 7.1 Compilación
 ```bash
 cd "/mnt/s/Tareas Trivino/LP02-DUOX/AnalizadorLexico"
 make
 ```
 
-### 6.2 Ejecución de Pruebas
+### 7.2 Ejecución de Pruebas
 ```bash
 make test
 ```
 
-### 6.3 Limpieza
+### 7.3 Limpieza
 ```bash
 make clean
 ```
 
 ---
 
-## 7. Resultados Experimentales
+## 8. Resultados Experimentales
 
 El programa de prueba `test_programa.dx` (274 líneas) cubre de manera exhaustiva:
 - Estructuras `if / elif / else / fi` y bucles `while / do / done` y `for / in`.
@@ -332,14 +408,16 @@ El programa de prueba `test_programa.dx` (274 líneas) cubre de manera exhaustiv
 -----------------------------------------------------------------
   Tokens reconocidos correctamente : 760
   Líneas procesadas               : 274
+  Símbolos en la tabla            : 80
   Errores léxicos detectados      : 0
 =================================================================
 ```
 
 ---
 
-## 8. Conclusiones
+## 9. Conclusiones
 
 1. **Cumplimiento Integral de los Requerimientos:** El analizador léxico satisface a cabalidad los incisos **d.i**, **d.ii** y **d.iii**, proveyendo un vocabulario riguroso, una taxonomía gramatical completa y expresiones regulares optimizadas.
-2. **Coherencia con la Arquitectura DUOX:** Integra la totalidad de las 48 instrucciones nativas de la CPU, los registros (`PC`, `TOS`, `NOS`, `SP`, `BP`, `PSW`), los vectores del FPU (`mate.inc` y `fpu.asm`) y los mecanismos de concurrencia de la máquina diseñada en las Tareas #09 y #10.
-3. **Preparación para la Fase Sintáctica:** Los códigos numéricos de los tokens inician en `258` y se organizan con nombres estándar, garantizando una transición directa a la gramática libre de contexto de Bison/Yacc en el Taller #02.
+2. **Coherencia con la Arquitectura DUOX:** Integra la totalidad de las 48 instrucciones nativas de la CPU, los registros (`PC`, `TOS`, `NOS`, `SP`, `BP`, `PSW`), los vectores del FPU (bibliotecas `mate` y `fpu`) y los mecanismos de concurrencia de la máquina diseñada en las Tareas #09 y #10.
+3. **Tabla de Símbolos:** Cada identificador queda registrado una vez por ámbito en un arreglo, con su categoría, tipo, línea de declaración y líneas de uso, lista para el analizador sintáctico.
+4. **Preparación para la Fase Sintáctica:** Los códigos numéricos de los tokens inician en `258` y se organizan con nombres estándar, garantizando una transición directa a la gramática libre de contexto de Bison/Yacc en el Taller #02.

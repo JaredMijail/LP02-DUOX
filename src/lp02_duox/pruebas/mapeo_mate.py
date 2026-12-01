@@ -1,12 +1,13 @@
 """
-Mapeo de las 40 instrucciones de asm/mate.inc a instrucciones nativas DUOS.
+Mapeo de las 40 instrucciones de la biblioteca mate a instrucciones nativas DUOS.
 
-Expande cada macro por separado con el mismo expansor de ensamblador.py (sin
-modificarlo) y cuenta las instrucciones nativas que genera: mnemónico, opcode,
-bytes, y cuántas son llamadas a subrutinas (PUSH n ; INT). También mide las
-subrutinas y los datos que emite MATE_RUTINAS (se pagan una sola vez por
-programa) y la macro de instalación MATE_INSTALL. Los resultados alimentan las
-tablas de docs/mapeo_ensamblador.md.
+Carga la biblioteca precompilada bibliotecas/mate.lib (con macros.lib y fpu.lib)
+y expande cada macro por separado con el mismo expansor de ensamblador.py;
+cuenta las instrucciones nativas que genera: mnemónico, opcode, bytes, y
+cuántas son llamadas a subrutinas (PUSH n ; INT). También mide las subrutinas
+y los datos de MATE_RUTINAS, que ya vienen ensamblados dentro de mate.lib (se
+pagan una sola vez por programa), y la macro de instalación MATE_INSTALL. Los
+resultados alimentan las tablas de docs/mapeo_ensamblador.md.
 
 Uso (desde src/lp02_duox):
     py pruebas/mapeo_mate.py              # tablas resumen
@@ -22,9 +23,9 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, RAIZ)
 
-from ensamblador import Ensamblador, Linea, ISA, _dividir_args  # noqa: E402
+from ensamblador import BIBLIOTECAS, Ensamblador, Linea, ISA  # noqa: E402
 
-MATE = os.path.join(RAIZ, "asm", "mate.inc")
+MATE = os.path.join(BIBLIOTECAS, "mate.lib")
 
 # número, macro y una llamada de ejemplo (los operandos son nombres de variables)
 LLAMADAS = [
@@ -55,11 +56,16 @@ BLOQUES = {
 }
 
 
+def _ensamblador() -> Ensamblador:
+    """Ensamblador con la biblioteca mate (y sus dependencias) ya cargada."""
+    ens = Ensamblador()
+    ens._cargar_biblioteca(MATE, Linea(".BIBLIOTECA", "mapeo_mate.py", 0))
+    return ens
+
+
 def _lineas(llamada: str) -> list:
     """Textos ya expandidos de una llamada (instrucciones, etiquetas y directivas)."""
-    ens = Ensamblador()
-    ens.incluidos.add(os.path.abspath(MATE))
-    ens._expandir(ens._leer(MATE))                 # solo para definir las macros
+    ens = _ensamblador()
     return [ln.texto.strip() for ln in ens._expandir([Linea(llamada, MATE, 0)])]
 
 
@@ -81,21 +87,20 @@ def resumen(nativas: list) -> tuple:
 
 
 def bloques_rutinas() -> list:
-    """Mide cada bloque de MATE_RUTINAS: [(etiqueta, instrucciones, bytes)]."""
-    filas, actual = [], None
-    for txt in _lineas("MATE_RUTINAS"):
-        if _es_etiqueta(txt):
-            if txt[:-1] in BLOQUES:
-                actual = [txt[:-1], 0, 0]
-                filas.append(actual)
-            continue
-        op, _, resto = txt.partition(" ")
-        op = op.upper()
-        if op in (".WORD", ".DOUBLE", ".VAR"):
-            actual[2] += 8 * len(_dividir_args(resto))
-        elif op != ".EQU":
-            actual[1] += 1
-            actual[2] += ISA[op][1]
+    """Mide cada bloque de MATE_RUTINAS dentro de mate.lib: [(etiqueta,
+    instrucciones, bytes)]. Usa las filas LINEA de la biblioteca."""
+    lib = [b for b in _ensamblador().bibliotecas if b.nombre == "mate"][0]
+    inicio = sorted((lib.globales[e], e) for e in BLOQUES)
+    filas = []
+    for k, (desde, etiqueta) in enumerate(inicio):
+        hasta = inicio[k + 1][0] if k + 1 < len(inicio) else len(lib.codigo)
+        n = total = 0
+        for d, tam, _origen, txt in lib.lineas:
+            if desde <= d < hasta:
+                total += tam
+                if not txt.strip().upper().startswith((".WORD", ".DOUBLE", ".VAR")):
+                    n += 1
+        filas.append((etiqueta, n, total))
     return filas
 
 
@@ -133,7 +138,7 @@ def main():
     n, total, _, _ = resumen(expandir("MATE_INSTALL"))
     print(f"| MATE_INSTALL | - | instala vectores 2-7 y 16-29 (incluye FPU_INSTALL) | {n} | {total} |")
     print(f"\nCosto fijo de la libreria por programa (MATE_RUTINAS + MATE_INSTALL): "
-          f"{fijo + total} bytes (sin contar fpu.asm)")
+          f"{fijo + total} bytes (sin contar fpu.lib)")
 
 
 if __name__ == "__main__":

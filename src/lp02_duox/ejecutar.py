@@ -1,19 +1,22 @@
 """
-Ensambla y ejecuta un programa .asm en la máquina DUOS de la Tarea 10.
+Punto de entrada único: ensambla (si hace falta), carga y ejecuta un programa
+en la máquina DUOS.
 
-Usa el emulador ORIGINAL (emuladorDuos.py / instrucciones.py) sin modificarlo.
-Lo único que hace este script es silenciar la traza que el emulador imprime en
-cada ciclo (para que programas de millones de instrucciones terminen en un
-tiempo razonable) y mostrar al final la salida de consola de la máquina.
+    programa.asm ──ensamblador.py──▶ código enlazado ──cargador──▶ RAM ──▶ emulador
+    programa.hex ───────────────────────────────────┘
 
 Uso:
-    python3 ejecutar.py asm/heron.asm            # ensambla, ejecuta y muestra la salida
-    python3 ejecutar.py asm/heron.asm --traza    # con la traza original del emulador
+    python3 ejecutar.py asm/heron.asm              # ensambla, ejecuta y muestra la salida
+    python3 ejecutar.py asm/heron.asm --visor      # ventana Tkinter con el estado de la máquina
+    python3 ejecutar.py bin/heron.hex --visor      # también acepta código ya ensamblado
+    python3 ejecutar.py asm/heron.asm --consola    # menú de texto original (paso a paso)
+    python3 ejecutar.py asm/heron.asm --traza      # con la traza por ciclo del emulador
     python3 ejecutar.py asm/heron.asm --verificar64
         # además comprueba en cada ciclo que TOS y NOS caben en 64 bits
+    python3 ejecutar.py prog.asm -I mis_includes   # directorio extra para #include
 
-El .hex generado en bin/ también se puede correr con el programa original:
-    python3 main.py bin/heron.hex                (opción 2 y luego opción 4)
+Al ensamblar se escriben bin/<programa>.hex, .lst (listado, con el código de
+las bibliotecas enlazadas) y .sym (tabla de símbolos).
 """
 from __future__ import annotations
 
@@ -24,25 +27,29 @@ import time
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 
+import cargador                       # noqa: E402
 import config                         # noqa: E402
 import emuladorDuos                   # noqa: E402
 import instrucciones                  # noqa: E402
 from config import Global             # noqa: E402
 from emuladorDuos import EmuladorDUOS  # noqa: E402
-from ensamblador import ensamblar_archivo, a_hex, ErrorEnsamblador  # noqa: E402
+from ensamblador import ErrorEnsamblador, ensamblar_archivo, escribir_salidas  # noqa: E402
 
 MIN64, MAX64 = -(1 << 63), (1 << 64) - 1
 
 
-def _silenciar(silencio: bool):
-    nulo = (lambda *a, **k: None) if silencio else print
+def _silenciar(silencio: bool, destino=None):
+    """La traza por ciclo del emulador hace lentísimos los programas largos;
+    se desvía a `destino` (o a ninguna parte)."""
+    nulo = destino or ((lambda *a, **k: None) if silencio else print)
     emuladorDuos.print = nulo
     instrucciones.print = nulo
+    cargador.print = nulo
 
 
-def nueva_maquina(codigo: bytes, silencio: bool = True) -> EmuladorDUOS:
+def nueva_maquina(codigo: bytes | None, silencio: bool = True, destino=None) -> EmuladorDUOS:
     """Crea una máquina limpia, monta el mini-SO y carga el programa en 0x1000."""
-    _silenciar(silencio)
+    _silenciar(silencio, destino)
     p_emu = dict(config.parametrosEmu)
     p_emu["ram"] = bytearray(Global.RAM_SIZE)
     p_emu["PSW"] = {"Z": 0, "N": 0, "I": 0}
@@ -50,7 +57,8 @@ def nueva_maquina(codigo: bytes, silencio: bool = True) -> EmuladorDUOS:
     p_so["ram"] = bytearray(Global.RAM_SIZE)
     emu = EmuladorDUOS(p_emu)
     emu.cargar_SO(p_so)
-    emu.cargar_programa(codigo.hex(), Global.PROGRAMA_BASE)
+    if codigo is not None:
+        emu.cargar_programa(bytes(codigo), Global.PROGRAMA_BASE)
     return emu
 
 
@@ -74,38 +82,69 @@ def correr(emu: EmuladorDUOS, max_pasos: int = 10**9, verificar64: bool = False)
     return pasos + 1  # cuenta el HALT
 
 
-def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if not args:
+def preparar(ruta: str, rutas=()):
+    """(codigo, ensamblador o None). Un .asm se ensambla y deja sus salidas en
+    bin/; un .hex se lee tal cual."""
+    if ruta.lower().endswith(".hex"):
+        with open(ruta) as f:
+            return bytes.fromhex("".join(f.read().split())), None
+    codigo, _simbolos, ens = ensamblar_archivo(ruta, rutas)
+    nombre = os.path.splitext(os.path.basename(ruta))[0]
+    os.makedirs(os.path.join(AQUI, "bin"), exist_ok=True)
+    escribir_salidas(os.path.join(AQUI, "bin", nombre + ".hex"), codigo, ens)
+    print(f"[Ensamblador] {ruta}: {len(codigo)} bytes en 0x{Global.PROGRAMA_BASE:04X}-"
+          f"0x{Global.PROGRAMA_BASE + len(codigo) - 1:04X} -> bin/{nombre}.hex (.lst, .sym)")
+    for lib in ens.bibliotecas:
+        print(f"[Ensamblador]   biblioteca precompilada {lib.nombre}.lib en "
+              f"0x{lib.base:04X} ({len(lib.codigo)} bytes)")
+    return bytes(codigo), ens
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    rutas, args = [], []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "-I" and i + 1 < len(argv):
+            rutas.append(argv[i + 1])
+            i += 2
+        else:
+            args.append(argv[i])
+            i += 1
+    opciones = {a for a in args if a.startswith("--")}
+    archivos = [a for a in args if not a.startswith("--")]
+    if len(archivos) != 1:
         print(__doc__)
         sys.exit(1)
-    ruta = args[0]
-    traza = "--traza" in sys.argv
-    verif = "--verificar64" in sys.argv
+    ruta = archivos[0]
     try:
-        codigo, simbolos, ens = ensamblar_archivo(ruta)
+        codigo, ens = preparar(ruta, rutas)
     except ErrorEnsamblador as e:
         print(f"Error de ensamblado: {e}")
         sys.exit(2)
-    nombre = os.path.splitext(os.path.basename(ruta))[0]
-    os.makedirs(os.path.join(AQUI, "bin"), exist_ok=True)
-    raiz = os.path.join(AQUI, "bin", nombre)
-    with open(raiz + ".hex", "w") as f:
-        f.write(a_hex(codigo))
-    with open(raiz + ".lst", "w", encoding="utf-8") as f:
-        f.write(ens.listado(codigo) + "\n")
-    print(f"[Ensamblador] {ruta}: {len(codigo)} bytes en 0x{Global.PROGRAMA_BASE:04X}-"
-          f"0x{Global.PROGRAMA_BASE + len(codigo) - 1:04X} -> bin/{nombre}.hex")
+    except (OSError, ValueError) as e:
+        print(f"No se pudo leer {ruta}: {e}")
+        sys.exit(2)
 
-    emu = nueva_maquina(bytes(codigo), silencio=not traza)
+    if "--visor" in opciones:
+        import visor
+        visor.abrir(codigo, ens, os.path.basename(ruta))
+        return
+    if "--consola" in opciones:
+        from interfaz import Interfaz
+        emu = nueva_maquina(codigo, silencio=False)
+        Interfaz(emu).ejecutar()
+        return
+
+    emu = nueva_maquina(codigo, silencio="--traza" not in opciones)
     t0 = time.time()
-    pasos = correr(emu, verificar64=verif)
+    pasos = correr(emu, verificar64="--verificar64" in opciones)
     dt = time.time() - t0
     print("=" * 72)
     print(emu.salida, end="" if emu.salida.endswith("\n") else "\n")
     print("=" * 72)
     print(f"[DUOS] HALT tras {pasos:,} instrucciones en {dt:.1f} s"
-          + ("  (registros verificados en 64 bits)" if verif else ""))
+          + ("  (registros verificados en 64 bits)" if "--verificar64" in opciones else ""))
 
 
 if __name__ == "__main__":

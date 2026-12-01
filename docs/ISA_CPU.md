@@ -102,7 +102,7 @@ guarda direcciones de retorno y el estado de las interrupciones; `CALL`, `RET`,
 
 | Zona | Rango | Uso |
 | --- | --- | --- |
-| Vectores | `0x0000 - 0x0078` | 0 teclado, 1 print; 2-7 librería `mate.inc`; 8-15 libres |
+| Vectores | `0x0000 - 0x0078` | 0 teclado, 1 print; 2-7 librería `mate` (`mate.lib`); 8-15 libres |
 | ISR | `0x0100` | `IRET` del teclado |
 | Llamada al sistema | `0x0200` | `LOAD` + `OUT` + `IRET` de impresión |
 | Programa | `0x1000 - 0xEFFF` | código y datos del usuario |

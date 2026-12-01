@@ -8,7 +8,8 @@
 ;  cuando deja de decrecer (y(i+1) >= y(i)): ya no hay un double más cercano.
 ;  Por seguridad se limita a 60 iteraciones.
 ; =====================================================================
-.INCLUDE "macros.inc"
+#include <macros>
+#include <fpu>            ; biblioteca precompilada: el código del FPU va después del programa
 .EQU V_HERON, 30
 
 inicio:
@@ -89,4 +90,3 @@ c100:   .DOUBLE 100.0
 cmedio: .DOUBLE 0.5
 .VAR HX, HY, h_i, h_t, h_n, h_c
 
-.INCLUDE "fpu.asm"

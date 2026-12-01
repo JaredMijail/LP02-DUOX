@@ -29,6 +29,8 @@
 #include <string.h>
 #include <ctype.h>
 #include <stdarg.h>
+#include <limits.h>
+#include <unistd.h>
 #include "pp.h"
 
 /* Cotas de las estructuras de control. */
@@ -67,12 +69,20 @@ static int ncond = 0;
 static int anidados = 0;             /* profundidad actual de #include */
 
 int pp_fallos = 0;                   /* errores acumulados (código de salida) */
+int pp_marcas = 0;                   /* -m: emitir marcas #linea para el ensamblador */
+static int en_columna0 = 1;          /* ¿lo último que se emitió fue un '\n'? */
+#define MAX_BIBLIOTECAS 32
+static char *bibliotecas[MAX_BIBLIOTECAS]; /* bibliotecas ya enlazadas (rutas reales) */
+static int nbibliotecas = 0;
 
 /* Un bloque está activo si no hay condicionales o si tanto el padre como la
  * rama actual del bloque de cima lo están. */
 #define ACTIVO (ncond == 0 || (cond[ncond - 1].padre && cond[ncond - 1].rama))
 
 static void emitir(void);
+static void salida(const char *);
+static void marca(void);
+static int  incluir_biblioteca(const char *, int);
 static void contar(const char *);
 static void errorf(const char *, ...);
 static void aviso(const char *, ...);
@@ -138,17 +148,17 @@ ERROR    [Ee][Rr][Rr][Oo][Rr]
    * solo cambian el estado (tabla de macros, pila de fuentes o pila de
    * condicionales).
    * -------------------------------------------------------------------- */
-^{ESP}*"#"{ESP}*{INCLUDE}{ESP}+({CADENA}|{ANGULO}){COMENT}{ESP}*{NL}?   { contar(yytext); dir_include(yytext); }
-^{ESP}*"."{ESP}*{INCLUDE}{ESP}+({CADENA}|{ANGULO}){COMENT}{ESP}*{NL}?   { contar(yytext); dir_include(yytext); }
-^{ESP}*"#"{ESP}*{DEFINE}{ESP}+{NOMBRE}{PARAMS}?([ \t]+{CUERPO})?{NL}?   { dir_define(yytext); contar(yytext); }
-^{ESP}*"#"{ESP}*{UNDEF}{ESP}+{NOMBRE}{COMENT}{ESP}*{NL}?                { dir_undef(yytext); contar(yytext); }
-^{ESP}*"#"{ESP}*{IFDEF}{ESP}+{NOMBRE}{COMENT}{ESP}*{NL}?                { dir_cond(yytext, 5, 0); contar(yytext); }
-^{ESP}*"#"{ESP}*{IFNDEF}{ESP}+{NOMBRE}{COMENT}{ESP}*{NL}?               { dir_cond(yytext, 6, 1); contar(yytext); }
-^{ESP}*"#"{ESP}*{ELSE}{COMENT}{ESP}*{NL}?                               { dir_else(); contar(yytext); }
-^{ESP}*"#"{ESP}*{ENDIF}{COMENT}{ESP}*{NL}?                              { dir_endif(); contar(yytext); }
-^{ESP}*"#"{ESP}*{ERROR}{ESP}+[^\n]*{NL}?                                { dir_error(yytext); contar(yytext); }
+^{ESP}*"#"{ESP}*{INCLUDE}{ESP}+({CADENA}|{ANGULO}){COMENT}{ESP}*{NL}?   { contar(yytext); dir_include(yytext); marca(); }
+^{ESP}*"."{ESP}*{INCLUDE}{ESP}+({CADENA}|{ANGULO}){COMENT}{ESP}*{NL}?   { contar(yytext); dir_include(yytext); marca(); }
+^{ESP}*"#"{ESP}*{DEFINE}{ESP}+{NOMBRE}{PARAMS}?([ \t]+{CUERPO})?{NL}?   { dir_define(yytext); contar(yytext); marca(); }
+^{ESP}*"#"{ESP}*{UNDEF}{ESP}+{NOMBRE}{COMENT}{ESP}*{NL}?                { dir_undef(yytext); contar(yytext); marca(); }
+^{ESP}*"#"{ESP}*{IFDEF}{ESP}+{NOMBRE}{COMENT}{ESP}*{NL}?                { dir_cond(yytext, 5, 0); contar(yytext); marca(); }
+^{ESP}*"#"{ESP}*{IFNDEF}{ESP}+{NOMBRE}{COMENT}{ESP}*{NL}?               { dir_cond(yytext, 6, 1); contar(yytext); marca(); }
+^{ESP}*"#"{ESP}*{ELSE}{COMENT}{ESP}*{NL}?                               { dir_else(); contar(yytext); marca(); }
+^{ESP}*"#"{ESP}*{ENDIF}{COMENT}{ESP}*{NL}?                              { dir_endif(); contar(yytext); marca(); }
+^{ESP}*"#"{ESP}*{ERROR}{ESP}+[^\n]*{NL}?                                { dir_error(yytext); contar(yytext); marca(); }
   /* Cualquier otra #directiva se reporta (solo si el bloque está activo). */
-^{ESP}*"#"{ESP}*{NOMBRE}[^\n]*{NL}?                                     { if (ACTIVO) errorf("directiva no soportada: %.*s", (int)strcspn(yytext, "\r\n"), yytext); contar(yytext); }
+^{ESP}*"#"{ESP}*{NOMBRE}[^\n]*{NL}?                                     { if (ACTIVO) errorf("directiva no soportada: %.*s", (int)strcspn(yytext, "\r\n"), yytext); contar(yytext); marca(); }
   /* Directivas del ensamblador (.WORD, .DOUBLE, ...): no son del
    * preprocesador, así que se copian a la salida. */
 ^{ESP}*"."[A-Za-z_][A-Za-z0-9_]*                                        { emitir(); }
@@ -225,7 +235,37 @@ static void aviso(const char *fmt, ...) {
  * está activo. Es el único punto por el que el texto llega a yyout. */
 static void emitir(void) {
     if (ACTIVO)
-        fputs(yytext, yyout);
+        salida(yytext);
+}
+
+/* Escribe texto en la salida y recuerda si quedó al inicio de una línea
+ * (las marcas #linea solo se pueden poner en una línea propia). */
+static void salida(const char *t) {
+    size_t n = strlen(t);
+    if (n == 0)
+        return;
+    fputs(t, yyout);
+    en_columna0 = t[n - 1] == '\n';
+}
+
+/* Con -m, deja en la salida una línea
+ *     #linea N "archivo"
+ * que dice de qué archivo y línea viene la PRÓXIMA línea emitida. Se pone
+ * después de cada directiva (que consume líneas sin emitirlas), al entrar y
+ * salir de un #include y tras una expansión que se tragó saltos de línea.
+ * Así el ensamblador informa errores con el archivo y la línea originales. */
+static void marca(void) {
+    if (!pp_marcas || !ACTIVO)
+        return;
+    int i = tope;
+    while (i >= 0 && pila[i].tipo != F_ARCHIVO)
+        i--;
+    if (i < 0)
+        return;
+    if (!en_columna0)
+        salida("\n");
+    fprintf(yyout, "#linea %d \"%s\"\n", pila[i].linea, pila[i].nombre);
+    en_columna0 = 1;
 }
 
 /* ======================================================================
@@ -272,9 +312,13 @@ static void desempujar(void) {
     yy_delete_buffer(f->buf);
     free(f->nombre);
     free(f->dir);
+    int era_archivo = f->tipo == F_ARCHIVO;
     tope--;
-    if (tope >= 0)
+    if (tope >= 0) {
         yy_switch_to_buffer(pila[tope].buf);
+        if (era_archivo || en_columna0)
+            marca();
+    }
 }
 
 /* ¿La macro `nombre` ya se está expandiendo? Sirve para cortar la recursión
@@ -350,6 +394,75 @@ static FILE *buscar(const char *dir, const char *pedido, char **resuelto) {
     return f;
 }
 
+/* ----------------------------------------------------------------------
+ * BIBLIOTECAS PRECOMPILADAS
+ *
+ * Las bibliotecas del lenguaje (macros, fpu, mate, estructuras) se
+ * distribuyen ya ensambladas en archivos .lib (formato DUOS-LIB, ver
+ * docs/bibliotecas.md). Para #include <x>, #include "x.inc" o .INCLUDE
+ * "x.asm", si en la ruta de búsqueda existe x.lib, el preprocesador NO
+ * copia texto: deja en la salida una sola línea
+ *     .BIBLIOTECA "ruta/real/x.lib"
+ * y el ensamblador es quien carga la biblioteca y la une al programa
+ * (la reubica y resuelve sus símbolos). Cada biblioteca se pide una vez.
+ * -------------------------------------------------------------------- */
+
+/* "../asm/macros.inc" -> "macros.lib" (nombre base sin extensión). */
+static char *nombre_biblioteca(const char *pedido) {
+    const char *base = strrchr(pedido, '/');
+    base = base ? base + 1 : pedido;
+    size_t n = strcspn(base, ".");
+    char *r = malloc(n + 5);
+    if (!r)
+        return NULL;
+    memcpy(r, base, n);
+    strcpy(r + n, ".lib");
+    return r;
+}
+
+static int existe(const char *ruta) {
+    FILE *f = fopen(ruta, "r");
+    if (!f)
+        return 0;
+    fclose(f);
+    return 1;
+}
+
+/* Si `pedido` corresponde a una biblioteca precompilada, emite la línea
+ * .BIBLIOTECA y devuelve 1. Si no, devuelve 0 y se incluye el texto. */
+static int incluir_biblioteca(const char *pedido, int angular) {
+    char *lib = nombre_biblioteca(pedido);
+    if (!lib)
+        return 0;
+    char *encontrada = NULL;
+    if (!angular && tope >= 0) {
+        char *r = unir(pila[tope].dir, lib);
+        if (r && existe(r)) encontrada = r; else free(r);
+    }
+    for (int i = 0; !encontrada && i < nrutas; i++) {
+        char *r = unir(rutas[i], lib);
+        if (r && existe(r)) encontrada = r; else free(r);
+    }
+    free(lib);
+    if (!encontrada)
+        return 0;
+    char real[PATH_MAX];
+    const char *ruta = realpath(encontrada, real) ? real : encontrada;
+    for (int i = 0; i < nbibliotecas; i++)
+        if (strcmp(bibliotecas[i], ruta) == 0) {
+            free(encontrada);
+            return 1;                     /* ya enlazada: no se repite */
+        }
+    if (nbibliotecas < MAX_BIBLIOTECAS)
+        bibliotecas[nbibliotecas++] = strdup(ruta);
+    if (!en_columna0)
+        salida("\n");
+    fprintf(yyout, ".BIBLIOTECA \"%s\"\n", ruta);
+    en_columna0 = 1;
+    free(encontrada);
+    return 1;
+}
+
 /* Resuelve y apila un archivo incluido.
  *
  * Orden de búsqueda para "...":
@@ -363,6 +476,8 @@ static void incluir(const char *pedido, int angular) {
         errorf("profundidad de #include excedida (%d)", MAX_ANIDAR);
         return;
     }
+    if (incluir_biblioteca(pedido, angular))
+        return;
     char *resuelto = NULL;
     FILE *f = NULL;
 
@@ -621,7 +736,7 @@ static void identificador(const char *nombre) {
         return;
     Macro *m = macro_buscar(nombre);
     if (!m || m->nparams >= 0 || activa(nombre)) {
-        fputs(yytext, yyout);
+        salida(yytext);
         return;
     }
     expandir(m->cuerpo, m->nombre);
@@ -646,7 +761,7 @@ static void llamada(const char *texto, size_t largo) {
 
     Macro *m = macro_buscar(nombre);
     if (!m || activa(nombre)) {
-        fputs(yytext, yyout);
+        salida(yytext);
         return;
     }
     if (m->nparams < 0) {
@@ -903,5 +1018,6 @@ int pp_iniciar(const char *ruta) {
     struct yy_buffer_state *b = yy_create_buffer(f, YY_BUF_SIZE);
     empujar(b, F_ARCHIVO, strdup(ruta), dir_de(ruta), NULL, f, 1);
     anidados++;
+    marca();
     return 1;
 }

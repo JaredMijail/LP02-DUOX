@@ -1,0 +1,390 @@
+; Tabla de símbolos (384 entradas)
+; NOMBRE                      VALOR  CLASE                  ORIGEN
+  V_CHKI                   0x001E  constante              prueba_mate.asm:10
+  V_CHKF                   0x001F  constante              prueba_mate.asm:11
+  inicio                   0x1000  codigo                 prueba_mate.asm:13
+  chk_ent                  0x58A8  codigo                 prueba_mate.asm:259
+  chk_ok                   0x5BCD  codigo                 prueba_mate.asm:267
+  chk_flo                  0x5C1C  codigo                 prueba_mate.asm:276
+  cf_escala                0x5DEB  codigo                 prueba_mate.asm:288
+  f_0                      0x5EF4  dato                   prueba_mate.asm:297
+  f_05                     0x5EFC  dato                   prueba_mate.asm:298
+  f_1                      0x5F04  dato                   prueba_mate.asm:299
+  f_m1                     0x5F0C  dato                   prueba_mate.asm:300
+  f_15                     0x5F14  dato                   prueba_mate.asm:301
+  f_m15                    0x5F1C  dato                   prueba_mate.asm:302
+  f_2                      0x5F24  dato                   prueba_mate.asm:303
+  f_225                    0x5F2C  dato                   prueba_mate.asm:304
+  f_25                     0x5F34  dato                   prueba_mate.asm:305
+  f_m25                    0x5F3C  dato                   prueba_mate.asm:306
+  f_275                    0x5F44  dato                   prueba_mate.asm:307
+  f_3                      0x5F4C  dato                   prueba_mate.asm:308
+  f_m3                     0x5F54  dato                   prueba_mate.asm:309
+  f_m325                   0x5F5C  dato                   prueba_mate.asm:310
+  f_375                    0x5F64  dato                   prueba_mate.asm:311
+  f_m375                   0x5F6C  dato                   prueba_mate.asm:312
+  f_4                      0x5F74  dato                   prueba_mate.asm:313
+  f_m4                     0x5F7C  dato                   prueba_mate.asm:314
+  f_5                      0x5F84  dato                   prueba_mate.asm:315
+  f_75                     0x5F8C  dato                   prueba_mate.asm:316
+  f_8                      0x5F94  dato                   prueba_mate.asm:317
+  f_9                      0x5F9C  dato                   prueba_mate.asm:318
+  f_10                     0x5FA4  dato                   prueba_mate.asm:319
+  f_0125                   0x5FAC  dato                   prueba_mate.asm:320
+  f_mmil                   0x5FB4  dato                   prueba_mate.asm:321
+  f_raiz2                  0x5FBC  dato                   prueba_mate.asm:322
+  f_pot                    0x5FC4  dato                   prueba_mate.asm:323
+  f_e                      0x5FCC  dato                   prueba_mate.asm:324
+  f_ln10                   0x5FD4  dato                   prueba_mate.asm:325
+  f_sin10                  0x5FDC  dato                   prueba_mate.asm:326
+  f_cos1                   0x5FE4  dato                   prueba_mate.asm:327
+  f_tan05                  0x5FEC  dato                   prueba_mate.asm:328
+  f_tol                    0x5FF4  dato                   prueba_mate.asm:329
+  ta                       0x5FFC  dato                   prueba_mate.asm:330
+  tb                       0x6004  dato                   prueba_mate.asm:330
+  tc                       0x600C  dato                   prueba_mate.asm:330
+  CK_R                     0x6014  dato                   prueba_mate.asm:330
+  CK_E                     0x601C  dato                   prueba_mate.asm:330
+  ok_n                     0x6024  dato                   prueba_mate.asm:330
+  cf_d                     0x602C  dato                   prueba_mate.asm:330
+  cf_m                     0x6034  dato                   prueba_mate.asm:330
+  cf_c                     0x603C  dato                   prueba_mate.asm:330
+  fpu_pow2                 0x6044  codigo (fpu)           fpu.lib
+  p2_16                    0x60DB  codigo (fpu)           fpu.lib
+  p2_8                     0x614E  codigo (fpu)           fpu.lib
+  p2_4                     0x61C1  codigo (fpu)           fpu.lib
+  p2_2                     0x6234  codigo (fpu)           fpu.lib
+  p2_1                     0x62A7  codigo (fpu)           fpu.lib
+  p2_fin                   0x62FE  codigo (fpu)           fpu.lib
+  fpu_srjam                0x62FF  codigo (fpu)           fpu.lib
+  srj_corto                0x638D  codigo (fpu)           fpu.lib
+  srj_fin                  0x6451  codigo (fpu)           fpu.lib
+  fpu_norm53               0x6452  codigo (fpu)           fpu.lib
+  n53_sub                  0x64A7  codigo (fpu)           fpu.lib
+  n53_16                   0x653E  codigo (fpu)           fpu.lib
+  n53_8                    0x65B1  codigo (fpu)           fpu.lib
+  n53_4                    0x6624  codigo (fpu)           fpu.lib
+  n53_2                    0x6697  codigo (fpu)           fpu.lib
+  n53_1                    0x670A  codigo (fpu)           fpu.lib
+  n53_fin                  0x677D  codigo (fpu)           fpu.lib
+  fpu_nrpack               0x677E  codigo (fpu)           fpu.lib
+  nrp_norm                 0x67C0  codigo (fpu)           fpu.lib
+  nrp_16                   0x6833  codigo (fpu)           fpu.lib
+  nrp_8                    0x68A6  codigo (fpu)           fpu.lib
+  nrp_4                    0x6919  codigo (fpu)           fpu.lib
+  nrp_2                    0x698C  codigo (fpu)           fpu.lib
+  nrp_1                    0x69FF  codigo (fpu)           fpu.lib
+  rp_rango                 0x6A72  codigo (fpu)           fpu.lib
+  rp_nosub                 0x6B12  codigo (fpu)           fpu.lib
+  rp_redondeo              0x6B86  codigo (fpu)           fpu.lib
+  rp_empaca                0x6C37  codigo (fpu)           fpu.lib
+  fpu_fsub                 0x6CC4  codigo (fpu)           fpu.lib
+  fpu_fadd                 0x6DC9  codigo (fpu)           fpu.lib
+  add_nucleo               0x6EA9  codigo (fpu)           fpu.lib
+  add_asub                 0x6F34  codigo (fpu)           fpu.lib
+  add_a2                   0x6F46  codigo (fpu)           fpu.lib
+  add_bsub                 0x6F99  codigo (fpu)           fpu.lib
+  add_b2                   0x6FAB  codigo (fpu)           fpu.lib
+  add_nocero               0x702E  codigo (fpu)           fpu.lib
+  add_inter                0x7117  codigo (fpu)           fpu.lib
+  add_orden                0x71B9  codigo (fpu)           fpu.lib
+  add_resta                0x727B  codigo (fpu)           fpu.lib
+  add_empaca               0x72CF  codigo (fpu)           fpu.lib
+  add_aesp                 0x72DA  codigo (fpu)           fpu.lib
+  add_besp                 0x7378  codigo (fpu)           fpu.lib
+  add_ra                   0x73D6  codigo (fpu)           fpu.lib
+  add_qa                   0x73E9  codigo (fpu)           fpu.lib
+  add_qb                   0x7464  codigo (fpu)           fpu.lib
+  fpu_fmul                 0x74DF  codigo (fpu)           fpu.lib
+  mul_1                    0x7641  codigo (fpu)           fpu.lib
+  mul_2                    0x768B  codigo (fpu)           fpu.lib
+  mul_3                    0x7704  codigo (fpu)           fpu.lib
+  mul_4                    0x7745  codigo (fpu)           fpu.lib
+  mul_exacto               0x7AA5  codigo (fpu)           fpu.lib
+  mul_ainf                 0x7AFA  codigo (fpu)           fpu.lib
+  mul_binf                 0x7B44  codigo (fpu)           fpu.lib
+  mul_inf                  0x7B85  codigo (fpu)           fpu.lib
+  mul_nan                  0x7BBE  codigo (fpu)           fpu.lib
+  mul_cero                 0x7BD1  codigo (fpu)           fpu.lib
+  mul_qa                   0x7BEE  codigo (fpu)           fpu.lib
+  mul_qb                   0x7C69  codigo (fpu)           fpu.lib
+  fpu_fdiv                 0x7CE4  codigo (fpu)           fpu.lib
+  div_1                    0x7E46  codigo (fpu)           fpu.lib
+  div_2                    0x7E90  codigo (fpu)           fpu.lib
+  div_3                    0x7EDA  codigo (fpu)           fpu.lib
+  div_4                    0x7F8A  codigo (fpu)           fpu.lib
+  div_5                    0x7FCB  codigo (fpu)           fpu.lib
+  div_ciclo                0x80B9  codigo (fpu)           fpu.lib
+  div_exacto               0x81F6  codigo (fpu)           fpu.lib
+  fpu_fi2f                 0x824B  codigo (fpu)           fpu.lib
+  i2f_nocero               0x8283  codigo (fpu)           fpu.lib
+  i2f_pos                  0x833B  codigo (fpu)           fpu.lib
+  i2f_ok                   0x8384  codigo (fpu)           fpu.lib
+  fpu_ff2i                 0x838F  codigo (fpu)           fpu.lib
+  f2i_1                    0x844D  codigo (fpu)           fpu.lib
+  f2i_2                    0x849B  codigo (fpu)           fpu.lib
+  f2i_der                  0x853D  codigo (fpu)           fpu.lib
+  f2i_signo                0x857F  codigo (fpu)           fpu.lib
+  f2i_pos                  0x85D4  codigo (fpu)           fpu.lib
+  fpu_fcmp                 0x85E7  codigo (fpu)           fpu.lib
+  cmp_1                    0x8711  codigo (fpu)           fpu.lib
+  cmp_2                    0x875B  codigo (fpu)           fpu.lib
+  cmp_3                    0x87D4  codigo (fpu)           fpu.lib
+  cmp_mismo                0x8815  codigo (fpu)           fpu.lib
+  cmp_magmenor             0x8891  codigo (fpu)           fpu.lib
+  cmp_igual                0x88B6  codigo (fpu)           fpu.lib
+  cmp_menor                0x88C9  codigo (fpu)           fpu.lib
+  cmp_mayor                0x88DC  codigo (fpu)           fpu.lib
+  cmp_noord                0x88EF  codigo (fpu)           fpu.lib
+  fpu_printu               0x8902  codigo (fpu)           fpu.lib
+  pu_buscar                0x8926  codigo (fpu)           fpu.lib
+  pu_crecer                0x89FC  codigo (fpu)           fpu.lib
+  pu_listo                 0x8A33  codigo (fpu)           fpu.lib
+  fpu_fhex                 0x8AC1  codigo (fpu)           fpu.lib
+  hx_ciclo                 0x8AF9  codigo (fpu)           fpu.lib
+  hx_dig                   0x8B91  codigo (fpu)           fpu.lib
+  hx_out                   0x8BAD  codigo (fpu)           fpu.lib
+  fpu_fprint               0x8BF9  codigo (fpu)           fpu.lib
+  pf_pos                   0x8C4D  codigo (fpu)           fpu.lib
+  pf_inf                   0x8D01  codigo (fpu)           fpu.lib
+  pf_finito                0x8D20  codigo (fpu)           fpu.lib
+  pf_cien                  0x8DC4  codigo (fpu)           fpu.lib
+  pf_mayor                 0x8E1E  codigo (fpu)           fpu.lib
+  pf_menor                 0x8ECD  codigo (fpu)           fpu.lib
+  pf_ok                    0x8F85  codigo (fpu)           fpu.lib
+  pf_dig0                  0x909B  codigo (fpu)           fpu.lib
+  pf_cifra                 0x90D1  codigo (fpu)           fpu.lib
+  pf_redondeo              0x91BA  codigo (fpu)           fpu.lib
+  pf_par                   0x9295  codigo (fpu)           fpu.lib
+  pf_sube                  0x92CD  codigo (fpu)           fpu.lib
+  pf_imprime               0x935C  codigo (fpu)           fpu.lib
+  pf_fin                   0x93DE  codigo (fpu)           fpu.lib
+  pf_epos                  0x946B  codigo (fpu)           fpu.lib
+  pf_ret                   0x94A3  codigo (fpu)           fpu.lib
+  FA                       0x94A4  dato (fpu)             fpu.lib
+  FB                       0x94AC  dato (fpu)             fpu.lib
+  FR                       0x94B4  dato (fpu)             fpu.lib
+  FPREC                    0x94BC  dato (fpu)             fpu.lib
+  P2N                      0x94C4  dato (fpu)             fpu.lib
+  P2R                      0x94CC  dato (fpu)             fpu.lib
+  p2_t                     0x94D4  dato (fpu)             fpu.lib
+  J_X                      0x94DC  dato (fpu)             fpu.lib
+  J_N                      0x94E4  dato (fpu)             fpu.lib
+  srj_perd                 0x94EC  dato (fpu)             fpu.lib
+  N_E                      0x94F4  dato (fpu)             fpu.lib
+  N_F                      0x94FC  dato (fpu)             fpu.lib
+  N_M                      0x9504  dato (fpu)             fpu.lib
+  R_S                      0x950C  dato (fpu)             fpu.lib
+  R_E                      0x9514  dato (fpu)             fpu.lib
+  R_SIG                    0x951C  dato (fpu)             fpu.lib
+  rp_bits                  0x9524  dato (fpu)             fpu.lib
+  rp_t                     0x952C  dato (fpu)             fpu.lib
+  rp_u                     0x9534  dato (fpu)             fpu.lib
+  a_s                      0x953C  dato (fpu)             fpu.lib
+  a_e                      0x9544  dato (fpu)             fpu.lib
+  a_f                      0x954C  dato (fpu)             fpu.lib
+  a_m                      0x9554  dato (fpu)             fpu.lib
+  a_h                      0x955C  dato (fpu)             fpu.lib
+  a_l                      0x9564  dato (fpu)             fpu.lib
+  b_s                      0x956C  dato (fpu)             fpu.lib
+  b_e                      0x9574  dato (fpu)             fpu.lib
+  b_f                      0x957C  dato (fpu)             fpu.lib
+  b_m                      0x9584  dato (fpu)             fpu.lib
+  b_h                      0x958C  dato (fpu)             fpu.lib
+  b_l                      0x9594  dato (fpu)             fpu.lib
+  add_t                    0x959C  dato (fpu)             fpu.lib
+  fq_t                     0x95A4  dato (fpu)             fpu.lib
+  m_hh                     0x95AC  dato (fpu)             fpu.lib
+  m_c1                     0x95B4  dato (fpu)             fpu.lib
+  m_c2                     0x95BC  dato (fpu)             fpu.lib
+  m_mid                    0x95C4  dato (fpu)             fpu.lib
+  m_ll                     0x95CC  dato (fpu)             fpu.lib
+  m_q                      0x95D4  dato (fpu)             fpu.lib
+  m_t                      0x95DC  dato (fpu)             fpu.lib
+  m_u                      0x95E4  dato (fpu)             fpu.lib
+  d_q                      0x95EC  dato (fpu)             fpu.lib
+  d_r                      0x95F4  dato (fpu)             fpu.lib
+  d_t                      0x95FC  dato (fpu)             fpu.lib
+  d_i                      0x9604  dato (fpu)             fpu.lib
+  i2f_t                    0x960C  dato (fpu)             fpu.lib
+  PU_X                     0x9614  dato (fpu)             fpu.lib
+  PU_W                     0x961C  dato (fpu)             fpu.lib
+  pu_p                     0x9624  dato (fpu)             fpu.lib
+  pu_k                     0x962C  dato (fpu)             fpu.lib
+  pu_t                     0x9634  dato (fpu)             fpu.lib
+  pu_d                     0x963C  dato (fpu)             fpu.lib
+  hx_x                     0x9644  dato (fpu)             fpu.lib
+  hx_p                     0x964C  dato (fpu)             fpu.lib
+  hx_d                     0x9654  dato (fpu)             fpu.lib
+  pf_x                     0x965C  dato (fpu)             fpu.lib
+  pf_t                     0x9664  dato (fpu)             fpu.lib
+  pf_e                     0x966C  dato (fpu)             fpu.lib
+  pf_ent                   0x9674  dato (fpu)             fpu.lib
+  pf_fr                    0x967C  dato (fpu)             fpu.lib
+  pf_esc                   0x9684  dato (fpu)             fpu.lib
+  pf_i                     0x968C  dato (fpu)             fpu.lib
+  pf_dig                   0x9694  dato (fpu)             fpu.lib
+  pf_sci                   0x969C  dato (fpu)             fpu.lib
+  pf_dexp                  0x96A4  dato (fpu)             fpu.lib
+  pf_dneg                  0x96AC  dato (fpu)             fpu.lib
+  pf_prs                   0x96B4  dato (fpu)             fpu.lib
+  pf_r                     0x96BC  dato (fpu)             fpu.lib
+  pf_k                     0x96C4  dato (fpu)             fpu.lib
+  mt_rut_sqrt              0x96CC  codigo (mate)          mate.lib
+  msq_pos                  0x97AE  codigo (mate)          mate.lib
+  msq_ciclo                0x97F8  codigo (mate)          mate.lib
+  msq_sigue                0x9974  codigo (mate)          mate.lib
+  msq_listo                0x99C1  codigo (mate)          mate.lib
+  msq_fin                  0x99D3  codigo (mate)          mate.lib
+  mt_rut_exp               0x99D4  codigo (mate)          mate.lib
+  mex_rango                0x9B29  codigo (mate)          mate.lib
+  mex_mitad                0x9B3B  codigo (mate)          mate.lib
+  mex_taylor               0x9C05  codigo (mate)          mate.lib
+  mex_termino              0x9C3B  codigo (mate)          mate.lib
+  mex_cuadrar              0x9D72  codigo (mate)          mate.lib
+  mex_signo                0x9DF3  codigo (mate)          mate.lib
+  mex_fin                  0x9E7D  codigo (mate)          mate.lib
+  mt_rut_ln                0x9E7E  codigo (mate)          mate.lib
+  mln_normal               0xA016  codigo (mate)          mate.lib
+  mln_serie                0xA123  codigo (mate)          mate.lib
+  mln_termino              0xA259  codigo (mate)          mate.lib
+  mln_junta                0xA390  codigo (mate)          mate.lib
+  mln_fin                  0xA47E  codigo (mate)          mate.lib
+  mt_rut_sin               0xA47F  codigo (mate)          mate.lib
+  mt_rut_cos               0xA49A  codigo (mate)          mate.lib
+  mtg_comun                0xA4AC  codigo (mate)          mate.lib
+  mtg_serie                0xA82E  codigo (mate)          mate.lib
+  mtg_termino              0xA840  codigo (mate)          mate.lib
+  mtg_listo                0xAA45  codigo (mate)          mate.lib
+  mtg_fin                  0xAA57  codigo (mate)          mate.lib
+  mt_rut_mcm               0xAA58  codigo (mate)          mate.lib
+  mmc_fin                  0xAE59  codigo (mate)          mate.lib
+  MT_CERO                  0xAE5A  dato (mate)            mate.lib
+  MT_UNO                   0xAE62  dato (mate)            mate.lib
+  MT_MENOS1                0xAE6A  dato (mate)            mate.lib
+  MT_DOS                   0xAE72  dato (mate)            mate.lib
+  MT_MEDIO                 0xAE7A  dato (mate)            mate.lib
+  MT_PI                    0xAE82  dato (mate)            mate.lib
+  MT_MENOSPI               0xAE8A  dato (mate)            mate.lib
+  MT_DOSPI                 0xAE92  dato (mate)            mate.lib
+  MT_LN2                   0xAE9A  dato (mate)            mate.lib
+  MT_RAIZ2                 0xAEA2  dato (mate)            mate.lib
+  MT_2P52                  0xAEAA  dato (mate)            mate.lib
+  MT_710                   0xAEB2  dato (mate)            mate.lib
+  MT_A                     0xAEBA  dato (mate)            mate.lib
+  MT_B                     0xAEC2  dato (mate)            mate.lib
+  MT_R                     0xAECA  dato (mate)            mate.lib
+  mt_js_a                  0xAED2  dato (mate)            mate.lib
+  mt_js_b                  0xAEDA  dato (mate)            mate.lib
+  mt_js_d                  0xAEE2  dato (mate)            mate.lib
+  mt_ip_s                  0xAEEA  dato (mate)            mate.lib
+  mt_ip_m                  0xAEF2  dato (mate)            mate.lib
+  mt_ab_s                  0xAEFA  dato (mate)            mate.lib
+  mt_sg_s                  0xAF02  dato (mate)            mate.lib
+  mt_cl_t                  0xAF0A  dato (mate)            mate.lib
+  mt_pa_t                  0xAF12  dato (mate)            mate.lib
+  mt_di_t                  0xAF1A  dato (mate)            mate.lib
+  mt_po_s                  0xAF22  dato (mate)            mate.lib
+  mt_po_t                  0xAF2A  dato (mate)            mate.lib
+  mt_po_b                  0xAF32  dato (mate)            mate.lib
+  mt_po_e                  0xAF3A  dato (mate)            mate.lib
+  mt_po_r                  0xAF42  dato (mate)            mate.lib
+  mt_fa_r                  0xAF4A  dato (mate)            mate.lib
+  mt_fa_i                  0xAF52  dato (mate)            mate.lib
+  mt_mc_a                  0xAF5A  dato (mate)            mate.lib
+  mt_mc_b                  0xAF62  dato (mate)            mate.lib
+  mt_mc_t                  0xAF6A  dato (mate)            mate.lib
+  mt_mm_a                  0xAF72  dato (mate)            mate.lib
+  mt_mm_b                  0xAF7A  dato (mate)            mate.lib
+  mt_mm_g                  0xAF82  dato (mate)            mate.lib
+  mt_rz_a                  0xAF8A  dato (mate)            mate.lib
+  mt_rz_x                  0xAF92  dato (mate)            mate.lib
+  mt_rz_y                  0xAF9A  dato (mate)            mate.lib
+  mt_rz_t                  0xAFA2  dato (mate)            mate.lib
+  mt_pm_s                  0xAFAA  dato (mate)            mate.lib
+  mt_pm_n                  0xAFB2  dato (mate)            mate.lib
+  mt_dv_q                  0xAFBA  dato (mate)            mate.lib
+  mt_dv_a                  0xAFC2  dato (mate)            mate.lib
+  mt_dv_b                  0xAFCA  dato (mate)            mate.lib
+  mt_dv_s                  0xAFD2  dato (mate)            mate.lib
+  mt_dv_t                  0xAFDA  dato (mate)            mate.lib
+  mt_md_r                  0xAFE2  dato (mate)            mate.lib
+  mt_md_a                  0xAFEA  dato (mate)            mate.lib
+  mt_md_b                  0xAFF2  dato (mate)            mate.lib
+  mt_md_s                  0xAFFA  dato (mate)            mate.lib
+  mt_pr_r                  0xB002  dato (mate)            mate.lib
+  mt_pr_t                  0xB00A  dato (mate)            mate.lib
+  mt_pr_i                  0xB012  dato (mate)            mate.lib
+  mt_cb_r                  0xB01A  dato (mate)            mate.lib
+  mt_cb_k                  0xB022  dato (mate)            mate.lib
+  mt_cb_i                  0xB02A  dato (mate)            mate.lib
+  mt_cb_m                  0xB032  dato (mate)            mate.lib
+  mt_cb_t                  0xB03A  dato (mate)            mate.lib
+  mt_lg_c                  0xB042  dato (mate)            mate.lib
+  mt_lg_t                  0xB04A  dato (mate)            mate.lib
+  mt_lg_x                  0xB052  dato (mate)            mate.lib
+  mt_fb_a                  0xB05A  dato (mate)            mate.lib
+  mt_fb_b                  0xB062  dato (mate)            mate.lib
+  mt_fb_i                  0xB06A  dato (mate)            mate.lib
+  mt_fb_t                  0xB072  dato (mate)            mate.lib
+  mt_fn_s                  0xB07A  dato (mate)            mate.lib
+  mt_fn_m                  0xB082  dato (mate)            mate.lib
+  mt_sq_x                  0xB08A  dato (mate)            mate.lib
+  mt_sq_y                  0xB092  dato (mate)            mate.lib
+  mt_sq_t                  0xB09A  dato (mate)            mate.lib
+  mt_sq_i                  0xB0A2  dato (mate)            mate.lib
+  mt_sq_n                  0xB0AA  dato (mate)            mate.lib
+  mt_pi_b                  0xB0B2  dato (mate)            mate.lib
+  mt_pi_e                  0xB0BA  dato (mate)            mate.lib
+  mt_pi_r                  0xB0C2  dato (mate)            mate.lib
+  mt_pi_t                  0xB0CA  dato (mate)            mate.lib
+  mt_mn_c                  0xB0D2  dato (mate)            mate.lib
+  mt_mn_r                  0xB0DA  dato (mate)            mate.lib
+  mt_mx_c                  0xB0E2  dato (mate)            mate.lib
+  mt_mx_r                  0xB0EA  dato (mate)            mate.lib
+  mt_ex_x                  0xB0F2  dato (mate)            mate.lib
+  mt_ex_c                  0xB0FA  dato (mate)            mate.lib
+  mt_ex_a                  0xB102  dato (mate)            mate.lib
+  mt_ex_k                  0xB10A  dato (mate)            mate.lib
+  mt_ex_s                  0xB112  dato (mate)            mate.lib
+  mt_ex_t                  0xB11A  dato (mate)            mate.lib
+  mt_ex_n                  0xB122  dato (mate)            mate.lib
+  mt_ex_u                  0xB12A  dato (mate)            mate.lib
+  mt_ln_x                  0xB132  dato (mate)            mate.lib
+  mt_ln_e                  0xB13A  dato (mate)            mate.lib
+  mt_ln_t                  0xB142  dato (mate)            mate.lib
+  mt_ln_k                  0xB14A  dato (mate)            mate.lib
+  mt_ln_m                  0xB152  dato (mate)            mate.lib
+  mt_ln_u                  0xB15A  dato (mate)            mate.lib
+  mt_ln_t2                 0xB162  dato (mate)            mate.lib
+  mt_ln_s                  0xB16A  dato (mate)            mate.lib
+  mt_ln_p                  0xB172  dato (mate)            mate.lib
+  mt_ln_n                  0xB17A  dato (mate)            mate.lib
+  mt_pt_l                  0xB182  dato (mate)            mate.lib
+  mt_rd_q                  0xB18A  dato (mate)            mate.lib
+  mt_rd_r                  0xB192  dato (mate)            mate.lib
+  mt_rd_c                  0xB19A  dato (mate)            mate.lib
+  mt_tg_c                  0xB1A2  dato (mate)            mate.lib
+  mt_tg_t                  0xB1AA  dato (mate)            mate.lib
+  mt_tg_x                  0xB1B2  dato (mate)            mate.lib
+  mt_tg_x2                 0xB1BA  dato (mate)            mate.lib
+  mt_tg_s                  0xB1C2  dato (mate)            mate.lib
+  mt_tg_n                  0xB1CA  dato (mate)            mate.lib
+  mt_tg_k                  0xB1D2  dato (mate)            mate.lib
+  mt_tg_u                  0xB1DA  dato (mate)            mate.lib
+  mt_tn_s                  0xB1E2  dato (mate)            mate.lib
+  mt_tn_c                  0xB1EA  dato (mate)            mate.lib
+  mt_pf_t                  0xB1F2  dato (mate)            mate.lib
+  mt_hp_a                  0xB1FA  dato (mate)            mate.lib
+  mt_hp_b                  0xB202  dato (mate)            mate.lib
+  mt_fc_t                  0xB20A  dato (mate)            mate.lib
+  mt_fs_c                  0xB212  dato (mate)            mate.lib
+  mt_fs_r                  0xB21A  dato (mate)            mate.lib
+  mt_tr_r                  0xB222  dato (mate)            mate.lib
+  mt_tr_e                  0xB22A  dato (mate)            mate.lib
+  mt_fl_t                  0xB232  dato (mate)            mate.lib
+  mt_fl_s                  0xB23A  dato (mate)            mate.lib
+; Bibliotecas enlazadas:
+;   macros       0x6044  0 bytes
+;   fpu          0x6044  13960 bytes
+;   mate         0x96CC  7030 bytes

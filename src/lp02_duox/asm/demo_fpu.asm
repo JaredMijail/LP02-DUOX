@@ -4,7 +4,8 @@
 ;  conversiones y casos especiales (cero con signo, subnormales,
 ;  infinitos, NaN y redondeo al par).
 ; =====================================================================
-.INCLUDE "macros.inc"
+#include <macros>
+#include <fpu>            ; biblioteca precompilada: el código del FPU va después del programa
 .EQU V_CAMPOS, 30
 
 inicio:
@@ -152,4 +153,3 @@ vminnor: .WORD 1<<52
 vmax:    .WORD 0x7FEFFFFFFFFFFFFF
 .VAR DX, DR, DT
 
-.INCLUDE "fpu.asm"

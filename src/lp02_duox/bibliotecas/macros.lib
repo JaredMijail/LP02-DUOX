@@ -1,0 +1,281 @@
+; DUOS-LIB: biblioteca precompilada de la máquina DUOS
+; generada por ensamblador.py --bibliotecas desde src/lp02_duox/bibliotecas/fuentes/macros.inc
+; no editar a mano: se regenera desde la fuente
+BIBLIOTECA macros
+CONSTANTE BIT63, 9223372036854775808
+CONSTANTE UNOS64, 18446744073709551615
+CONSTANTE V_FADD, 16
+CONSTANTE V_FSUB, 17
+CONSTANTE V_FMUL, 18
+CONSTANTE V_FDIV, 19
+CONSTANTE V_FCMP, 20
+CONSTANTE V_FI2F, 21
+CONSTANTE V_FF2I, 22
+CONSTANTE V_FPRINT, 23
+CONSTANTE V_FHEX, 24
+CONSTANTE V_PRINTU, 25
+CONSTANTE V_NRPACK, 26
+CONSTANTE V_SRJAM, 27
+CONSTANTE V_POW2, 28
+CONSTANTE V_NORM53, 29
+CONSTANTE F_IGUAL, 0
+CONSTANTE F_MENOR, 1
+CONSTANTE F_MAYOR, 2
+CONSTANTE F_NOORD, 3
+MACRO SET d, v
+CUERPO "    PUSH \\v"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO MOV d, s
+CUERPO "    LOAD \\s"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO ADDM d, a, b
+CUERPO "    LOAD \\a"
+CUERPO "    LOAD \\b"
+CUERPO "    ADD"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO ADDI d, a, v
+CUERPO "    LOAD \\a"
+CUERPO "    PUSH \\v"
+CUERPO "    ADD"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO SUBM d, a, b
+CUERPO "    LOAD \\a"
+CUERPO "    LOAD \\b"
+CUERPO "    SUB"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO SUBI d, a, v
+CUERPO "    LOAD \\a"
+CUERPO "    PUSH \\v"
+CUERPO "    SUB"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO RSUBI d, v, a
+CUERPO "    PUSH \\v"
+CUERPO "    LOAD \\a"
+CUERPO "    SUB"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO MULM d, a, b
+CUERPO "    LOAD \\a"
+CUERPO "    LOAD \\b"
+CUERPO "    MUL"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO MULI d, a, v
+CUERPO "    LOAD \\a"
+CUERPO "    PUSH \\v"
+CUERPO "    MUL"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO DIVM d, a, b
+CUERPO "    LOAD \\b"
+CUERPO "    LOAD \\a"
+CUERPO "    DIV"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO DIVI d, a, v
+CUERPO "    PUSH \\v"
+CUERPO "    LOAD \\a"
+CUERPO "    DIV"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO MODM d, a, b
+CUERPO "    LOAD \\b"
+CUERPO "    LOAD \\a"
+CUERPO "    MOD"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO MODI d, a, v
+CUERPO "    PUSH \\v"
+CUERPO "    LOAD \\a"
+CUERPO "    MOD"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO SHLI d, a, k
+CUERPO "    MULI \\d, \\a, (1<<(\\k))"
+FINMACRO
+MACRO SHRI d, a, k
+CUERPO "    DIVI \\d, \\a, (1<<(\\k))"
+FINMACRO
+MACRO LOWI d, a, k
+CUERPO "    MODI \\d, \\a, (1<<(\\k))"
+FINMACRO
+MACRO BITI d, a, k
+CUERPO "    PUSH (1<<(\\k))"
+CUERPO "    LOAD \\a"
+CUERPO "    DIV"
+CUERPO "    PUSH 2"
+CUERPO "    SWAP"
+CUERPO "    MOD"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO SETLSB d
+CUERPO "    DIVI \\d, \\d, 2"
+CUERPO "    MULI \\d, \\d, 2"
+CUERPO "    ADDI \\d, \\d, 1"
+FINMACRO
+MACRO JEQ a, b, L
+CUERPO "    LOAD \\a"
+CUERPO "    LOAD \\b"
+CUERPO "    SUB"
+CUERPO "    JZ \\L"
+FINMACRO
+MACRO JEQI a, v, L
+CUERPO "    LOAD \\a"
+CUERPO "    PUSH \\v"
+CUERPO "    SUB"
+CUERPO "    JZ \\L"
+FINMACRO
+MACRO JNE a, b, L
+CUERPO "    LOAD \\a"
+CUERPO "    LOAD \\b"
+CUERPO "    SUB"
+CUERPO "    JZ %%no"
+CUERPO "    JMP \\L"
+CUERPO "%%no:"
+FINMACRO
+MACRO JNEI a, v, L
+CUERPO "    LOAD \\a"
+CUERPO "    PUSH \\v"
+CUERPO "    SUB"
+CUERPO "    JZ %%no"
+CUERPO "    JMP \\L"
+CUERPO "%%no:"
+FINMACRO
+MACRO _CMPT
+CUERPO "    PUSH BIT63"
+CUERPO "    ADD"
+CUERPO "    PUSH BIT63"
+CUERPO "    SWAP"
+CUERPO "    DIV"
+CUERPO "    PUSH 0"
+CUERPO "    SUB"
+FINMACRO
+MACRO _CMPT1
+CUERPO "    PUSH BIT63"
+CUERPO "    ADD"
+CUERPO "    PUSH BIT63"
+CUERPO "    SWAP"
+CUERPO "    DIV"
+CUERPO "    PUSH 1"
+CUERPO "    SUB"
+FINMACRO
+MACRO JLT a, b, L
+CUERPO "    LOAD \\a"
+CUERPO "    LOAD \\b"
+CUERPO "    SUB"
+CUERPO "    _CMPT"
+CUERPO "    JZ \\L"
+FINMACRO
+MACRO JLTI a, v, L
+CUERPO "    LOAD \\a"
+CUERPO "    PUSH \\v"
+CUERPO "    SUB"
+CUERPO "    _CMPT"
+CUERPO "    JZ \\L"
+FINMACRO
+MACRO JGE a, b, L
+CUERPO "    LOAD \\a"
+CUERPO "    LOAD \\b"
+CUERPO "    SUB"
+CUERPO "    _CMPT1"
+CUERPO "    JZ \\L"
+FINMACRO
+MACRO JGEI a, v, L
+CUERPO "    LOAD \\a"
+CUERPO "    PUSH \\v"
+CUERPO "    SUB"
+CUERPO "    _CMPT1"
+CUERPO "    JZ \\L"
+FINMACRO
+MACRO JGT a, b, L
+CUERPO "    JLT \\b, \\a, \\L"
+FINMACRO
+MACRO JLE a, b, L
+CUERPO "    JGE \\b, \\a, \\L"
+FINMACRO
+MACRO JGTI a, v, L
+CUERPO "    JGEI \\a, (\\v)+1, \\L"
+FINMACRO
+MACRO JLEI a, v, L
+CUERPO "    JLTI \\a, (\\v)+1, \\L"
+FINMACRO
+MACRO CALL n
+CUERPO "    PUSH \\n"
+CUERPO "    INT"
+FINMACRO
+MACRO VECTOR n, rutina
+CUERPO "    PUSH \\rutina"
+CUERPO "    STORE (\\n)*8"
+FINMACRO
+MACRO NL
+CUERPO "    PUTC 10"
+FINMACRO
+MACRO FPU_INSTALL
+CUERPO "    VECTOR V_FADD,   fpu_fadd"
+CUERPO "    VECTOR V_FSUB,   fpu_fsub"
+CUERPO "    VECTOR V_FMUL,   fpu_fmul"
+CUERPO "    VECTOR V_FDIV,   fpu_fdiv"
+CUERPO "    VECTOR V_FCMP,   fpu_fcmp"
+CUERPO "    VECTOR V_FI2F,   fpu_fi2f"
+CUERPO "    VECTOR V_FF2I,   fpu_ff2i"
+CUERPO "    VECTOR V_FPRINT, fpu_fprint"
+CUERPO "    VECTOR V_FHEX,   fpu_fhex"
+CUERPO "    VECTOR V_PRINTU, fpu_printu"
+CUERPO "    VECTOR V_NRPACK, fpu_nrpack"
+CUERPO "    VECTOR V_SRJAM,  fpu_srjam"
+CUERPO "    VECTOR V_POW2,   fpu_pow2"
+CUERPO "    VECTOR V_NORM53, fpu_norm53"
+CUERPO "    SET FPREC, 15"
+FINMACRO
+MACRO FOP vec, d, x, y
+CUERPO "    MOV FA, \\x"
+CUERPO "    MOV FB, \\y"
+CUERPO "    CALL \\vec"
+CUERPO "    MOV \\d, FR"
+FINMACRO
+MACRO FADDV d, x, y
+CUERPO "    FOP V_FADD, \\d, \\x, \\y"
+FINMACRO
+MACRO FSUBV d, x, y
+CUERPO "    FOP V_FSUB, \\d, \\x, \\y"
+FINMACRO
+MACRO FMULV d, x, y
+CUERPO "    FOP V_FMUL, \\d, \\x, \\y"
+FINMACRO
+MACRO FDIVV d, x, y
+CUERPO "    FOP V_FDIV, \\d, \\x, \\y"
+FINMACRO
+MACRO FCMPV d, x, y
+CUERPO "    FOP V_FCMP, \\d, \\x, \\y"
+FINMACRO
+MACRO I2FV d, i
+CUERPO "    MOV FA, \\i"
+CUERPO "    CALL V_FI2F"
+CUERPO "    MOV \\d, FR"
+FINMACRO
+MACRO F2IV d, x
+CUERPO "    MOV FA, \\x"
+CUERPO "    CALL V_FF2I"
+CUERPO "    MOV \\d, FR"
+FINMACRO
+MACRO FPRINTV x
+CUERPO "    MOV FA, \\x"
+CUERPO "    CALL V_FPRINT"
+FINMACRO
+MACRO FHEXV x
+CUERPO "    MOV FA, \\x"
+CUERPO "    CALL V_FHEX"
+FINMACRO
+MACRO IPRINTV x
+CUERPO "    MOV PU_X, \\x"
+CUERPO "    SET PU_W, 1"
+CUERPO "    CALL V_PRINTU"
+FINMACRO
+TAMANO 0
+FIN

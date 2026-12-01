@@ -9,7 +9,7 @@
 ;  Uso (el preprocesador del SPL la incluye y la gestiona):
 ;
 ;      #define ED_ZONA 0x9F00          ; opcional: zona de trabajo
-;      #include <estructuras.inc>       ; pp -I tarea29/lib programa.asm
+;      #include <estructuras>           ; biblioteca precompilada estructuras.lib
 ;      ...
 ;      ED_INICIAR                       ; primera instruccion del programa
 ;
@@ -36,6 +36,11 @@
 
 #ifndef ESTRUCTURAS_INC
 #define ESTRUCTURAS_INC
+
+; Biblioteca precompilada: este archivo es la FUENTE de
+; src/lp02_duox/bibliotecas/estructuras.lib (ensamblador.py --bibliotecas).
+; Un programa la usa con #include <estructuras>. Usa las macros de macros.inc:
+#include <macros>
 
 #ifndef ED_ZONA
 #define ED_ZONA 0x9F00

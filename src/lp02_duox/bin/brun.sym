@@ -1,0 +1,239 @@
+; Tabla de símbolos (234 entradas)
+; NOMBRE                      VALOR  CLASE                  ORIGEN
+  V_FILA                   0x000F  constante              brun.asm:79
+  V_PRIMO                  0x001E  constante              brun.asm:23
+  V_LN                     0x001F  constante              brun.asm:24
+  inicio                   0x1000  codigo                 brun.asm:26
+  br_ciclo                 0x161A  codigo                 brun.asm:42
+  br_ctrl                  0x166E  codigo                 brun.asm:47
+  br_prueba                0x172F  codigo                 brun.asm:54
+  br_sig                   0x1917  codigo                 brun.asm:69
+  br_fin                   0x193C  codigo                 brun.asm:72
+  fila                     0x1BF9  codigo                 brun.asm:80
+  es_primo                 0x1D8C  codigo                 brun.asm:99
+  ip_ciclo                 0x1DB0  codigo                 brun.asm:102
+  ip_comp                  0x1EB8  codigo                 brun.asm:112
+  ip_fin                   0x1ECA  codigo                 brun.asm:114
+  ln                       0x1ECB  codigo                 brun.asm:122
+  ln_ciclo                 0x20D5  codigo                 brun.asm:136
+  d1                       0x22D7  dato                   brun.asm:149
+  d2                       0x22DF  dato                   brun.asm:150
+  d3                       0x22E7  dato                   brun.asm:151
+  d4                       0x22EF  dato                   brun.asm:152
+  d5                       0x22F7  dato                   brun.asm:153
+  d1023                    0x22FF  dato                   brun.asm:154
+  dC2                      0x2307  dato                   brun.asm:155
+  dLN2                     0x230F  dato                   brun.asm:156
+  br_x10                   0x2317  dato                   brun.asm:157
+  br_s                     0x231F  dato                   brun.asm:157
+  br_t                     0x2327  dato                   brun.asm:157
+  br_u                     0x232F  dato                   brun.asm:157
+  br_pf                    0x2337  dato                   brun.asm:157
+  br_qf                    0x233F  dato                   brun.asm:157
+  br_p                     0x2347  dato                   brun.asm:157
+  br_q                     0x234F  dato                   brun.asm:157
+  br_k                     0x2357  dato                   brun.asm:157
+  br_pares                 0x235F  dato                   brun.asm:157
+  br_cp                    0x2367  dato                   brun.asm:157
+  br_4c2                   0x236F  dato                   brun.asm:157
+  IP_N                     0x2377  dato                   brun.asm:158
+  IP_R                     0x237F  dato                   brun.asm:158
+  ip_d                     0x2387  dato                   brun.asm:158
+  ip_t                     0x238F  dato                   brun.asm:158
+  LN_X                     0x2397  dato                   brun.asm:159
+  LN_R                     0x239F  dato                   brun.asm:159
+  ln_e                     0x23A7  dato                   brun.asm:159
+  ln_k                     0x23AF  dato                   brun.asm:159
+  ln_m                     0x23B7  dato                   brun.asm:159
+  ln_t                     0x23BF  dato                   brun.asm:159
+  ln_u                     0x23C7  dato                   brun.asm:159
+  ln_t2                    0x23CF  dato                   brun.asm:159
+  ln_pot                   0x23D7  dato                   brun.asm:159
+  ln_sum                   0x23DF  dato                   brun.asm:159
+  ln_den                   0x23E7  dato                   brun.asm:159
+  ln_j                     0x23EF  dato                   brun.asm:159
+  fpu_pow2                 0x23F7  codigo (fpu)           fpu.lib
+  p2_16                    0x248E  codigo (fpu)           fpu.lib
+  p2_8                     0x2501  codigo (fpu)           fpu.lib
+  p2_4                     0x2574  codigo (fpu)           fpu.lib
+  p2_2                     0x25E7  codigo (fpu)           fpu.lib
+  p2_1                     0x265A  codigo (fpu)           fpu.lib
+  p2_fin                   0x26B1  codigo (fpu)           fpu.lib
+  fpu_srjam                0x26B2  codigo (fpu)           fpu.lib
+  srj_corto                0x2740  codigo (fpu)           fpu.lib
+  srj_fin                  0x2804  codigo (fpu)           fpu.lib
+  fpu_norm53               0x2805  codigo (fpu)           fpu.lib
+  n53_sub                  0x285A  codigo (fpu)           fpu.lib
+  n53_16                   0x28F1  codigo (fpu)           fpu.lib
+  n53_8                    0x2964  codigo (fpu)           fpu.lib
+  n53_4                    0x29D7  codigo (fpu)           fpu.lib
+  n53_2                    0x2A4A  codigo (fpu)           fpu.lib
+  n53_1                    0x2ABD  codigo (fpu)           fpu.lib
+  n53_fin                  0x2B30  codigo (fpu)           fpu.lib
+  fpu_nrpack               0x2B31  codigo (fpu)           fpu.lib
+  nrp_norm                 0x2B73  codigo (fpu)           fpu.lib
+  nrp_16                   0x2BE6  codigo (fpu)           fpu.lib
+  nrp_8                    0x2C59  codigo (fpu)           fpu.lib
+  nrp_4                    0x2CCC  codigo (fpu)           fpu.lib
+  nrp_2                    0x2D3F  codigo (fpu)           fpu.lib
+  nrp_1                    0x2DB2  codigo (fpu)           fpu.lib
+  rp_rango                 0x2E25  codigo (fpu)           fpu.lib
+  rp_nosub                 0x2EC5  codigo (fpu)           fpu.lib
+  rp_redondeo              0x2F39  codigo (fpu)           fpu.lib
+  rp_empaca                0x2FEA  codigo (fpu)           fpu.lib
+  fpu_fsub                 0x3077  codigo (fpu)           fpu.lib
+  fpu_fadd                 0x317C  codigo (fpu)           fpu.lib
+  add_nucleo               0x325C  codigo (fpu)           fpu.lib
+  add_asub                 0x32E7  codigo (fpu)           fpu.lib
+  add_a2                   0x32F9  codigo (fpu)           fpu.lib
+  add_bsub                 0x334C  codigo (fpu)           fpu.lib
+  add_b2                   0x335E  codigo (fpu)           fpu.lib
+  add_nocero               0x33E1  codigo (fpu)           fpu.lib
+  add_inter                0x34CA  codigo (fpu)           fpu.lib
+  add_orden                0x356C  codigo (fpu)           fpu.lib
+  add_resta                0x362E  codigo (fpu)           fpu.lib
+  add_empaca               0x3682  codigo (fpu)           fpu.lib
+  add_aesp                 0x368D  codigo (fpu)           fpu.lib
+  add_besp                 0x372B  codigo (fpu)           fpu.lib
+  add_ra                   0x3789  codigo (fpu)           fpu.lib
+  add_qa                   0x379C  codigo (fpu)           fpu.lib
+  add_qb                   0x3817  codigo (fpu)           fpu.lib
+  fpu_fmul                 0x3892  codigo (fpu)           fpu.lib
+  mul_1                    0x39F4  codigo (fpu)           fpu.lib
+  mul_2                    0x3A3E  codigo (fpu)           fpu.lib
+  mul_3                    0x3AB7  codigo (fpu)           fpu.lib
+  mul_4                    0x3AF8  codigo (fpu)           fpu.lib
+  mul_exacto               0x3E58  codigo (fpu)           fpu.lib
+  mul_ainf                 0x3EAD  codigo (fpu)           fpu.lib
+  mul_binf                 0x3EF7  codigo (fpu)           fpu.lib
+  mul_inf                  0x3F38  codigo (fpu)           fpu.lib
+  mul_nan                  0x3F71  codigo (fpu)           fpu.lib
+  mul_cero                 0x3F84  codigo (fpu)           fpu.lib
+  mul_qa                   0x3FA1  codigo (fpu)           fpu.lib
+  mul_qb                   0x401C  codigo (fpu)           fpu.lib
+  fpu_fdiv                 0x4097  codigo (fpu)           fpu.lib
+  div_1                    0x41F9  codigo (fpu)           fpu.lib
+  div_2                    0x4243  codigo (fpu)           fpu.lib
+  div_3                    0x428D  codigo (fpu)           fpu.lib
+  div_4                    0x433D  codigo (fpu)           fpu.lib
+  div_5                    0x437E  codigo (fpu)           fpu.lib
+  div_ciclo                0x446C  codigo (fpu)           fpu.lib
+  div_exacto               0x45A9  codigo (fpu)           fpu.lib
+  fpu_fi2f                 0x45FE  codigo (fpu)           fpu.lib
+  i2f_nocero               0x4636  codigo (fpu)           fpu.lib
+  i2f_pos                  0x46EE  codigo (fpu)           fpu.lib
+  i2f_ok                   0x4737  codigo (fpu)           fpu.lib
+  fpu_ff2i                 0x4742  codigo (fpu)           fpu.lib
+  f2i_1                    0x4800  codigo (fpu)           fpu.lib
+  f2i_2                    0x484E  codigo (fpu)           fpu.lib
+  f2i_der                  0x48F0  codigo (fpu)           fpu.lib
+  f2i_signo                0x4932  codigo (fpu)           fpu.lib
+  f2i_pos                  0x4987  codigo (fpu)           fpu.lib
+  fpu_fcmp                 0x499A  codigo (fpu)           fpu.lib
+  cmp_1                    0x4AC4  codigo (fpu)           fpu.lib
+  cmp_2                    0x4B0E  codigo (fpu)           fpu.lib
+  cmp_3                    0x4B87  codigo (fpu)           fpu.lib
+  cmp_mismo                0x4BC8  codigo (fpu)           fpu.lib
+  cmp_magmenor             0x4C44  codigo (fpu)           fpu.lib
+  cmp_igual                0x4C69  codigo (fpu)           fpu.lib
+  cmp_menor                0x4C7C  codigo (fpu)           fpu.lib
+  cmp_mayor                0x4C8F  codigo (fpu)           fpu.lib
+  cmp_noord                0x4CA2  codigo (fpu)           fpu.lib
+  fpu_printu               0x4CB5  codigo (fpu)           fpu.lib
+  pu_buscar                0x4CD9  codigo (fpu)           fpu.lib
+  pu_crecer                0x4DAF  codigo (fpu)           fpu.lib
+  pu_listo                 0x4DE6  codigo (fpu)           fpu.lib
+  fpu_fhex                 0x4E74  codigo (fpu)           fpu.lib
+  hx_ciclo                 0x4EAC  codigo (fpu)           fpu.lib
+  hx_dig                   0x4F44  codigo (fpu)           fpu.lib
+  hx_out                   0x4F60  codigo (fpu)           fpu.lib
+  fpu_fprint               0x4FAC  codigo (fpu)           fpu.lib
+  pf_pos                   0x5000  codigo (fpu)           fpu.lib
+  pf_inf                   0x50B4  codigo (fpu)           fpu.lib
+  pf_finito                0x50D3  codigo (fpu)           fpu.lib
+  pf_cien                  0x5177  codigo (fpu)           fpu.lib
+  pf_mayor                 0x51D1  codigo (fpu)           fpu.lib
+  pf_menor                 0x5280  codigo (fpu)           fpu.lib
+  pf_ok                    0x5338  codigo (fpu)           fpu.lib
+  pf_dig0                  0x544E  codigo (fpu)           fpu.lib
+  pf_cifra                 0x5484  codigo (fpu)           fpu.lib
+  pf_redondeo              0x556D  codigo (fpu)           fpu.lib
+  pf_par                   0x5648  codigo (fpu)           fpu.lib
+  pf_sube                  0x5680  codigo (fpu)           fpu.lib
+  pf_imprime               0x570F  codigo (fpu)           fpu.lib
+  pf_fin                   0x5791  codigo (fpu)           fpu.lib
+  pf_epos                  0x581E  codigo (fpu)           fpu.lib
+  pf_ret                   0x5856  codigo (fpu)           fpu.lib
+  FA                       0x5857  dato (fpu)             fpu.lib
+  FB                       0x585F  dato (fpu)             fpu.lib
+  FR                       0x5867  dato (fpu)             fpu.lib
+  FPREC                    0x586F  dato (fpu)             fpu.lib
+  P2N                      0x5877  dato (fpu)             fpu.lib
+  P2R                      0x587F  dato (fpu)             fpu.lib
+  p2_t                     0x5887  dato (fpu)             fpu.lib
+  J_X                      0x588F  dato (fpu)             fpu.lib
+  J_N                      0x5897  dato (fpu)             fpu.lib
+  srj_perd                 0x589F  dato (fpu)             fpu.lib
+  N_E                      0x58A7  dato (fpu)             fpu.lib
+  N_F                      0x58AF  dato (fpu)             fpu.lib
+  N_M                      0x58B7  dato (fpu)             fpu.lib
+  R_S                      0x58BF  dato (fpu)             fpu.lib
+  R_E                      0x58C7  dato (fpu)             fpu.lib
+  R_SIG                    0x58CF  dato (fpu)             fpu.lib
+  rp_bits                  0x58D7  dato (fpu)             fpu.lib
+  rp_t                     0x58DF  dato (fpu)             fpu.lib
+  rp_u                     0x58E7  dato (fpu)             fpu.lib
+  a_s                      0x58EF  dato (fpu)             fpu.lib
+  a_e                      0x58F7  dato (fpu)             fpu.lib
+  a_f                      0x58FF  dato (fpu)             fpu.lib
+  a_m                      0x5907  dato (fpu)             fpu.lib
+  a_h                      0x590F  dato (fpu)             fpu.lib
+  a_l                      0x5917  dato (fpu)             fpu.lib
+  b_s                      0x591F  dato (fpu)             fpu.lib
+  b_e                      0x5927  dato (fpu)             fpu.lib
+  b_f                      0x592F  dato (fpu)             fpu.lib
+  b_m                      0x5937  dato (fpu)             fpu.lib
+  b_h                      0x593F  dato (fpu)             fpu.lib
+  b_l                      0x5947  dato (fpu)             fpu.lib
+  add_t                    0x594F  dato (fpu)             fpu.lib
+  fq_t                     0x5957  dato (fpu)             fpu.lib
+  m_hh                     0x595F  dato (fpu)             fpu.lib
+  m_c1                     0x5967  dato (fpu)             fpu.lib
+  m_c2                     0x596F  dato (fpu)             fpu.lib
+  m_mid                    0x5977  dato (fpu)             fpu.lib
+  m_ll                     0x597F  dato (fpu)             fpu.lib
+  m_q                      0x5987  dato (fpu)             fpu.lib
+  m_t                      0x598F  dato (fpu)             fpu.lib
+  m_u                      0x5997  dato (fpu)             fpu.lib
+  d_q                      0x599F  dato (fpu)             fpu.lib
+  d_r                      0x59A7  dato (fpu)             fpu.lib
+  d_t                      0x59AF  dato (fpu)             fpu.lib
+  d_i                      0x59B7  dato (fpu)             fpu.lib
+  i2f_t                    0x59BF  dato (fpu)             fpu.lib
+  PU_X                     0x59C7  dato (fpu)             fpu.lib
+  PU_W                     0x59CF  dato (fpu)             fpu.lib
+  pu_p                     0x59D7  dato (fpu)             fpu.lib
+  pu_k                     0x59DF  dato (fpu)             fpu.lib
+  pu_t                     0x59E7  dato (fpu)             fpu.lib
+  pu_d                     0x59EF  dato (fpu)             fpu.lib
+  hx_x                     0x59F7  dato (fpu)             fpu.lib
+  hx_p                     0x59FF  dato (fpu)             fpu.lib
+  hx_d                     0x5A07  dato (fpu)             fpu.lib
+  pf_x                     0x5A0F  dato (fpu)             fpu.lib
+  pf_t                     0x5A17  dato (fpu)             fpu.lib
+  pf_e                     0x5A1F  dato (fpu)             fpu.lib
+  pf_ent                   0x5A27  dato (fpu)             fpu.lib
+  pf_fr                    0x5A2F  dato (fpu)             fpu.lib
+  pf_esc                   0x5A37  dato (fpu)             fpu.lib
+  pf_i                     0x5A3F  dato (fpu)             fpu.lib
+  pf_dig                   0x5A47  dato (fpu)             fpu.lib
+  pf_sci                   0x5A4F  dato (fpu)             fpu.lib
+  pf_dexp                  0x5A57  dato (fpu)             fpu.lib
+  pf_dneg                  0x5A5F  dato (fpu)             fpu.lib
+  pf_prs                   0x5A67  dato (fpu)             fpu.lib
+  pf_r                     0x5A6F  dato (fpu)             fpu.lib
+  pf_k                     0x5A77  dato (fpu)             fpu.lib
+  NMAX                       100000  constante              brun.asm:22
+; Bibliotecas enlazadas:
+;   macros       0x23F7  0 bytes
+;   fpu          0x23F7  13960 bytes

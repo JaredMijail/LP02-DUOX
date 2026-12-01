@@ -1,7 +1,7 @@
 /* main.c - interfaz de línea de comandos del preprocesador DUOS.
  *
  * Responsabilidades:
- *   1. Interpretar las opciones (-o, -I, -D).
+ *   1. Interpretar las opciones (-o, -I, -D, -m).
  *   2. Validar que haya exactamente un archivo de entrada.
  *   3. Redirigir la salida del lexer (yyout).
  *   4. Arrancar el procesamiento con pp_iniciar() + yylex().
@@ -23,7 +23,11 @@ static void uso(FILE *f) {
             "uso: pp [opciones] archivo\n"
             "  -o salida        escribe el resultado en 'salida' (por defecto stdout)\n"
             "  -I dir           agrega 'dir' a la búsqueda de #include <...>\n"
-            "  -D NOMBRE[=val]  define una macro antes de procesar\n");
+            "  -D NOMBRE[=val]  define una macro antes de procesar\n"
+            "  -m               emite marcas #linea N \"archivo\" (las usa el ensamblador)\n"
+            "\n"
+            "Si un #include pide x y en la ruta de búsqueda hay una biblioteca\n"
+            "precompilada x.lib, se emite .BIBLIOTECA \"x.lib\" en lugar del texto.\n");
 }
 
 int main(int argc, char **argv) {
@@ -43,6 +47,8 @@ int main(int argc, char **argv) {
                 fprintf(stderr, "pp: no se pudo definir \"%s\"\n", argv[i]);
                 return 2;  /* error de uso/configuración */
             }
+        } else if (strcmp(argv[i], "-m") == 0) {
+            pp_marcas = 1;
         } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
             uso(stdout);
             return 0;

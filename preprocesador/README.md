@@ -85,13 +85,11 @@ leyendo para respetar el anidamiento.
 preprocesador/
 ├── Makefile              compilación (flex + cc) y objetivos make test / make clean
 ├── README.md             este documento
-├── programa.txt          entrada mínima del bosquejo PLY (heredado)
-├── preprocesador.py      bosquejo PLY fuera de uso (no forma parte del build)
 ├── src/
 │   ├── pp.l              especificación FLEX: reglas y lógica de expansión
 │   ├── pp.h              interfaz común: struct Macro y API de macros/arranque
 │   ├── macros.c          tabla de macros: buscar, definir, borrar, liberar
-│   └── main.c            línea de comandos (-o, -I, -D) y punto de entrada
+│   └── main.c            línea de comandos (-o, -I, -D, -m) y punto de entrada
 └── pruebas/
     ├── ejecutar.py       arnés de pruebas: casos, integración y compatibilidad
     └── casos/            entradas .asm, salidas .out, diagnósticos .err y .inc
@@ -183,8 +181,10 @@ lexer:
 1. `-o archivo` redirige la salida (por defecto `stdout`).
 2. `-I dir` agrega un directorio a la búsqueda de `#include <...>`.
 3. `-D NOMBRE[=valor]` define una macro antes de procesar (sin `=`, vale `1`).
-4. Exactamente un archivo de entrada.
-5. Asigna `yyout`, llama a `pp_iniciar()` y luego a `yylex()`.
+4. `-m` activa las marcas `#linea N "archivo"` (sección 5.2); el ensamblador
+   siempre llama a `pp` con `-m`.
+5. Exactamente un archivo de entrada.
+6. Asigna `yyout`, llama a `pp_iniciar()` y luego a `yylex()`.
 
 Códigos de salida: `0` sin errores, `1` con diagnósticos, `2` uso incorrecto.
 
@@ -208,7 +208,11 @@ Arnés de pruebas escrito en Python:
 * `integracion()` encadena preprocesador -> ensamblador -> emulador y verifica
   que el programa imprima `ABC\n`;
 * `compatibilidad()` preprocesa `src/lp02_duox/asm/heron.asm` y comprueba que
-  el binario ensamblado sea idéntico al original.
+  ensamblar ese texto da el mismo binario que ensamblar el original;
+* `bibliotecas()` comprueba que `#include <x>`, `.INCLUDE "x.asm"` y
+  `#include "x.inc"` den una sola línea `.BIBLIOTECA` cuando existe `x.lib`,
+  que un archivo sin `.lib` se siga incluyendo como texto y que las marcas
+  `#linea` de `-m` apunten al archivo y la línea correctos.
 
 Casos representativos: `basico` (macros objeto y con parámetros), `anidado`
 (expansión en cadena), `recursiva` (corte de recursión), `condicionales`,
@@ -218,13 +222,11 @@ Casos representativos: `basico` (macros objeto y con parámetros), `anidado`
 `redefine` y los `error_*` (directiva, aridad, `#else`, `#endif`, include,
 línea).
 
-### 3.7 `preprocesador.py` y `programa.txt` — material heredado
+### 3.7 Material heredado
 
-`preprocesador.py` es un bosquejo con PLY que **no forma parte del build** y no
-se usa en las pruebas. `programa.txt` es su entrada mínima de ejemplo. Se
-conservan como referencia histórica; la versión vigente es la de FLEX + C.
-El bosquejo está comentado para dejar claro qué intentaba hacer y por qué quedó
-fuera de uso.
+El bosquejo con PLY (`preprocesador.py` y su entrada `programa.txt`) se movió a
+[`historico/preprocesador_ply/`](../historico/README.md): no formaba parte del
+build. La versión vigente es la de FLEX + C.
 
 ---
 
@@ -234,6 +236,7 @@ fuera de uso.
 | --- | --- |
 | `#include "archivo"` / `.INCLUDE "archivo"` | Inserta el archivo (relativo al que incluye y luego a los `-I`). |
 | `#include <archivo>` | Busca solo en los directorios `-I`. |
+| `#include` de una biblioteca | Si existe `nombre.lib`, emite `.BIBLIOTECA "ruta/nombre.lib"` en vez del texto (sección 5.1). |
 | `#define NOMBRE cuerpo` | Macro objeto; el cuerpo llega hasta el fin de línea (`\` continúa). |
 | `#define NOMBRE(a, b) cuerpo` | Macro con parámetros; el `(` debe seguir al nombre. |
 | `#undef NOMBRE` | Elimina la macro. |
@@ -259,6 +262,35 @@ Para `<archivo>` solo se consultan los directorios de `-I`. Cada inclusión
 apila un frame con su propio directorio, de modo que los includes anidados se
 resuelven respecto de quien los incluye.
 
+### 5.1 Bibliotecas precompiladas
+
+Las bibliotecas del lenguaje (`macros`, `fpu`, `mate`, `estructuras`) ya están
+ensambladas en archivos `.lib` (`src/lp02_duox/bibliotecas/`, formato en
+[`docs/bibliotecas.md`](../docs/bibliotecas.md)). Antes de buscar el texto,
+`incluir()` llama a `incluir_biblioteca()`:
+
+1. toma el nombre base del pedido sin extensión y le pone `.lib`
+   (`<fpu>`, `"fpu.asm"` y `"../asm/fpu.asm"` piden todos `fpu.lib`);
+2. lo busca en el directorio de quien incluye (solo con comillas) y luego en
+   los `-I`;
+3. si lo encuentra, **no copia texto**: escribe una única línea
+   `.BIBLIOTECA "ruta/real/fpu.lib"` (una vez por biblioteca, aunque se pida
+   varias veces) y el ensamblador es quien la carga y la une al programa;
+4. si no hay `.lib`, sigue la inclusión de texto normal.
+
+Así el preprocesador no pega fuentes de bibliotecas en el programa: le pasa
+al ensamblador la biblioteca ya compilada, como un compilador de C pasa
+`libm.a` al enlazador.
+
+### 5.2 Marcas de línea (`-m`)
+
+Las directivas consumen líneas sin emitirlas y los `#include` mezclan
+archivos, así que la línea N de la salida no es la línea N del fuente. Con
+`-m`, `marca()` escribe `#linea N "archivo"` después de cada directiva, al
+entrar y al salir de un `#include` y tras una expansión que se tragó saltos
+de línea. El ensamblador lee esas marcas y reporta los errores, el listado y
+el visor con el archivo y la línea originales.
+
 ---
 
 ## 6. Diagnósticos y códigos de salida
@@ -282,6 +314,7 @@ make                      # genera build/lex.yy.c y el ejecutable pp
 ./pp fuente.spl           # resultado por stdout
 ./pp fuente.spl -o fuente.i
 ./pp fuente.spl -I include -D DEPURA=1
+./pp -m -I ../src/lp02_duox/bibliotecas ../src/lp02_duox/asm/heron.asm   # con bibliotecas y marcas
 make test                 # ejecuta pruebas/ejecutar.py
 ```
 

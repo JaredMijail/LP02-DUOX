@@ -1,11 +1,12 @@
 from config import Global, PSW_INICIAL
 from instrucciones import Op, Instrucciones
+from cargador import Cargador
 from typing import Callable, Dict
 
 PSW_N1 = dict(PSW_INICIAL, CORE_ID=1)
 
 
-class EmuladorDUOS(Instrucciones):
+class EmuladorDUOS(Instrucciones, Cargador):
     """Emulador de la máquina von Neumann DUOS (dos núcleos, ISA de docs/ISA_CPU.md)."""
 
     def __init__(self, parametrosEmu) -> None:
@@ -154,15 +155,7 @@ class EmuladorDUOS(Instrucciones):
         print(f"[SO] DUOS-OS cargado. Vector teclado: 0x{Global.VEC_TECLADO:04X}, "
               f"syscall print: 0x{Global.SYSCALL_PRINT_ADDR:04X}")
 
-    def cargar_programa(self, hex_str: str, base: int = Global.PROGRAMA_BASE) -> None:
-        """Módulo Cargador: monta en RAM, a partir de `base`, un programa
-        dado como cadena hexadecimal de código de máquina."""
-        bytes_prog = bytes.fromhex("".join(hex_str.split()))
-        self.ram[base:base + len(bytes_prog)] = bytes_prog
-        self.PC = base
-        self._reiniciar_nucleos()
-        print(f"[Cargador] Programa de usuario cargado en 0x{base:04X} "
-              f"({len(bytes_prog)} bytes)")
+    # cargar_programa() viene de cargador.Cargador (un solo cargador).
 
     # ------------------------------------------------------------ ejecución
     def atender_interrupcion(self) -> bool:

@@ -10,6 +10,7 @@ Convención de casos en `casos/`:
 Casos especiales:
   * `salida_a_archivo()` comprueba la opción -o.
   * `integracion()` encadena preprocesador -> ensamblador -> emulador.
+  * `bibliotecas()` prueba #include de bibliotecas precompiladas (.lib) y -m.
   * `compatibilidad()` verifica que preprocesar un .asm ya válido no cambie
     el binario que produce el ensamblador.
 
@@ -93,11 +94,11 @@ def salida_a_archivo() -> None:
 
 
 def compatibilidad() -> None:
-    """El fuente que ya ensambla el proyecto debe ensamblar igual tras pasar por pp.
+    """Preprocesar dos veces no cambia el programa.
 
-    Se preprocesa heron.asm y se compara el binario resultante con el que se
-    obtiene ensamblando el original. Si son idénticos, el preprocesador no
-    alteró el significado del programa.
+    El ensamblador ya pasa cada fuente por pp. Aquí se preprocesa heron.asm a
+    mano (las bibliotecas quedan como líneas .BIBLIOTECA) y se ensambla ese
+    texto: el binario debe ser idéntico al de ensamblar heron.asm directamente.
     """
     asm = RAIZ.parent / "src" / "lp02_duox"
     fuente = asm / "asm" / "heron.asm"
@@ -109,8 +110,8 @@ def compatibilidad() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         salida = pathlib.Path(tmp) / "heron.asm"
-        r = subprocess.run([str(PP), str(fuente), "-o", str(salida)],
-                           capture_output=True, text=True)
+        r = subprocess.run([str(PP), "-I", str(asm / "bibliotecas"), str(fuente),
+                            "-o", str(salida)], capture_output=True, text=True)
         if r.returncode != 0:
             falla("compatibilidad", f"pp falló: {r.stderr.strip()}")
             return
@@ -124,6 +125,38 @@ def compatibilidad() -> None:
         falla("compatibilidad", "el código ensamblado cambió al preprocesar")
     else:
         print(f"  ok  compatibilidad (heron.asm: {len(filtrado)} bytes idénticos)")
+
+
+def bibliotecas() -> None:
+    """#include de una biblioteca precompilada y marcas #linea (-m).
+
+    Si existe x.lib en la ruta de búsqueda, #include <x>, .INCLUDE "x.asm" y
+    #include "x.inc" producen UNA línea .BIBLIOTECA (no se copia texto); un
+    archivo sin .lib se sigue incluyendo como texto. Con -m, cada marca
+    #linea indica el archivo y la línea de la siguiente línea emitida.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        d = pathlib.Path(tmp)
+        (d / "lib").mkdir()
+        (d / "lib" / "util.lib").write_text("BIBLIOTECA util\nTAMANO 0\nFIN\n")
+        (d / "texto.inc").write_text("POP\n")
+        prog = d / "p.asm"
+        prog.write_text('#include <util>\n.INCLUDE "util.asm"\n#include "texto.inc"\nHALT\n')
+        r = subprocess.run([str(PP), "-I", str(d / "lib"), str(prog)],
+                           capture_output=True, text=True)
+        esperado = [f'.BIBLIOTECA "{(d / "lib" / "util.lib").resolve()}"', "POP", "HALT"]
+        lineas = [x for x in r.stdout.splitlines() if x.strip()]
+        if r.returncode != 0 or lineas != esperado:
+            falla("bibliotecas", f"salida {lineas!r} != {esperado!r} ({r.stderr.strip()})")
+            return
+        r = subprocess.run([str(PP), "-m", "-I", str(d / "lib"), str(prog)],
+                           capture_output=True, text=True)
+        marcas = [x for x in r.stdout.splitlines() if x.startswith("#linea")]
+        if r.returncode != 0 or not marcas or marcas[-1] != f'#linea 4 "{prog}"' \
+                or not any("texto.inc" in m for m in marcas):
+            falla("bibliotecas", f"marcas #linea inesperadas: {marcas!r}")
+            return
+    print("  ok  bibliotecas (#include -> .BIBLIOTECA y marcas #linea con -m)")
 
 
 def integracion() -> None:
@@ -170,6 +203,7 @@ def main() -> None:
     salida_a_archivo()
     integracion()
     compatibilidad()
+    bibliotecas()
 
     print(f"\n{'FALLOS: %d' % fallos if fallos else 'OK: preprocesador sin fallos'}")
     sys.exit(1 if fallos else 0)

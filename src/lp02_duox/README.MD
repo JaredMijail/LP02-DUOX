@@ -5,18 +5,31 @@ Juan Manuel Cristancho Alvarez, Jared Mijail Ramirez Escalante,
 Gonzalo Rodriguez Bohorquez, David Felipe Lancheros Ramirez,
 Jorge Andrés Hernández Garcia.
 
-Para iniciar el programar ejecutar el siguiente comando:
+Para iniciar el programa (abre el visor de la máquina):
 
-python3 main.py
+python3 main.py                       # programa demo
+python3 main.py asm/heron.asm         # cualquier programa .asm o .hex
 
 ---------------------------------------------------------------------------
 
-# Emulador DUOS con FPU IEEE 754 (doble precisión)
+# Máquina DUOS: ensamblador, cargador, emulador y visor
 
 La máquina implementa el ISA completo de [`docs/ISA_CPU.md`](../../docs/ISA_CPU.md)
-(48 instrucciones, dos núcleos, E/S y NIC). El FPU, la librería `mate.inc` y los
+(48 instrucciones, dos núcleos, E/S y NIC). El FPU, la librería `mate` y los
 programas de ejemplo están escritos en el ensamblador de la máquina y usan solo
 ese repertorio.
+
+## Un solo camino
+
+```
+programa.asm ─▶ preprocesador (pp -m) ─▶ ensamblador.py ─▶ cargador.py ─▶ emuladorDuos.py
+                 #include <fpu>  ──▶  .BIBLIOTECA "fpu.lib"     │
+                                                               └▶ bin/programa.hex .lst .sym
+```
+
+Hay **un** ensamblador (`ensamblador.py`), **un** cargador (`cargador.py`) y **un**
+punto de entrada (`ejecutar.py`; `main.py` y `tarea29/correr.py` lo usan). Los
+prototipos anteriores quedaron en [`historico/`](../../historico/README.md).
 
 ## Archivos
 
@@ -24,26 +37,34 @@ ese repertorio.
 |---|---|
 | `config.py` | Constantes de la máquina (RAM, pilas, vectores, mapa de memoria). |
 | `instrucciones.py` | Enum `Op` y semántica de cada instrucción. |
-| `emuladorDuos.py` | Núcleos, memoria, E/S, NIC, interrupciones y ciclo fetch-decode-execute. |
-| `ensamblador.py` | Ensamblador DUOS: mnemónicos → código de máquina (`.hex`), listado (`.lst`) y símbolos (`.sym`). Macros, etiquetas, `.EQU`, `.WORD`, `.DOUBLE`, `.VAR`, `.INCLUDE`. |
-| `ejecutar.py` | Ensambla y corre un `.asm` en el emulador, silenciando la traza por ciclo. |
-| `asm/macros.inc` | Macros (memoria a memoria, desplazamientos, comparaciones, CALL por vector). Se expanden solo a instrucciones nativas. |
-| `asm/fpu.asm` | **El emulador del FPU**: FADD, FSUB, FMUL, FDIV, FCMP, FI2F, FF2I, FPRINT, FHEX. |
-| `asm/mate.inc` | Librería de 40 instrucciones matemáticas (enteras y de punto flotante). |
-| `asm/prueba_mate.asm` | Prueba de las 40 instrucciones de `mate.inc`. |
+| `emuladorDuos.py` | Núcleos, memoria, E/S, NIC, interrupciones y ciclo fetch-decode-execute. Hereda `cargar_programa` de `Cargador`. |
+| `lexico_asm.py` | Léxico del ensamblador con `lex.py` (PLY): una regla `t_*` por categoría léxica. |
+| `ensamblador.py` | El ensamblador: preprocesa, tokeniza, expande macros, carga bibliotecas, dos pasos, ubica y reubica las bibliotecas; escribe `.hex`, `.lst` y `.sym`. |
+| `biblioteca.py` | Lector y escritor del formato DUOS-LIB de las bibliotecas precompiladas ([`docs/bibliotecas.md`](../../docs/bibliotecas.md)). |
+| `cargador.py` | Monta el código enlazado en RAM desde 0x1000 y deja el PC listo. |
+| `ejecutar.py` | Ensambla (o lee un `.hex`), carga y ejecuta. `--visor`, `--consola`, `--traza`, `--verificar64`, `-I dir`. |
+| `visor.py` | Visor Tkinter del estado de la máquina. |
+| `main.py` | Arranque: visor (o la consola de `interfaz.py` si no hay Tkinter). |
+| `interfaz.py` | Menú de texto original (paso a paso, ejecutar todo, interrupción, salida). |
+| `bibliotecas/*.lib` | Bibliotecas **precompiladas**: `macros`, `fpu`, `mate`, `estructuras`. |
+| `bibliotecas/fuentes/` | Sus fuentes: `macros.inc` (macros memoria a memoria, comparaciones, CALL por vector), `fpu.asm` (**el FPU**: FADD, FSUB, FMUL, FDIV, FCMP, FI2F, FF2I, FPRINT, FHEX), `mate.inc` (40 instrucciones matemáticas). La de estructuras está en `tarea29/lib/`. |
+| `asm/prueba_mate.asm` | Prueba de las 40 instrucciones de `mate`. |
 | `asm/heron.asm` | Parte 2: raíz cuadrada por el método de Herón (Peña, p. 26). |
 | `asm/brun.asm` | Parte 3: estimación de la constante de Brun. |
 | `asm/demo_fpu.asm` | Demostración del formato y de los casos especiales. |
-| `bin/*.hex` | Programas ya ensamblados (sirven con `main.py`). |
+| `asm/clasicos/` | Euclides, factorial y Fibonacci (Tarea 9) con instrucciones nativas. |
+| `bin/` | Programas ya ensamblados: `.hex` (sirve con `main.py`), `.lst` y `.sym`. |
 | `pruebas/prueba_isa.py` | Una prueba por instrucción y coherencia ISA ↔ emulador ↔ ensamblador ↔ doc. |
+| `pruebas/prueba_bibliotecas.py` | Formato `.lib`, equivalencia biblioteca = texto, reubicación, errores con línea original, visor. |
 | `pruebas/pruebas_fpu.py` | Pruebas diferenciales del FPU contra la aritmética IEEE real. |
 | `pruebas/referencia.py` | Herón y Brun en Python; compara bit a bit con la salida de DUOS. |
-| `pruebas/mapeo_mate.py` | Mide las expansiones de `mate.inc` (tablas de `docs/mapeo_ensamblador.md`). |
+| `pruebas/mapeo_mate.py` | Mide las expansiones de `mate` (tablas de `docs/mapeo_ensamblador.md`). |
 
-## Cómo correrlo (Python 3.10+, sin librerías externas)
+## Cómo correrlo (Python 3.10+, flex y gcc para el preprocesador; Tkinter para el visor)
 
 ```bash
 python3 pruebas/prueba_isa.py               # ISA completo (< 1 s)
+python3 pruebas/prueba_bibliotecas.py       # bibliotecas y cadena unificada
 python3 ejecutar.py asm/demo_fpu.asm        # formato y casos especiales (< 1 s)
 python3 ejecutar.py asm/heron.asm           # método de Herón (< 1 s)
 python3 ejecutar.py asm/brun.asm            # constante de Brun hasta 10^5 (~35 s)
@@ -51,14 +72,20 @@ python3 ejecutar.py asm/brun.asm            # constante de Brun hasta 10^5 (~35 
 python3 pruebas/pruebas_fpu.py 2000         # pruebas del FPU (~20 s)
 python3 pruebas/referencia.py               # Herón y Brun contra Python
 
-# Con la interfaz original (imprime la traza de cada ciclo):
-python3 main.py bin/heron.hex               # opción 2 (ejecutar todo) y luego 4 (salida)
+# Ver la máquina por dentro (registros, banderas, pila, variables):
+python3 ejecutar.py asm/clasicos/euclides.asm --visor
+# Con la interfaz de texto original (imprime la traza de cada ciclo):
+python3 ejecutar.py asm/heron.asm --consola  # opción 2 (ejecutar todo) y luego 4 (salida)
+
+# Si se cambia una fuente de bibliotecas/fuentes/ (o tarea29/lib/estructuras.inc):
+python3 ensamblador.py --bibliotecas
 ```
 
 ## Cómo se usa el FPU desde ensamblador
 
 ```asm
-.INCLUDE "macros.inc"
+#include <macros>
+#include <fpu>                   ; biblioteca precompilada: su código va después del programa
     FPU_INSTALL              ; instala los vectores de interrupción del FPU
     FDIVV r, uno, tres       ; r <- 1.0 / 3.0   (MOV FA,..; MOV FB,..; CALL V_FDIV; MOV r,FR)
     FPRINTV r                ; 0.333333333333333
@@ -66,8 +93,12 @@ python3 main.py bin/heron.hex               # opción 2 (ejecutar todo) y luego 
 uno:  .DOUBLE 1.0
 tres: .DOUBLE 3.0
 .VAR r
-.INCLUDE "fpu.asm"
 ```
+
+Antes el programa terminaba con `.INCLUDE "fpu.asm"` y el FPU se volvía a
+ensamblar en cada programa; ahora `fpu.lib` ya está ensamblada y el ensamblador
+la coloca en el mismo lugar (después del programa). El binario resultante es
+idéntico byte a byte (lo comprueba `pruebas/prueba_bibliotecas.py`).
 
 Cada servicio del FPU es una rutina a la que se entra con una interrupción de
 software (`PUSH n` + `INT`) y de la que se sale con `IRET`, porque la librería se

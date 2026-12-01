@@ -2,10 +2,11 @@
 
 Librería de 40 instrucciones matemáticas para el preprocesador de la máquina DUOS (Taller 1,
 Grupo F). Cada instrucción es una macro `.MACRO/.ENDM` de
-[`src/lp02_duox/asm/mate.inc`](../src/lp02_duox/asm/mate.inc). El preprocesador la expande
+[`src/lp02_duox/bibliotecas/fuentes/mate.inc`](../src/lp02_duox/bibliotecas/fuentes/mate.inc),
+que se distribuye precompilada como `bibliotecas/mate.lib` ([`bibliotecas.md`](bibliotecas.md)). El ensamblador la expande
 **solo a instrucciones nativas**: directamente, pasando por las macros de `macros.inc`, o como
 llamada (`PUSH n ; INT`) a una subrutina escrita a su vez en instrucciones nativas. Esas
-subrutinas son las del FPU de `fpu.asm` o las de la propia librería. La librería no agrega
+subrutinas son las del FPU de `fpu.asm` (`fpu.lib`) o las de la propia librería. La librería no agrega
 opcodes: todo se expande al ISA de [`ISA_CPU.md`](ISA_CPU.md).
 
 - Prueba: [`src/lp02_duox/asm/prueba_mate.asm`](../src/lp02_duox/asm/prueba_mate.asm)
@@ -78,21 +79,20 @@ no aparecen (OUT sí está dentro de los servicios de impresión del FPU), y tam
 ### 2.2 Instalación y uso en un programa
 
 ```asm
-.INCLUDE "mate.inc"      ; al inicio (incluye macros.inc); no emite código ni datos
+#include <mate>          ; biblioteca precompilada mate.lib (enlaza también macros.lib y fpu.lib)
 inicio:
     MATE_INSTALL         ; FPU_INSTALL + vectores 2-7 de la librería
     ...                  ; aquí se usan las 40 instrucciones
     HALT
-MATE_RUTINAS             ; UNA vez, después del HALT: subrutinas, constantes y temporales
-.INCLUDE "fpu.asm"
 ```
 
 - `MATE_INSTALL` reemplaza a `FPU_INSTALL`, porque ya lo incluye, y luego hace `VECTOR 2..7`. Tiene que
   ejecutarse antes de la primera instrucción de la librería. Si falta, el vector vale 0, `CALL 2..7`
   salta a la dirección 0 y la máquina se detiene (ahí el primer byte es 0x00 = `HALT`).
-- `MATE_RUTINAS` emite código, así que debe quedar en una zona que no se ejecute en secuencia, igual
-  que el `.INCLUDE "fpu.asm"`. `mate.inc` no puede emitir nada al incluirse: lo que hubiera al inicio
-  se ejecutaría desde 0x1000, y una palabra en cero es `HALT`.
+- Las subrutinas, constantes y temporales (`MATE_RUTINAS`) ya están ensambladas dentro de `mate.lib`; el
+  ensamblador las coloca después del programa, junto con `fpu.lib`, así que nunca se ejecutan en
+  secuencia desde 0x1000. (En la versión 1 el programa tenía que escribir `MATE_RUTINAS` y
+  `.INCLUDE "fpu.asm"` después del `HALT`; `MATE_RUTINAS` sigue existiendo como macro vacía.)
 
 ## 3. Las 40 instrucciones
 
@@ -277,8 +277,9 @@ ejecutarlo.
 - **Tamaño:** `prueba_mate.asm` ocupa 41 538 bytes (0x1000–0xB241) y deja 15 806 bytes libres antes
   de la zona de pila (0xF000). Las macros que siguen en línea se repiten en cada uso; la más grande es
   IPOTV, con 545 bytes.
-- `MATE_RUTINAS` se invoca una sola vez por programa: una segunda vez repetiría etiquetas.
-- La expansión la hace hoy `ensamblador.py` (expresiones regulares en Python), no un analizador
-  generado con lex. `mate.inc` fija la sintaxis que el preprocesador del Taller tendrá que aceptar:
-  `.MACRO/.ENDM`, parámetros `\p`, etiquetas locales `%%x`, `.INCLUDE`, `.EQU`.
+- `MATE_RUTINAS` queda una sola vez por programa porque va dentro de `mate.lib`, que el ensamblador
+  enlaza una sola vez aunque se pida varias.
+- La expansión la hace `ensamblador.py` sobre los tokens de su léxico con `lex.py` (`lexico_asm.py`).
+  Las macros de `mate` viajan como texto en la interfaz de `mate.lib`: `.MACRO/.ENDM`, parámetros
+  `\p`, etiquetas locales `%%x`, `.EQU`.
 

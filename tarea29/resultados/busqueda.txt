@@ -1,5 +1,4 @@
-[Preprocesador] tarea29/pruebas/busqueda.asm -> tarea29/bin/busqueda.pp.asm
-[Ensamblador] 4473 bytes en 0x1000-0x2178
+[Ensamblador] 4473 bytes en 0x1000-0x2178  (bibliotecas: macros, estructuras)
 ========================================================================
 Lista: [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225]
 Clave 49: encontrada en la posicion 7

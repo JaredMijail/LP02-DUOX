@@ -1,5 +1,4 @@
-[Preprocesador] tarea29/pruebas/matrices.asm -> tarea29/bin/matrices.pp.asm
-[Ensamblador] 7061 bytes en 0x1000-0x2B94
+[Ensamblador] 7061 bytes en 0x1000-0x2B94  (bibliotecas: macros, estructuras)
 ========================================================================
 A =
 | 1 2 3 |

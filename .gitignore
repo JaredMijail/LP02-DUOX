@@ -1,2 +1,4 @@
 __pycache__/
 tarea29/bin/
+AnalizadorLexico/lex.yy.c
+AnalizadorLexico/duoxc_lex

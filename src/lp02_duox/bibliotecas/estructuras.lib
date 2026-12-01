@@ -1,0 +1,321 @@
+; DUOS-LIB: biblioteca precompilada de la máquina DUOS
+; generada por ensamblador.py --bibliotecas desde tarea29/lib/estructuras.inc
+; no editar a mano: se regenera desde la fuente
+BIBLIOTECA estructuras
+REQUIERE macros
+CONSTANTE ED_HP, 40704
+CONSTANTE ED_LIM, 40712
+CONSTANTE ED_T0, 40720
+CONSTANTE ED_T1, 40728
+CONSTANTE ED_T2, 40736
+CONSTANTE ED_T3, 40744
+CONSTANTE ED_T4, 40752
+CONSTANTE ED_T5, 40760
+CONSTANTE ED_T6, 40768
+CONSTANTE ED_T7, 40776
+CONSTANTE ED_T8, 40784
+CONSTANTE ED_T9, 40792
+CONSTANTE ED_T10, 40800
+CONSTANTE ED_T11, 40808
+CONSTANTE ED_PX, 40816
+CONSTANTE ED_PP, 40824
+CONSTANTE ED_PT, 40832
+CONSTANTE ED_HEAP_INI, 40960
+CONSTANTE ED_B63, 9223372036854775808
+MACRO _ED_LEERDIR d
+CUERPO "    STORE %%op+1"
+CUERPO "%%op:"
+CUERPO "    LOAD 0"
+CUERPO "    STORE \\d"
+FINMACRO
+MACRO _ED_PONER x
+CUERPO "    STORE %%op+1"
+CUERPO "    LOAD \\x"
+CUERPO "%%op:"
+CUERPO "    STORE 0"
+FINMACRO
+MACRO _ED_SI_GE a, b, L
+CUERPO "    LOAD \\a"
+CUERPO "    LOAD \\b"
+CUERPO "    SUB"
+CUERPO "    PUSH ED_B63"
+CUERPO "    ADD"
+CUERPO "    PUSH ED_B63"
+CUERPO "    SWAP"
+CUERPO "    DIV"
+CUERPO "    PUSH 1"
+CUERPO "    SUB"
+CUERPO "    JZ \\L"
+FINMACRO
+MACRO _ED_SI_LT a, b, L
+CUERPO "    LOAD \\a"
+CUERPO "    LOAD \\b"
+CUERPO "    SUB"
+CUERPO "    PUSH ED_B63"
+CUERPO "    ADD"
+CUERPO "    PUSH ED_B63"
+CUERPO "    SWAP"
+CUERPO "    DIV"
+CUERPO "    PUSH 0"
+CUERPO "    SUB"
+CUERPO "    JZ \\L"
+FINMACRO
+MACRO _ED_RESERVAR d, n
+CUERPO "    LOAD ED_HP"
+CUERPO "    STORE \\d"
+CUERPO "    LOAD \\n"
+CUERPO "    PUSH 8"
+CUERPO "    MUL"
+CUERPO "    LOAD \\d"
+CUERPO "    ADD"
+CUERPO "    PUSH 16"
+CUERPO "    ADD"
+CUERPO "    STORE ED_HP"
+CUERPO "    _ED_SI_GE ED_HP, ED_LIM, ed_error_memoria"
+FINMACRO
+MACRO ED_INICIAR
+CUERPO "    PUSH ED_HEAP_INI"
+CUERPO "    STORE ED_HP"
+CUERPO "    PUSH 0xF000 + 1"
+CUERPO "    STORE ED_LIM"
+CUERPO "    JMP %%sigue"
+CUERPO "ed_error_rango:"
+CUERPO "    PRINTS \"ERROR: indice fuera de rango\""
+CUERPO "    PUTC 10"
+CUERPO "    HALT"
+CUERPO "ed_error_memoria:"
+CUERPO "    PRINTS \"ERROR: monticulo agotado\""
+CUERPO "    PUTC 10"
+CUERPO "    HALT"
+CUERPO "ed_error_lleno:"
+CUERPO "    PRINTS \"ERROR: lista llena\""
+CUERPO "    PUTC 10"
+CUERPO "    HALT"
+CUERPO "%%sigue:"
+FINMACRO
+MACRO VEC_NUEVO v, cap
+CUERPO "    _ED_RESERVAR \\v, \\cap"
+CUERPO "    LOAD \\v"
+CUERPO "    _ED_PONER \\cap"
+FINMACRO
+MACRO VEC_NUEVOI v, cap
+CUERPO "    PUSH \\cap"
+CUERPO "    STORE ED_T3"
+CUERPO "    VEC_NUEVO \\v, ED_T3"
+FINMACRO
+MACRO VEC_DESDE v, etq
+CUERPO "    PUSH \\etq              ;      etq: .WORD capacidad, longitud, e0, e1, ..."
+CUERPO "    STORE \\v"
+FINMACRO
+MACRO VEC_CAP d, v
+CUERPO "    LOAD \\v"
+CUERPO "    _ED_LEERDIR \\d"
+FINMACRO
+MACRO VEC_LONG d, v
+CUERPO "    LOAD \\v"
+CUERPO "    PUSH 8"
+CUERPO "    ADD"
+CUERPO "    _ED_LEERDIR \\d"
+FINMACRO
+MACRO VEC_FIJARLONG v, n
+CUERPO "    VEC_CAP ED_T0, \\v"
+CUERPO "    _ED_SI_LT ED_T0, \\n, ed_error_lleno"
+CUERPO "    LOAD \\v"
+CUERPO "    PUSH 8"
+CUERPO "    ADD"
+CUERPO "    _ED_PONER \\n"
+FINMACRO
+MACRO _ED_ELEM v, i
+CUERPO "    VEC_LONG ED_T0, \\v"
+CUERPO "    _ED_SI_GE \\i, ED_T0, ed_error_rango"
+CUERPO "    LOAD \\i"
+CUERPO "    PUSH 8"
+CUERPO "    MUL"
+CUERPO "    LOAD \\v"
+CUERPO "    ADD"
+CUERPO "    PUSH 16"
+CUERPO "    ADD"
+FINMACRO
+MACRO VEC_LEER d, v, i
+CUERPO "    _ED_ELEM \\v, \\i"
+CUERPO "    _ED_LEERDIR \\d"
+FINMACRO
+MACRO VEC_ESCRIBIR v, i, x
+CUERPO "    _ED_ELEM \\v, \\i"
+CUERPO "    _ED_PONER \\x"
+FINMACRO
+MACRO VEC_AGREGAR v, x
+CUERPO "    VEC_LONG ED_T1, \\v"
+CUERPO "    VEC_CAP ED_T0, \\v"
+CUERPO "    _ED_SI_GE ED_T1, ED_T0, ed_error_lleno"
+CUERPO "    LOAD ED_T1"
+CUERPO "    PUSH 8"
+CUERPO "    MUL"
+CUERPO "    LOAD \\v"
+CUERPO "    ADD"
+CUERPO "    PUSH 16"
+CUERPO "    ADD"
+CUERPO "    _ED_PONER \\x"
+CUERPO "    LOAD ED_T1"
+CUERPO "    PUSH 1"
+CUERPO "    ADD"
+CUERPO "    STORE ED_T1"
+CUERPO "    LOAD \\v"
+CUERPO "    PUSH 8"
+CUERPO "    ADD"
+CUERPO "    _ED_PONER ED_T1"
+FINMACRO
+MACRO VEC_AGREGARI v, k
+CUERPO "    PUSH \\k"
+CUERPO "    STORE ED_T4"
+CUERPO "    VEC_AGREGAR \\v, ED_T4"
+FINMACRO
+MACRO VEC_INTERCAMBIAR v, i, j
+CUERPO "    VEC_LEER ED_T4, \\v, \\i"
+CUERPO "    VEC_LEER ED_T5, \\v, \\j"
+CUERPO "    VEC_ESCRIBIR \\v, \\i, ED_T5"
+CUERPO "    VEC_ESCRIBIR \\v, \\j, ED_T4"
+FINMACRO
+MACRO VEC_IMPRIMIR v
+CUERPO "    PUTC 91"
+CUERPO "    VEC_LONG ED_T7, \\v"
+CUERPO "    PUSH 0"
+CUERPO "    STORE ED_T6"
+CUERPO "%%ciclo:"
+CUERPO "    _ED_SI_GE ED_T6, ED_T7, %%fin"
+CUERPO "    LOAD ED_T6"
+CUERPO "    PUSH 0"
+CUERPO "    SUB"
+CUERPO "    JZ %%primero"
+CUERPO "    PUTC 44"
+CUERPO "    PUTC 32"
+CUERPO "%%primero:"
+CUERPO "    VEC_LEER ED_T5, \\v, ED_T6"
+CUERPO "    ED_IMPRIMIR_ENTERO ED_T5"
+CUERPO "    LOAD ED_T6"
+CUERPO "    PUSH 1"
+CUERPO "    ADD"
+CUERPO "    STORE ED_T6"
+CUERPO "    JMP %%ciclo"
+CUERPO "%%fin:"
+CUERPO "    PUTC 93"
+FINMACRO
+MACRO MAT_NUEVA m, f, c
+CUERPO "    LOAD \\f"
+CUERPO "    LOAD \\c"
+CUERPO "    MUL"
+CUERPO "    STORE ED_T2"
+CUERPO "    _ED_RESERVAR \\m, ED_T2"
+CUERPO "    LOAD \\m"
+CUERPO "    _ED_PONER \\f"
+CUERPO "    LOAD \\m"
+CUERPO "    PUSH 8"
+CUERPO "    ADD"
+CUERPO "    _ED_PONER \\c"
+FINMACRO
+MACRO MAT_NUEVAI m, f, c
+CUERPO "    PUSH \\f"
+CUERPO "    STORE ED_T8"
+CUERPO "    PUSH \\c"
+CUERPO "    STORE ED_T9"
+CUERPO "    MAT_NUEVA \\m, ED_T8, ED_T9"
+FINMACRO
+MACRO MAT_FILAS d, m
+CUERPO "    LOAD \\m"
+CUERPO "    _ED_LEERDIR \\d"
+FINMACRO
+MACRO MAT_COLS d, m
+CUERPO "    LOAD \\m"
+CUERPO "    PUSH 8"
+CUERPO "    ADD"
+CUERPO "    _ED_LEERDIR \\d"
+FINMACRO
+MACRO _ED_CELDA m, i, j
+CUERPO "    MAT_FILAS ED_T0, \\m"
+CUERPO "    _ED_SI_GE \\i, ED_T0, ed_error_rango"
+CUERPO "    MAT_COLS ED_T1, \\m"
+CUERPO "    _ED_SI_GE \\j, ED_T1, ed_error_rango"
+CUERPO "    LOAD \\i"
+CUERPO "    LOAD ED_T1"
+CUERPO "    MUL"
+CUERPO "    LOAD \\j"
+CUERPO "    ADD"
+CUERPO "    PUSH 8"
+CUERPO "    MUL"
+CUERPO "    LOAD \\m"
+CUERPO "    ADD"
+CUERPO "    PUSH 16"
+CUERPO "    ADD"
+FINMACRO
+MACRO MAT_LEER d, m, i, j
+CUERPO "    _ED_CELDA \\m, \\i, \\j"
+CUERPO "    _ED_LEERDIR \\d"
+FINMACRO
+MACRO MAT_ESCRIBIR m, i, j, x
+CUERPO "    _ED_CELDA \\m, \\i, \\j"
+CUERPO "    _ED_PONER \\x"
+FINMACRO
+MACRO MAT_IMPRIMIR m
+CUERPO "    MAT_FILAS ED_T10, \\m"
+CUERPO "    MAT_COLS ED_T11, \\m"
+CUERPO "    PUSH 0"
+CUERPO "    STORE ED_T8"
+CUERPO "%%fila:"
+CUERPO "    _ED_SI_GE ED_T8, ED_T10, %%fin"
+CUERPO "    PUTC 124"
+CUERPO "    PUSH 0"
+CUERPO "    STORE ED_T9"
+CUERPO "%%col:"
+CUERPO "    _ED_SI_GE ED_T9, ED_T11, %%finfila"
+CUERPO "    PUTC 32"
+CUERPO "    MAT_LEER ED_T5, \\m, ED_T8, ED_T9"
+CUERPO "    ED_IMPRIMIR_ENTERO ED_T5"
+CUERPO "    LOAD ED_T9"
+CUERPO "    PUSH 1"
+CUERPO "    ADD"
+CUERPO "    STORE ED_T9"
+CUERPO "    JMP %%col"
+CUERPO "%%finfila:"
+CUERPO "    PUTC 32"
+CUERPO "    PUTC 124"
+CUERPO "    PUTC 10"
+CUERPO "    LOAD ED_T8"
+CUERPO "    PUSH 1"
+CUERPO "    ADD"
+CUERPO "    STORE ED_T8"
+CUERPO "    JMP %%fila"
+CUERPO "%%fin:"
+FINMACRO
+MACRO ED_IMPRIMIR_ENTERO x
+CUERPO "    LOAD \\x"
+CUERPO "    STORE ED_PX"
+CUERPO "    PUSH 1"
+CUERPO "    STORE ED_PP"
+CUERPO "%%sube:                    ; p <- mayor potencia de 10 <= x"
+CUERPO "    LOAD ED_PP"
+CUERPO "    PUSH 10"
+CUERPO "    MUL"
+CUERPO "    STORE ED_PT"
+CUERPO "    _ED_SI_LT ED_PX, ED_PT, %%baja"
+CUERPO "    LOAD ED_PT"
+CUERPO "    STORE ED_PP"
+CUERPO "    JMP %%sube"
+CUERPO "%%baja:                    ; imprime x div p, x <- x mod p, p <- p div 10"
+CUERPO "    LOAD ED_PP"
+CUERPO "    LOAD ED_PX"
+CUERPO "    DIV"
+CUERPO "    PUSH 48"
+CUERPO "    ADD"
+CUERPO "    OUT"
+CUERPO "    LOAD ED_PP"
+CUERPO "    LOAD ED_PX"
+CUERPO "    MOD"
+CUERPO "    STORE ED_PX"
+CUERPO "    PUSH 10"
+CUERPO "    LOAD ED_PP"
+CUERPO "    DIV"
+CUERPO "    STORE ED_PP"
+CUERPO "    JNZ %%baja"
+FINMACRO
+TAMANO 0
+FIN

@@ -17,7 +17,8 @@
 ;  con divisores 6j-1 y 6j+1, usando las instrucciones enteras DIV/MOD).
 ;  ln N se calcula con el FPU: N = m*2^k, ln N = k ln2 + 2*atanh((m-1)/(m+1)).
 ; =====================================================================
-.INCLUDE "macros.inc"
+#include <macros>
+#include <fpu>            ; biblioteca precompilada: el código del FPU va después del programa
 .EQU NMAX, 100000             ; potencia de 10; 10^6 tarda unos 20 min en el emulador
 .EQU V_PRIMO, 30
 .EQU V_LN, 31
@@ -157,4 +158,3 @@ dLN2:  .DOUBLE 0.6931471805599453      ; ln 2
 .VAR IP_N, IP_R, ip_d, ip_t
 .VAR LN_X, LN_R, ln_e, ln_k, ln_m, ln_t, ln_u, ln_t2, ln_pot, ln_sum, ln_den, ln_j
 
-.INCLUDE "fpu.asm"

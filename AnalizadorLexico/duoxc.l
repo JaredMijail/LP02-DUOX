@@ -60,6 +60,10 @@
  *   17. Espacios en blanco                - ignorados, conteo de líneas
  *   18. Token de error                    - TOKEN_ERROR
  *
+ * TABLA DE SÍMBOLOS: cada identificador se registra en el arreglo
+ * tabla_simbolos[] (una entrada por nombre y ámbito) con su categoría, tipo,
+ * línea de declaración y líneas de uso; se imprime al final del análisis.
+ *
  * COMPILACIÓN:
  *   flex duoxc.l
  *   gcc -Wall -std=c99 lex.yy.c -lfl -o duoxc_lex
@@ -285,6 +289,47 @@ const char *token_nombre(int tok);
 void        imprimir_token(int tok, const char *lexema);
 void        reporte_error(const char *lexema, const char *razon);
 
+/* ============================================================================
+ * TABLA DE SÍMBOLOS (arreglo estático)
+ *
+ * Cada identificador que reconoce la regla {ID} se guarda UNA vez en el
+ * arreglo tabla_simbolos[]. La búsqueda es lineal (tabla_buscar): para los
+ * tamaños de un programa del curso es suficiente y deja ver la idea sin
+ * estructuras extra. Además del nombre se guarda:
+ *   - categoría : variable, parámetro, campo, función, procedimiento,
+ *                 tipo (struct) o identificador (uso sin declaración vista)
+ *   - tipo      : int, float, array int, Punto2D, ... ("-" si no se sabe)
+ *   - ámbito    : global, el nombre de la función o el del struct
+ *   - línea de declaración, número de apariciones y líneas donde aparece
+ * La categoría y el tipo se deducen de los tokens que preceden al
+ * identificador (por ejemplo "int x" o "func f"); el analizador léxico NO
+ * hace análisis sintáctico, solo mira ese contexto inmediato.
+ * ============================================================================ */
+#define MAX_SIMBOLOS 512
+#define MAX_NOMBRE   64
+#define MAX_TEXTO    32
+#define MAX_LINEAS   16
+
+typedef struct {
+    char nombre[MAX_NOMBRE];
+    char categoria[MAX_TEXTO];
+    char tipo[MAX_TEXTO];
+    char ambito[MAX_NOMBRE];
+    int  linea_decl;
+    int  apariciones;
+    int  lineas[MAX_LINEAS];
+    int  num_lineas;
+    int  mas_lineas;          /* 1 si aparece en más líneas de las que caben */
+} Simbolo;
+
+static Simbolo tabla_simbolos[MAX_SIMBOLOS];
+static int     num_simbolos = 0;
+
+int  tabla_buscar(const char *nombre);
+int  tabla_registrar(const char *nombre, int linea);
+void tabla_imprimir(void);
+void contexto_actualizar(int tok, const char *lexema);
+
 %}
 
 /* ============================================================================
@@ -466,7 +511,7 @@ ASM_MNEM     @asm_({LETTER}|{UNDERSCORE})({ALNUM}|{UNDERSCORE})*
 "@asm_DI"          { imprimir_token(TOKEN_ASM_DI,          yytext); return TOKEN_ASM_DI;          }
 
     /* --- 3.5 Identificadores --- */
-{ID}    { imprimir_token(TOKEN_ID, yytext); return TOKEN_ID; }
+{ID}    { tabla_registrar(yytext, yylineno); imprimir_token(TOKEN_ID, yytext); return TOKEN_ID; }
 
     /* --- 3.6 Literales Numéricos --- */
 {FLOAT_NUM}    { imprimir_token(TOKEN_LIT_FLOAT, yytext); return TOKEN_LIT_FLOAT; }
@@ -716,6 +761,7 @@ const char *token_nombre(int tok) {
 
 void imprimir_token(int tok, const char *lexema) {
     total_tokens++;
+    contexto_actualizar(tok, lexema);
     printf("[L%4d] [ID %3d] [%-22s] \"%s\"\n",
            yylineno,
            tok,
@@ -728,6 +774,249 @@ void reporte_error(const char *lexema, const char *razon) {
     fprintf(stderr,
             "[ERROR LÉXICO] Línea %d: %s --> \"%s\"\n",
             yylineno, razon, lexema);
+}
+
+/* ============================================================================
+ * TABLA DE SÍMBOLOS: contexto, registro e impresión
+ * ============================================================================ */
+
+/* Contexto léxico inmediato: los dos últimos tokens y en qué parte de una
+ * cabecera "func nombre(params) : tipo {" o de un struct estamos.          */
+static int  previo1 = 0, previo2 = 0;     /* token anterior y el de antes   */
+static char lexema_previo[MAX_NOMBRE] = "";
+static int  cabecera = 0;   /* 0 nada; 1 tras func/proc nombre; 2 en los
+                               parámetros; 3 tras ')'; 4 tras ':'; 5 con el
+                               tipo de retorno ya leído                     */
+static int  prof_parentesis = 0;
+static int  prof_llaves = 0;
+static int  funcion_actual = -1;          /* función cuya cabecera se lee   */
+static int  funcion_cuerpo = -1;          /* función cuyo cuerpo se lee     */
+static int  prof_cuerpo = 0;
+static int  struct_pendiente = -1;        /* struct cuyo '{' se espera      */
+static int  dentro_struct = -1;           /* struct cuyos campos se leen    */
+static int  avisado_lleno = 0;
+
+static void copiar(char *destino, const char *origen, int tam) {
+    int i = 0;
+    while (origen[i] != '\0' && i < tam - 1) { destino[i] = origen[i]; i++; }
+    destino[i] = '\0';
+}
+
+static int es_tipo_basico(int tok) {
+    return tok >= TOKEN_KW_INT && tok <= TOKEN_KW_VOID;
+}
+
+static const char *nombre_tipo(int tok) {
+    switch (tok) {
+        case TOKEN_KW_INT:    return "int";
+        case TOKEN_KW_FLOAT:  return "float";
+        case TOKEN_KW_CHAR:   return "char";
+        case TOKEN_KW_BOOL:   return "bool";
+        case TOKEN_KW_STRING: return "string";
+        case TOKEN_KW_VOID:   return "void";
+        default:              return "-";
+    }
+}
+
+/* Nombre de un struct ya declarado (para "Punto2D a" -> tipo Punto2D). */
+static int es_struct(const char *nombre) {
+    int i = tabla_buscar(nombre);
+    return i >= 0 && strcmp(tabla_simbolos[i].categoria, "tipo (struct)") == 0;
+}
+
+int tabla_buscar(const char *nombre) {
+    for (int i = 0; i < num_simbolos; i++)
+        if (strcmp(tabla_simbolos[i].nombre, nombre) == 0)
+            return i;
+    return -1;
+}
+
+static void anotar_linea(Simbolo *s, int linea) {
+    if (s->num_lineas > 0 && s->lineas[s->num_lineas - 1] == linea) return;
+    if (s->num_lineas < MAX_LINEAS) s->lineas[s->num_lineas++] = linea;
+    else s->mas_lineas = 1;
+}
+
+/* Categoría de una variable según dónde se declara. */
+static const char *categoria_variable(void) {
+    if (cabecera == 2) return "parametro";
+    if (dentro_struct >= 0) return "campo";
+    return "variable";
+}
+
+static const char *ambito_actual(void) {
+    if (cabecera == 2 && funcion_actual >= 0) return tabla_simbolos[funcion_actual].nombre;
+    if (dentro_struct >= 0) return tabla_simbolos[dentro_struct].nombre;
+    if (funcion_cuerpo >= 0) return tabla_simbolos[funcion_cuerpo].nombre;
+    return "global";
+}
+
+/* Deduce categoría y tipo del símbolo i a partir de los tokens previos.
+ * Devuelve 1 si el contexto es una declaración.                          */
+static int clasificar(int i) {
+    Simbolo *s = &tabla_simbolos[i];
+    char tipo[MAX_TEXTO];
+    if (previo1 == TOKEN_KW_FUNC) {
+        copiar(s->categoria, "funcion", MAX_TEXTO);
+        copiar(s->tipo, "-", MAX_TEXTO);
+        cabecera = 1; funcion_actual = i;
+    } else if (previo1 == TOKEN_KW_PROC) {
+        copiar(s->categoria, previo2 == TOKEN_KW_INTERRUPT ? "proc. interrupcion"
+                                                          : "procedimiento", MAX_TEXTO);
+        copiar(s->tipo, "void", MAX_TEXTO);
+        cabecera = 1; funcion_actual = i;
+    } else if (previo1 == TOKEN_KW_STRUCT) {
+        copiar(s->categoria, "tipo (struct)", MAX_TEXTO);
+        copiar(s->tipo, "struct", MAX_TEXTO);
+        struct_pendiente = i;
+    } else if (es_tipo_basico(previo1)) {
+        if (previo2 == TOKEN_KW_ARRAY || previo2 == TOKEN_KW_MATRIX)
+            snprintf(tipo, sizeof tipo, "%s %s",
+                     previo2 == TOKEN_KW_ARRAY ? "array" : "matrix", nombre_tipo(previo1));
+        else
+            copiar(tipo, nombre_tipo(previo1), MAX_TEXTO);
+        copiar(s->categoria, categoria_variable(), MAX_TEXTO);
+        copiar(s->tipo, tipo, MAX_TEXTO);
+    } else if (previo1 == TOKEN_ID && es_struct(lexema_previo)
+               && strcmp(lexema_previo, s->nombre) != 0) {
+        copiar(s->categoria, categoria_variable(), MAX_TEXTO);
+        copiar(s->tipo, lexema_previo, MAX_TEXTO);
+    } else {
+        return 0;
+    }
+    copiar(s->ambito, ambito_actual(), MAX_NOMBRE);
+    return 1;
+}
+
+/* ¿Los tokens previos hacen de este identificador una declaración? */
+static int es_declaracion(const char *nombre) {
+    if (previo1 == TOKEN_KW_FUNC || previo1 == TOKEN_KW_PROC || previo1 == TOKEN_KW_STRUCT)
+        return 1;
+    if (es_tipo_basico(previo1)) return 1;
+    return previo1 == TOKEN_ID && es_struct(lexema_previo) && strcmp(lexema_previo, nombre) != 0;
+}
+
+static int tabla_buscar_en(const char *nombre, const char *ambito) {
+    for (int i = num_simbolos - 1; i >= 0; i--)
+        if (strcmp(tabla_simbolos[i].nombre, nombre) == 0
+            && strcmp(tabla_simbolos[i].ambito, ambito) == 0)
+            return i;
+    return -1;
+}
+
+/* Un uso se resuelve como en un lenguaje con ámbitos: primero el ámbito
+ * actual, luego el global y, si no, la última entrada con ese nombre
+ * (por ejemplo un campo de struct en "origen.x").                         */
+static int tabla_buscar_uso(const char *nombre) {
+    int i = tabla_buscar_en(nombre, ambito_actual());
+    if (i < 0) i = tabla_buscar_en(nombre, "global");
+    if (i < 0)
+        for (int k = num_simbolos - 1; k >= 0 && i < 0; k--)
+            if (strcmp(tabla_simbolos[k].nombre, nombre) == 0) i = k;
+    return i;
+}
+
+static int tabla_nueva(const char *nombre) {
+    if (num_simbolos >= MAX_SIMBOLOS) {
+        if (!avisado_lleno)
+            fprintf(stderr, "[AVISO] tabla de símbolos llena (%d entradas)\n", MAX_SIMBOLOS);
+        avisado_lleno = 1;
+        return -1;
+    }
+    int i = num_simbolos++;
+    Simbolo *s = &tabla_simbolos[i];
+    memset(s, 0, sizeof *s);
+    copiar(s->nombre, nombre, MAX_NOMBRE);
+    copiar(s->categoria, "identificador", MAX_TEXTO);
+    copiar(s->tipo, "-", MAX_TEXTO);
+    copiar(s->ambito, ambito_actual(), MAX_NOMBRE);
+    return i;
+}
+
+/* Registra una aparición de `nombre`. Una declaración crea la entrada
+ * (nombre, ámbito) si no existe; un uso busca la entrada visible. Si no
+ * hay ninguna, queda como "identificador" (uso sin declaración vista).
+ * Devuelve el índice en el arreglo, o -1 si la tabla está llena.        */
+int tabla_registrar(const char *nombre, int linea) {
+    int i;
+    if (es_declaracion(nombre)) {
+        i = tabla_buscar_en(nombre, ambito_actual());
+        if (i < 0) i = tabla_nueva(nombre);
+        if (i < 0) return -1;
+        /* solo cuenta la primera declaración en ese ámbito; si antes se
+         * usó sin declarar, esta declaración completa la entrada       */
+        if (strcmp(tabla_simbolos[i].categoria, "identificador") == 0 && clasificar(i))
+            tabla_simbolos[i].linea_decl = linea;
+    } else {
+        i = tabla_buscar_uso(nombre);
+        if (i < 0) i = tabla_nueva(nombre);
+        if (i < 0) return -1;
+    }
+    tabla_simbolos[i].apariciones++;
+    anotar_linea(&tabla_simbolos[i], linea);
+    return i;
+}
+
+/* Actualiza el contexto con el token que se acaba de reconocer. */
+void contexto_actualizar(int tok, const char *lexema) {
+    switch (tok) {
+        case TOKEN_LPAREN:
+            if (cabecera == 1 && prof_parentesis == 0) cabecera = 2;
+            prof_parentesis++;
+            break;
+        case TOKEN_RPAREN:
+            if (prof_parentesis > 0) prof_parentesis--;
+            if (cabecera == 2 && prof_parentesis == 0) cabecera = 3;
+            break;
+        case TOKEN_COLON:
+            if (cabecera == 3) cabecera = 4;
+            break;
+        case TOKEN_LBRACE:
+            prof_llaves++;
+            if (cabecera >= 3) {              /* empieza el cuerpo */
+                funcion_cuerpo = funcion_actual;
+                prof_cuerpo = prof_llaves;
+                cabecera = 0;
+            }
+            if (struct_pendiente >= 0) { dentro_struct = struct_pendiente; struct_pendiente = -1; }
+            break;
+        case TOKEN_RBRACE:
+            if (dentro_struct >= 0) dentro_struct = -1;
+            else if (funcion_cuerpo >= 0 && prof_llaves == prof_cuerpo) funcion_cuerpo = -1;
+            if (prof_llaves > 0) prof_llaves--;
+            break;
+        default:
+            if (cabecera == 4 && (es_tipo_basico(tok) || tok == TOKEN_ID)) {
+                if (funcion_actual >= 0)
+                    copiar(tabla_simbolos[funcion_actual].tipo,
+                           tok == TOKEN_ID ? lexema : nombre_tipo(tok), MAX_TEXTO);
+                cabecera = 5;
+            }
+            break;
+    }
+    previo2 = previo1;
+    previo1 = tok;
+    copiar(lexema_previo, lexema, MAX_NOMBRE);
+}
+
+void tabla_imprimir(void) {
+    printf("=================================================================\n");
+    printf("  TABLA DE SÍMBOLOS (%d entradas, arreglo de %d posiciones)\n",
+           num_simbolos, MAX_SIMBOLOS);
+    printf("-----------------------------------------------------------------\n");
+    printf("  %3s  %-20s %-19s %-13s %-16s %4s %4s  %s\n",
+           "#", "NOMBRE", "CATEGORIA", "TIPO", "AMBITO", "DECL", "APAR", "LINEAS");
+    for (int i = 0; i < num_simbolos; i++) {
+        Simbolo *s = &tabla_simbolos[i];
+        char decl[12];
+        if (s->linea_decl) snprintf(decl, sizeof decl, "%d", s->linea_decl);
+        else copiar(decl, "-", sizeof decl);
+        printf("  %3d  %-20s %-19s %-13s %-16s %4s %4d  ",
+               i, s->nombre, s->categoria, s->tipo, s->ambito, decl, s->apariciones);
+        for (int k = 0; k < s->num_lineas; k++)
+            printf("%s%d", k ? "," : "", s->lineas[k]);
+        printf("%s\n", s->mas_lineas ? ",..." : "");
+    }
 }
 
 int main(int argc, char *argv[]) {
@@ -763,11 +1052,14 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    tabla_imprimir();
+
     printf("=================================================================\n");
     printf("  RESUMEN DEL ANÁLISIS LÉXICO\n");
     printf("-----------------------------------------------------------------\n");
     printf("  Tokens reconocidos correctamente : %d\n", total_tokens);
     printf("  Líneas procesadas               : %d\n", yylineno);
+    printf("  Símbolos en la tabla            : %d\n", num_simbolos);
     printf("  Errores léxicos detectados      : %d\n", total_errores);
     printf("=================================================================\n");
 

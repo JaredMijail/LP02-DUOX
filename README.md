@@ -19,6 +19,13 @@ Este repositorio contiene la implementación integral del **Sistema de Procesami
 
 El objetivo del SPL es proporcionar una cadena completa de herramientas de software que permita traducir programas desde un lenguaje estructurado de alto nivel con Tipos Abstractos de Datos (TDA) o desde lenguaje ensamblador, hasta su ejecución en el procesador virtual con aritmética entera y de punto flotante de 64 bits (IEEE 754).
 
+> **Versión 1.1.** Cambios pedidos en la revisión: tabla de símbolos en el
+> analizador léxico DUOXC, `#include` de **bibliotecas precompiladas** (`.lib`)
+> que el ensamblador enlaza, **un solo** ensamblador / cargador / punto de
+> entrada, y un **visor Tkinter** del estado de la máquina. Detalle en
+> [`CAMBIOS.md`](CAMBIOS.md) y [`docs/bibliotecas.md`](docs/bibliotecas.md).
+> Todas las pruebas: `python3 probar_todo.py`.
+
 ---
 
 ## 2. Arquitectura del Pipeline del SPL (Flujo de Datos)
@@ -35,31 +42,34 @@ El procesamiento de un programa en el sistema sigue una cadena secuencial de tra
                     |     1. PREPROCESADOR      |  (FLEX + C)
                     |     (preprocesador/)      |
                     |  - Inclusión de archivos  |  #include, .INCLUDE
+                    |  - Bibliotecas: x.lib --> |  .BIBLIOTECA "x.lib" (no copia texto)
                     |  - Expansión de macros    |  #define, #undef
                     |  - Compilación condic.    |  #ifdef, #ifndef
+                    |  - Marcas #linea (-m)     |  archivo y línea originales
                     +---------------------------+
                                   |
                                   v  [Texto limpio / sin directivas]
                     +---------------------------+
                     |  2. COMPILADOR DUOXC      |
                     |  (AnalizadorLexico/)      |
-                    |  - Análisis Léxico (FLEX) |  --> Genera 760+ tokens [Taller 1, d]
+                    |  - Análisis Léxico (FLEX) |  --> 760+ tokens y TABLA DE SÍMBOLOS [d]
                     |  - Análisis Sintáctico    |  --> Árbol Sintaxis AST [Taller 2]
                     |  - Generador de Código    |  --> Emite código ensamblador DUOX
                     +---------------------------+
                                   |
                                   v  [Código Ensamblador .asm]
                     +---------------------------+
-                    |      3. ENSAMBLADOR       |  (Python / PLY)
-                    | (src/lp02_duox/ensambl.)  |  - Resuelve etiquetas (LABEL:)
-                    |                           |  - Genera código máquina (.hex)
-                    +---------------------------+  - Emite listados (.lst)
+                    |      3. ENSAMBLADOR       |  (Python / PLY) — el ÚNICO
+                    | (src/lp02_duox/ensambl.)  |  - Léxico con lex.py, macros, 2 pasos
+                    |                           |  - Enlaza bibliotecas .lib: las ubica
+                    |                           |    tras el programa y las reubica
+                    +---------------------------+  - Emite .hex, .lst y .sym
                                   |
                                   v  [Código Máquina Hexadecimal .hex]
                     +---------------------------+
-                    |  4. ENLAZADOR / CARGADOR  |  (Python)
-                    |  (src/lp02_duox/cargador) |  - Relocaliza segmentos
-                    |                           |  - Monta binario en RAM (0x1000)
+                    |       4. CARGADOR         |  (Python)
+                    |  (src/lp02_duox/cargador) |  - Monta el binario en RAM (0x1000)
+                    |                           |  - PC = 0x1000, núcleos listos
                     +---------------------------+
                                   |
                                   v  [RAM inicializada en 0x1000]
@@ -72,7 +82,7 @@ El procesamiento de un programa en el sistema sigue una cadena secuencial de tra
                     +---------------------------+
                                   |
                                   v
-                        [ Salida por Consola ]
+          [ Salida por Consola ]  y  [ Visor Tkinter (visor.py) ]
 ```
 
 ---
@@ -85,7 +95,13 @@ El proyecto se encuentra modularizado de acuerdo con las especificaciones del Ta
 LP02-DUOX/
 ├── docs/
 │   ├── ISA_CPU.md               # Especificación formal del hardware y de las 48 instrucciones nativas
-│   └── mapeo_ensamblador.md     # Mapeo de la librería mate.inc (40 operaciones) a nativas y al FPU
+│   ├── mapeo_ensamblador.md     # Mapeo de la librería mate (40 operaciones) a nativas y al FPU
+│   ├── bibliotecas.md           # Bibliotecas precompiladas: formato .lib y cómo se enlazan
+│   └── informes/                # Informe del FPU IEEE 754 (.docx)
+│
+├── CAMBIOS.md                   # Cambios de la versión 1.1
+├── probar_todo.py               # Corre todas las pruebas del proyecto
+├── historico/                   # Prototipos reemplazados (no se usan): ensamblador PLY viejo, etc.
 │
 ├── Enunciados/
 │   └── Taller 1.md              # Requerimientos formales del proyecto
@@ -94,43 +110,47 @@ LP02-DUOX/
 │   ├── src/
 │   │   ├── pp.l                 # Especificación FLEX del preprocesador
 │   │   ├── macros.c             # Tabla de símbolos y expansión de macros
-│   │   ├── main.c               # Interfaz de línea de comandos (-o, -I, -D)
+│   │   ├── main.c               # Interfaz de línea de comandos (-o, -I, -D, -m)
 │   │   └── pp.h                 # Encabezados y definiciones comunes
 │   ├── pruebas/                 # Batería automatizada de pruebas y casos de prueba
 │   ├── Makefile                 # Automatización de compilación con GCC + Flex
 │   └── README.md                # Documentación del módulo preprocesador
 │
 ├── AnalizadorLexico/            # [PUNTO D] Módulo de Análisis Léxico del Compilador DUOXC
-│   ├── duoxc.l                  # Especificación formal en FLEX del analizador léxico
+│   ├── duoxc.l                  # Especificación FLEX del analizador léxico + tabla de símbolos (arreglo)
 │   ├── test_programa.dx         # Programa de prueba exhaustivo (274 líneas, todos los tokens)
 │   ├── Makefile                 # Automatización (make, make test, make clean)
 │   └── README.md                # Informe técnico académico con vocabulario y expresiones regulares
 │
 ├── tarea29/                     # [TAREA 29] Librería de estructuras de datos (listas y matrices)
-│   ├── lib/estructuras.inc      # La librería: cabecera de macros que gestiona el preprocesador
+│   ├── lib/estructuras.inc      # Fuente de la biblioteca precompilada estructuras.lib
 │   ├── pruebas/                 # mezclas.asm, matrices.asm, busqueda.asm, error_rango.asm
 │   ├── resultados/              # Salida de referencia de cada programa de prueba
-│   ├── correr.py                # Cadena completa: preprocesador -> ensamblador -> emulador
+│   ├── correr.py                # Cadena completa: preprocesador -> ensamblador -> emulador (--visor)
 │   └── Tarea29_Documento.pdf    # Documento de la entrega
 │
 └── src/lp02_duox/               # [PUNTOS B, C y EMULADOR] Entorno de Ejecución DUOX
     ├── config.py                # Constantes globales: RAM (64KB), pilas, vectores de interrupción
     ├── instrucciones.py         # Mapeo de microinstrucciones y semántica por opcode
     ├── emuladorDuos.py          # Emulador de CPU (dos núcleos, registros, memoria, interrupciones)
-    ├── ensamblador.py           # [PUNTO B] Ensamblador DUOX (etiquetas, macros, generación .hex)
-    ├── LexerAssembler.py        # Tokenizador del ensamblador con PLY
-    ├── cargador.py              # [PUNTO C] Cargador en memoria RAM a partir de 0x1000
-    ├── LinkerLoader.py          # Enlazador y cargador modular
-    ├── ejecutar.py              # Script integrador: ensambla y ejecuta un .asm en el emulador
+    ├── ensamblador.py           # [PUNTO B] EL ensamblador: pp -> léxico -> macros/bibliotecas -> 2 pasos
+    ├── lexico_asm.py            # Léxico del ensamblador con lex.py (PLY)
+    ├── biblioteca.py            # Formato DUOS-LIB de las bibliotecas precompiladas (lector/escritor)
+    ├── cargador.py              # [PUNTO C] EL cargador: monta el programa en RAM a partir de 0x1000
+    ├── ejecutar.py              # Punto de entrada: ensambla, carga y ejecuta (--visor, --consola)
+    ├── visor.py                 # Visor Tkinter: registros, PSW, pila, variables y listado en vivo
+    ├── main.py                  # Arranque: abre el visor (o la consola de texto si no hay Tkinter)
+    ├── bibliotecas/
+    │   ├── macros.lib  fpu.lib  mate.lib  estructuras.lib   # bibliotecas PRECOMPILADAS
+    │   └── fuentes/             # sus fuentes: macros.inc, fpu.asm (FPU IEEE 754), mate.inc (40 op.)
     ├── asm/
-    │   ├── macros.inc           # Macros estándar (movimiento memoria a memoria, saltos, CALL)
-    │   ├── fpu.asm              # Emulador FPU IEEE 754 completo (FADD, FSUB, FMUL, FDIV, FCMP...)
-    │   ├── mate.inc             # Librería matemática con 40 funciones (sqrt, exp, ln, sin, cos...)
     │   ├── heron.asm            # Algoritmo de raíz cuadrada de Herón sobre el FPU
     │   ├── brun.asm             # Estimación de la constante de Brun (primos gemelos y FPU)
-    │   └── demo_fpu.asm         # Demostración interactiva de operaciones flotantes
-    ├── bin/                     # Binarios pre-ensamblados en formato hexadecimal (.hex)
-    └── pruebas/                 # Pruebas unitarias de la ISA, del FPU y de equivalencia con Python
+    │   ├── demo_fpu.asm         # Demostración de operaciones flotantes
+    │   ├── prueba_mate.asm      # Prueba de las 40 operaciones de mate
+    │   └── clasicos/            # Euclides, factorial y Fibonacci (Tarea 9), buenos para el visor
+    ├── bin/                     # Programas ensamblados: .hex, .lst (listado) y .sym (símbolos)
+    └── pruebas/                 # Pruebas de la ISA, del FPU, de las bibliotecas y contra Python
 ```
 
 ---
@@ -143,6 +163,8 @@ LP02-DUOX/
   * Inclusión de archivos: `#include "archivo"` o `.INCLUDE "archivo"`.
   * Definición y sustitución de macros de objeto y con parámetros: `#define SUMA(x, y) ((x) + (y))`.
   * Compilación condicional anidable: `#ifdef`, `#ifndef`, `#else`, `#endif`.
+  * **Bibliotecas precompiladas:** si el `#include` pide `x` y existe `x.lib` en la ruta de búsqueda, no se copia texto: se emite `.BIBLIOTECA "x.lib"` (una sola vez) y el ensamblador la enlaza.
+  * Con `-m` deja marcas `#linea N "archivo"` para que los errores del ensamblador digan el archivo y la línea originales.
   * Eliminación de directivas e inserción limpia de texto para el siguiente módulo.
 * **Documentación detallada:** arquitectura, pila de fuentes, resolución de includes, explicación archivo por archivo y pruebas en [`preprocesador/README.md`](preprocesador/README.md).
 
@@ -154,20 +176,25 @@ LP02-DUOX/
   * **Literales Multibase:** Decimales (`42`), hexadecimales (`0x1000`), binarios (`0b1010`), flotantes estándar y científicos (`3.14`, `2.5e-10`), caracteres con escape (`'\n'`, `'\x41'`) y cadenas.
   * **Operadores:** Aritméticos con potencia (`+`, `-`, `*`, `/`, `%`, `**`), relacionales, lógicos en cortocircuito (`&&`, `||`, `!`), operaciones a nivel de bits (`&`, `|`, `^`, `~`, `<<`, `>>`) y asignación compuesta (`+=`, `-=`, etc.).
   * **48 Mnemónicos Inline de DUOX:** Permite insertar microinstrucciones de hardware en bloques `asm { @asm_LOAD_IMM ... }`.
+  * **Tabla de símbolos en un arreglo:** cada identificador se guarda una vez por ámbito en `tabla_simbolos[]` (arreglo estático de 512 `Simbolo`) con categoría (variable, parámetro, campo, función, procedimiento, struct), tipo, ámbito, línea de declaración, apariciones y líneas de uso; se imprime al final del análisis.
   * **Compatibilidad Futura:** Códigos numéricos de tokens iniciados en `258` para engranar de forma directa con el analizador sintáctico de Bison/Yacc en el Taller #02.
 
 ### 4.3 Ensamblador (`src/lp02_duox/ensamblador.py`) — Inciso b
-* **Propósito:** Traduce programas escritos en lenguaje ensamblador con mnemónicos hacia las palabras binarias/hexadecimales de la máquina DUOX.
+* **Propósito:** Traduce programas escritos en lenguaje ensamblador con mnemónicos hacia las palabras binarias/hexadecimales de la máquina DUOX. Es el **único** ensamblador del proyecto (el prototipo `LexerAssembler.py` se movió a `historico/`).
 * **Capacidades:**
-  * Resolución de etiquetas simbólicas a direcciones absolutas en memoria.
+  * Pasa el fuente por el preprocesador, lo tokeniza con `lex.py` (PLY, `lexico_asm.py`) y expande macros.
+  * Carga las bibliotecas precompiladas (`.BIBLIOTECA`): sus constantes, macros y símbolos.
+  * Resolución de etiquetas simbólicas a direcciones absolutas en memoria (dos pasos).
   * Expansión de directivas de definición de datos (`.WORD`, `.DOUBLE`, `.VAR`, `.EQU`).
-  * Emisión de archivos ejecutables hexadecimales (`.hex`) y listados de ensamble con offsets (`.lst`).
+  * Ubica el código de las bibliotecas después del programa, lo reubica (`REUBICA`) y resuelve las referencias entre bibliotecas (`EXTREF`).
+  * Emite `.hex`, listado `.lst` (incluye el código de las bibliotecas) y tabla de símbolos `.sym`.
+  * `python3 ensamblador.py --bibliotecas` recompila las bibliotecas del lenguaje.
 
-### 4.4 Enlazador y Cargador (`src/lp02_duox/cargador.py` / `LinkerLoader.py`) — Inciso c
-* **Propósito:** Toma el código máquina generado y lo sitúa en el espacio de direccionamiento de la RAM emulada.
+### 4.4 Cargador (`src/lp02_duox/cargador.py`) — Inciso c
+* **Propósito:** Toma el código máquina ya enlazado y lo sitúa en el espacio de direccionamiento de la RAM emulada. Es el **único** cargador: `EmuladorDUOS` hereda de `Cargador` (antes había otra copia dentro del emulador y un `LinkerLoader.py` sin usar).
 * **Comportamiento:**
-  * Escribe el código en la memoria a partir de `0x1000` (`Global.PROGRAMA_BASE`).
-  * Inicializa el puntero de instrucción `PC = 0x1000` y la pila `SP = 0xFFFF`.
+  * Escribe el código en la memoria a partir de `0x1000` (`Global.PROGRAMA_BASE`); acepta bytes o el texto de un `.hex`.
+  * Inicializa el puntero de instrucción `PC = 0x1000` y deja los núcleos listos.
 
 ### 4.5 Emulador Hardware DUOX (`src/lp02_duox/emuladorDuos.py`)
 * **Arquitectura:** Máquina de pila (stack-based) con palabras de 64 bits y memoria direccionable de 64 KB.
@@ -176,10 +203,11 @@ LP02-DUOX/
   * `PC` (Program Counter) y `SP` (Stack Pointer).
   * `BP` (Base Pointer): Registro base para marcos de pila locales (`LOAD_OFF` / `STORE_OFF`).
   * `PSW` (Program Status Word): Banderas de estado `C` (acarreo), `Z` (cero), `N` (negativo), `V` (overflow), `I` (interrupciones), `LOCK` (bus) y `CORE_ID` (núcleo 0 o 1).
-* **FPU IEEE 754:** Procesador matemático emulado en software mediante vectores de interrupción (vectores 16 a 29) con soporte para sumas, restas, productos, cocientes, conversiones entero-flotante e impresiones decimales.
+* **FPU IEEE 754:** Procesador matemático emulado en software mediante vectores de interrupción (vectores 16 a 29) con soporte para sumas, restas, productos, cocientes, conversiones entero-flotante e impresiones decimales. Se distribuye como la biblioteca precompilada `fpu.lib`.
+* **Visor (`visor.py`):** ventana Tkinter con el listado del programa (la próxima instrucción resaltada, el código de bibliotecas en gris, puntos de parada con doble clic), los registros `PC IR TOS NOS SP BP`, las banderas del PSW, el núcleo en curso, la pila en memoria, las variables del programa y la consola. Cada paso resalta lo que cambió y describe el efecto de la instrucción.
 
 ### 4.6 Librería de estructuras de datos (`tarea29/`) — Tarea 29
-* **Propósito:** Listas (vectores) y matrices para programas en ensamblador DUOS. El programa la incluye con `#include <estructuras.inc>` y el preprocesador la inserta, aplica su guarda de inclusión (`#ifndef ESTRUCTURAS_INC`) y su configuración (`#define ED_ZONA`, `ED_HEAP_FIN`).
+* **Propósito:** Listas (vectores) y matrices para programas en ensamblador DUOS. El programa la incluye con `#include <estructuras.inc>` (o `<estructuras>`); es una biblioteca precompilada (`src/lp02_duox/bibliotecas/estructuras.lib`), así que el preprocesador deja `.BIBLIOTECA` y el ensamblador carga sus macros. Su configuración (`ED_ZONA`, `ED_HEAP_FIN`) quedó fija al compilarla.
 * **Diseño:** Las estructuras se reservan en un montículo (desde `ED_ZONA + 0x100`). Lista: `[capacidad | longitud | e0 ...]`. Matriz: `[filas | columnas | a00 ...]` por filas. Como DUOS no tiene direccionamiento indexado, cada acceso escribe la dirección calculada en el operando del `LOAD`/`STORE` siguiente (código automodificable). Los índices se verifican: un índice fuera de rango, una lista llena o un montículo agotado detienen la máquina con un mensaje.
 * **Operaciones:** `ED_INICIAR`, `VEC_NUEVO(I)`, `VEC_DESDE`, `VEC_LONG`, `VEC_CAP`, `VEC_FIJARLONG`, `VEC_LEER`, `VEC_ESCRIBIR`, `VEC_AGREGAR(I)`, `VEC_INTERCAMBIAR`, `VEC_IMPRIMIR`, `MAT_NUEVA(I)`, `MAT_FILAS`, `MAT_COLS`, `MAT_LEER`, `MAT_ESCRIBIR`, `MAT_IMPRIMIR`, `ED_IMPRIMIR_ENTERO`. Los valores son enteros sin signo menores que 2^63.
 * **Pruebas:** ordenamiento por mezclas, producto de matrices, búsqueda binaria y verificación de límites. Detalle en [`tarea29/Tarea29_Documento.pdf`](tarea29/Tarea29_Documento.pdf).
@@ -229,12 +257,25 @@ python3 ejecutar.py asm/demo_fpu.asm
 # 3. Ensamblar y correr el cálculo de la constante de Brun
 python3 ejecutar.py asm/brun.asm
 
-# 4. Probar la librería matemática mate.inc (40 de 40 operaciones correctas)
+# 4. Probar la librería matemática mate (40 de 40 operaciones correctas)
 python3 ejecutar.py asm/prueba_mate.asm
+
+# 5. Recompilar las bibliotecas precompiladas (solo si se cambian sus fuentes)
+python3 ensamblador.py --bibliotecas
 ```
 
+### 5.3.1 Ver la máquina por dentro (visor Tkinter)
+```bash
+cd src/lp02_duox
+python3 ejecutar.py asm/clasicos/euclides.asm --visor   # ciclo corto: ideal para ir paso a paso
+python3 ejecutar.py asm/heron.asm --visor
+python3 main.py                                          # programa demo ("hola")
+```
+Necesita Tkinter (`sudo apt install python3-tk` en Linux; viene con Python en Windows y macOS).
+F10 = un paso, F5 = ejecutar/pausa, doble clic en una fila = punto de parada.
+
 ### 5.4 Probar la librería de estructuras de datos (Tarea 29)
-Necesita el preprocesador compilado (flex + gcc); `correr.py` ejecuta `make` si falta.
+Necesita el preprocesador compilado (flex + gcc); el ensamblador ejecuta `make` si falta.
 ```bash
 # Desde la raíz del repositorio
 python3 tarea29/correr.py tarea29/pruebas/mezclas.asm
@@ -242,7 +283,13 @@ python3 tarea29/correr.py tarea29/pruebas/matrices.asm
 python3 tarea29/correr.py tarea29/pruebas/busqueda.asm
 python3 tarea29/correr.py tarea29/pruebas/error_rango.asm
 # La salida debe coincidir con tarea29/resultados/*.txt.
-# El texto preprocesado y el .hex quedan en tarea29/bin/ (no se versiona).
+# El .hex, .lst y .sym quedan en tarea29/bin/ (no se versiona). Con --visor se abre el visor.
+```
+
+### 5.5 Todas las pruebas
+```bash
+python3 probar_todo.py          # analizador léxico, preprocesador, ISA, bibliotecas, FPU y Tarea 29
+python3 probar_todo.py --largo  # además Herón y Brun contra Python
 ```
 
 ---

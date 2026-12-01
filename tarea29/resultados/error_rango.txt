@@ -1,5 +1,4 @@
-[Preprocesador] tarea29/pruebas/error_rango.asm -> tarea29/bin/error_rango.pp.asm
-[Ensamblador] 3152 bytes en 0x1000-0x1C4F
+[Ensamblador] 3152 bytes en 0x1000-0x1C4F  (bibliotecas: macros, estructuras)
 ========================================================================
 L = [10, 20, 30]
 Leyendo L[3]...

@@ -36,6 +36,10 @@ typedef struct Macro {
 /* Contador global de errores. main.c lo usa para decidir el código de salida. */
 extern int pp_fallos;
 
+/* -m: emitir marcas "#linea N \"archivo\"" para que el ensamblador sepa
+ * de qué archivo y línea viene cada línea preprocesada. */
+extern int pp_marcas;
+
 /* --- Tabla de macros (macros.c) ----------------------------------------- */
 
 /* Devuelve el nodo con ese nombre o NULL si no existe. */
