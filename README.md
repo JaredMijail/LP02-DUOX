@@ -322,8 +322,6 @@ y sus pruebas de completitud, aceptación y rechazo en
 python3 docs/pruebas_gramatica/validar_gramatica.py
 ```
 
----
-
 ### 5.7 Interpretación semántica (Taller #02, inciso d)
 La interpretación semántica de las 69 producciones, con el diseño de cada
 acción semántica en UML (diagramas de actividad), el modelo de clases del
@@ -333,6 +331,8 @@ diagramas se regeneran con:
 ```bash
 python3 docs/semantica/generar_semantica.py --render   # --render requiere mmdc (mermaid-cli)
 ```
+
+---
 
 ## 6. Hoja de Ruta hacia el Taller #02
 
