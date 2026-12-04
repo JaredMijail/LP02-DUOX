@@ -1,0 +1,37 @@
+---
+title: "Acción semántica: shiftExpression"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("analizar a")
+    n4{"¿quedan: ('‹‹' | '››') k?"}
+    n5("analizar k")
+    n6{"¿enteros?"}
+    n7{"¿k constante fuera de [0, 63]?"}
+    n8("aviso: desplazamiento fuera de<br/>rango"):::aviso
+    n9{" "}:::union
+    n10("emitir LOAD a; LOAD k; SHL/SHR;<br/>STORE t")
+    n11("error: desplazamiento de operandos<br/>no enteros"):::error
+    n12{" "}:::union
+    n13("↑ a")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n6 -- sí --> n7
+    n7 -- sí --> n8
+    n8 --> n9
+    n7 -- no --> n9
+    n9 --> n10
+    n6 -- no --> n11
+    n10 --> n12
+    n11 --> n12
+    n12 --> n4
+    n4 -- no --> n13
+    n13 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

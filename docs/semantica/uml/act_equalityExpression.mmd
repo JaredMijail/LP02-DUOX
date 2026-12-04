@@ -1,0 +1,57 @@
+---
+title: "Acción semántica: equalityExpression"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("analizar a")
+    n4{"¿quedan: ('==' | '!=') b?"}
+    n5("analizar b")
+    n6("T ← tipo_comun(a, b)")
+    n7{"¿T inexistente o struct/arreglo?"}
+    n8("error: tipos no comparables"):::error
+    n9{"¿T es float?"}
+    n10("convertir a y b a float")
+    n11("emitir FCMPV t, a, b; t ← (t ==<br/>F_IGUAL)")
+    n12{"¿T es string?"}
+    n13("emitir RT_CMPS t, a, b")
+    n14("emitir LOAD a; LOAD b; SUB; JZ → t<br/>← 1, si no t ← 0")
+    n15{" "}:::union
+    n16{" "}:::union
+    n17{"¿'!='?"}
+    n18("t ← 1 − t")
+    n19{" "}:::union
+    n20{" "}:::union
+    n21("a ← t (bool)")
+    n22("↑ a")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 -- sí --> n8
+    n7 -- no --> n9
+    n9 -- sí --> n10
+    n10 --> n11
+    n9 -- no --> n12
+    n12 -- sí --> n13
+    n12 -- no --> n14
+    n13 --> n15
+    n14 --> n15
+    n11 --> n16
+    n15 --> n16
+    n16 --> n17
+    n17 -- sí --> n18
+    n18 --> n19
+    n17 -- no --> n19
+    n8 --> n20
+    n19 --> n20
+    n20 --> n21
+    n21 --> n4
+    n4 -- no --> n22
+    n22 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

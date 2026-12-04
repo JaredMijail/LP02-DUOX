@@ -1,0 +1,35 @@
+---
+title: "Acción semántica: typeSpec"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("tipo ← baseType.tipo")
+    n4{"¿quedan: prefijo de derecha a<br/>izquierda?"}
+    n5{"¿array?"}
+    n6("rango += 1")
+    n7("rango += 2")
+    n8{" "}:::union
+    n9{"¿rango › 3?"}
+    n10("error: demasiadas dimensiones"):::error
+    n11{" "}:::union
+    n12("↑ (tipo, rango)")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 -- sí --> n6
+    n5 -- no --> n7
+    n6 --> n8
+    n7 --> n8
+    n8 --> n4
+    n4 -- no --> n9
+    n9 -- sí --> n10
+    n10 --> n11
+    n9 -- no --> n11
+    n11 --> n12
+    n12 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

@@ -1,0 +1,79 @@
+---
+title: "Acción semántica: unaryExpression"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿no hay operador prefijo?"}
+    n4("analizar powerExpression")
+    n5("analizar el operando e (recursivo)")
+    n6{"¿'-' o '+'?"}
+    n7{"¿no numérico?"}
+    n8("error: operando no numérico"):::error
+    n9("'-': int → 0 − e ; float → FNEGV")
+    n10{" "}:::union
+    n11{"¿'!' / 'not' / '~'?"}
+    n12("validar el tipo; emitir negación<br/>lógica o NOT")
+    n13{"¿'&'?"}
+    n14{"¿e es lvalue?"}
+    n15("↑ dirección de e; tipo<br/>Puntero(e.tipo)")
+    n16("error: & requiere un lvalue"):::error
+    n17{" "}:::union
+    n18{"¿'*'?"}
+    n19{"¿e es puntero?"}
+    n20("↑ lugar indirecto(dir = e); lvalue")
+    n21("error: * requiere un puntero"):::error
+    n22{" "}:::union
+    n23("operador free")
+    n24{"¿e es puntero?"}
+    n25("emitir RT_FREE e; tipo void")
+    n26("error: free requiere un puntero"):::error
+    n27{" "}:::union
+    n28{" "}:::union
+    n29{" "}:::union
+    n30{" "}:::union
+    n31{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n4 --> n2
+    n3 -- no --> n5
+    n5 --> n6
+    n6 -- sí --> n7
+    n7 -- sí --> n8
+    n7 -- no --> n9
+    n8 --> n10
+    n9 --> n10
+    n6 -- no --> n11
+    n11 -- sí --> n12
+    n11 -- no --> n13
+    n13 -- sí --> n14
+    n14 -- sí --> n15
+    n14 -- no --> n16
+    n15 --> n17
+    n16 --> n17
+    n13 -- no --> n18
+    n18 -- sí --> n19
+    n19 -- sí --> n20
+    n19 -- no --> n21
+    n20 --> n22
+    n21 --> n22
+    n18 -- no --> n23
+    n23 --> n24
+    n24 -- sí --> n25
+    n24 -- no --> n26
+    n25 --> n27
+    n26 --> n27
+    n22 --> n28
+    n27 --> n28
+    n17 --> n29
+    n28 --> n29
+    n12 --> n30
+    n29 --> n30
+    n10 --> n31
+    n30 --> n31
+    n31 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

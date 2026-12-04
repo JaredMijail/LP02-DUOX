@@ -1,0 +1,66 @@
+---
+title: "Acción semántica: declarator"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("t ← tipo_heredado aplicando '*'")
+    n4{"¿hay arrayDimensions?"}
+    n5("dims ← arrayDimensions.valores")
+    n6{"¿rango ≠ número de dims?"}
+    n7("error: dimensiones no coinciden<br/>con array/matrix"):::error
+    n8{" "}:::union
+    n9("t ← Arreglo(t, dims) o Matriz(t,<br/>dims)")
+    n10{" "}:::union
+    n11{"¿t es void o struct incompleto?"}
+    n12("error: tipo de variable inválido"):::error
+    n13{" "}:::union
+    n14{"¿nombre ya declarado en este<br/>ámbito?"}
+    n15("error: redeclaración"):::error
+    n16{"¿oculta un nombre exterior?"}
+    n17("aviso: la declaración oculta otra"):::aviso
+    n18{" "}:::union
+    n19("s ← ts.declarar(nombre, t)")
+    n20("gen.reservar(s): celda global o<br/>del marco")
+    n21{"¿hay inicializador?"}
+    n22("analizar initializer con tipo<br/>esperado t")
+    n23("codigo ← asignar(s,<br/>initializer.lugar)")
+    n24("codigo ← poner en cero(s)")
+    n25{" "}:::union
+    n26("↑ s, codigo")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n6 -- sí --> n7
+    n7 --> n8
+    n6 -- no --> n8
+    n8 --> n9
+    n9 --> n10
+    n4 -- no --> n10
+    n10 --> n11
+    n11 -- sí --> n12
+    n12 --> n13
+    n11 -- no --> n13
+    n13 --> n14
+    n14 -- sí --> n15
+    n15 --> n2
+    n14 -- no --> n16
+    n16 -- sí --> n17
+    n17 --> n18
+    n16 -- no --> n18
+    n18 --> n19
+    n19 --> n20
+    n20 --> n21
+    n21 -- sí --> n22
+    n22 --> n23
+    n21 -- no --> n24
+    n23 --> n25
+    n24 --> n25
+    n25 --> n26
+    n26 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

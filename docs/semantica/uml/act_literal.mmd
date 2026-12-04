@@ -1,0 +1,21 @@
+---
+title: "Acción semántica: literal"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿null?"}
+    n4("↑ tipo PunteroNulo, valor 0")
+    n5("↑ atributos del literal específico")
+    n6{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n3 -- no --> n5
+    n4 --> n6
+    n5 --> n6
+    n6 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

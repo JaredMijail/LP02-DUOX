@@ -1,0 +1,37 @@
+---
+title: "Acción semántica: baseType"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿scalarType?"}
+    n4("↑ escalar")
+    n5{"¿definedType?"}
+    n6("↑ tipo definido")
+    n7("buscar structName en ts")
+    n8{"¿existe y es struct?"}
+    n9("↑ TipoStruct")
+    n10("error: struct no declarado"):::error
+    n11{" "}:::union
+    n12{" "}:::union
+    n13{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n3 -- no --> n5
+    n5 -- sí --> n6
+    n5 -- no --> n7
+    n7 --> n8
+    n8 -- sí --> n9
+    n8 -- no --> n10
+    n9 --> n11
+    n10 --> n11
+    n6 --> n12
+    n11 --> n12
+    n4 --> n13
+    n12 --> n13
+    n13 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

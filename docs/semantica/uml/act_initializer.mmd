@@ -1,0 +1,44 @@
+---
+title: "Acción semántica: initializer"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿es expresión?"}
+    n4("analizar expression")
+    n5("convertir(expression.lugar, tipo<br/>esperado)")
+    n6("↑ lugar")
+    n7{"¿el tipo esperado admite lista?"}
+    n8{"¿quedan: elemento i?"}
+    n9("inicializar elemento i con el tipo<br/>del elemento o del campo")
+    n10{"¿sobran elementos?"}
+    n11("error: demasiados inicializadores"):::error
+    n12("rellenar con ceros")
+    n13{" "}:::union
+    n14("error: lista de inicializadores<br/>para un tipo escalar"):::error
+    n15{" "}:::union
+    n16{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n4 --> n5
+    n5 --> n6
+    n3 -- no --> n7
+    n7 -- sí --> n8
+    n8 -- sí --> n9
+    n9 --> n8
+    n8 -- no --> n10
+    n10 -- sí --> n11
+    n10 -- no --> n12
+    n11 --> n13
+    n12 --> n13
+    n7 -- no --> n14
+    n13 --> n15
+    n14 --> n15
+    n6 --> n16
+    n15 --> n16
+    n16 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

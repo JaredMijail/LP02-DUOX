@@ -1,0 +1,32 @@
+---
+title: "Acción semántica: blockItem"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿annotation?"}
+    n4("acumular anotación")
+    n5("analizar el blockItem siguiente")
+    n6{"¿declaración?"}
+    n7("declarar variables locales")
+    n8("termina ← falso")
+    n9("analizar statement")
+    n10{" "}:::union
+    n11{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n4 --> n5
+    n3 -- no --> n6
+    n6 -- sí --> n7
+    n7 --> n8
+    n6 -- no --> n9
+    n8 --> n10
+    n9 --> n10
+    n5 --> n11
+    n10 --> n11
+    n11 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

@@ -1,0 +1,104 @@
+---
+title: "Acción semántica: postfixOperator"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿'[' índice ']'?"}
+    n4{"¿índice no entero?"}
+    n5("error: el índice debe ser entero"):::error
+    n6{" "}:::union
+    n7{"¿base arreglo/matriz?"}
+    n8("emitir RT_INDICE (con verificación<br/>de rango)")
+    n9("↑ lugar indirecto; lvalue")
+    n10{"¿base string o puntero?"}
+    n11("dirección = base + i·8 (string: +8<br/>por el largo)")
+    n12("error: no se puede indexar este<br/>tipo"):::error
+    n13{" "}:::union
+    n14{" "}:::union
+    n15{"¿'.' o '-›'?"}
+    n16("S ← struct de la base (con '-›' la<br/>base debe ser puntero)")
+    n17{"¿S tiene el campo?"}
+    n18("↑ lugar = base + desplazamiento;<br/>lvalue")
+    n19("error: campo inexistente"):::error
+    n20{" "}:::union
+    n21("r ← rutina de la base")
+    n22{"¿no es rutina o es interrupt?"}
+    n23("error: no se puede llamar"):::error
+    n24{"¿número de argumentos inválido?"}
+    n25("error: número de argumentos"):::error
+    n26{" "}:::union
+    n27{"¿quedan: argumento?"}
+    n28("evaluar en un temporal; validar y<br/>convertir al tipo del parámetro")
+    n29("completar los argumentos omitidos<br/>con sus valores por defecto")
+    n30{"¿r es recursiva?"}
+    n31("emitir RT_GUARDAR r_marco")
+    n32{" "}:::union
+    n33("copiar los argumentos al marco de<br/>r; emitir CALLN r")
+    n34{"¿r es recursiva?"}
+    n35("emitir RT_RESTAURAR r_marco")
+    n36{" "}:::union
+    n37{"¿func?"}
+    n38("emitir MOV t, _rt_ret; ↑ tipo de<br/>retorno")
+    n39("↑ void")
+    n40{" "}:::union
+    n41{" "}:::union
+    n42{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n4 -- no --> n6
+    n6 --> n7
+    n7 -- sí --> n8
+    n8 --> n9
+    n7 -- no --> n10
+    n10 -- sí --> n11
+    n10 -- no --> n12
+    n11 --> n13
+    n12 --> n13
+    n9 --> n14
+    n13 --> n14
+    n3 -- no --> n15
+    n15 -- sí --> n16
+    n16 --> n17
+    n17 -- sí --> n18
+    n17 -- no --> n19
+    n18 --> n20
+    n19 --> n20
+    n15 -- no --> n21
+    n21 --> n22
+    n22 -- sí --> n23
+    n23 --> n2
+    n22 -- no --> n24
+    n24 -- sí --> n25
+    n25 --> n26
+    n24 -- no --> n26
+    n26 --> n27
+    n27 -- sí --> n28
+    n28 --> n27
+    n27 -- no --> n29
+    n29 --> n30
+    n30 -- sí --> n31
+    n31 --> n32
+    n30 -- no --> n32
+    n32 --> n33
+    n33 --> n34
+    n34 -- sí --> n35
+    n35 --> n36
+    n34 -- no --> n36
+    n36 --> n37
+    n37 -- sí --> n38
+    n37 -- no --> n39
+    n38 --> n40
+    n39 --> n40
+    n20 --> n41
+    n40 --> n41
+    n14 --> n42
+    n41 --> n42
+    n42 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

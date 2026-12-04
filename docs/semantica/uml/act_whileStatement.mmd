@@ -1,0 +1,35 @@
+---
+title: "Acción semántica: whileStatement"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("L_ini, L_fin ← nuevas etiquetas")
+    n4("emitir L_ini:")
+    n5("analizar condición c")
+    n6{"¿tipo inválido?"}
+    n7("error: condición de tipo inválido"):::error
+    n8{" "}:::union
+    n9("emitir JEQI c.lugar, 0, L_fin")
+    n10("apilar ciclo (break → L_fin,<br/>continue → L_ini)")
+    n11("abrir ámbito; analizar cuerpo;<br/>cerrar ámbito")
+    n12("desapilar ciclo")
+    n13("emitir JMP L_ini; L_fin:")
+    n1 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 -- sí --> n7
+    n7 --> n8
+    n6 -- no --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+    n11 --> n12
+    n12 --> n13
+    n13 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

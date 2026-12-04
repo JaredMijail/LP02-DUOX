@@ -1,0 +1,76 @@
+---
+title: "Acción semántica: primaryExpression"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿literal?"}
+    n4("↑ constante")
+    n5{"¿qualifiedName?"}
+    n6{"¿variable o constante?"}
+    n7("↑ lugar directo (lvalue si es<br/>variable)")
+    n8{"¿rutina?"}
+    n9("↑ referencia a rutina (para la<br/>llamada)")
+    n10("error: nombre no utilizable como<br/>valor"):::error
+    n11{" "}:::union
+    n12{" "}:::union
+    n13{"¿'(' e ')'?"}
+    n14("↑ atributos de e")
+    n15{"¿new?"}
+    n16("tam ← sizeof(T) (o n·sizeof(T) +<br/>16)")
+    n17("emitir RT_NUEVO t, tam (+<br/>inicialización)")
+    n18("↑ Puntero(T) o arreglo")
+    n19{"¿sizeof?"}
+    n20("↑ constante = tamaño en bytes (sin<br/>evaluar)")
+    n21{"¿input?"}
+    n22("emitir LOAD p; IN_PORT; STORE t")
+    n23("↑ int")
+    n24("analizar constructorExpression")
+    n25{" "}:::union
+    n26{" "}:::union
+    n27{" "}:::union
+    n28{" "}:::union
+    n29{" "}:::union
+    n30{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n3 -- no --> n5
+    n5 -- sí --> n6
+    n6 -- sí --> n7
+    n6 -- no --> n8
+    n8 -- sí --> n9
+    n8 -- no --> n10
+    n9 --> n11
+    n10 --> n11
+    n7 --> n12
+    n11 --> n12
+    n5 -- no --> n13
+    n13 -- sí --> n14
+    n13 -- no --> n15
+    n15 -- sí --> n16
+    n16 --> n17
+    n17 --> n18
+    n15 -- no --> n19
+    n19 -- sí --> n20
+    n19 -- no --> n21
+    n21 -- sí --> n22
+    n22 --> n23
+    n21 -- no --> n24
+    n23 --> n25
+    n24 --> n25
+    n20 --> n26
+    n25 --> n26
+    n18 --> n27
+    n26 --> n27
+    n14 --> n28
+    n27 --> n28
+    n12 --> n29
+    n28 --> n29
+    n4 --> n30
+    n29 --> n30
+    n30 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

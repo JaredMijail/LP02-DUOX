@@ -276,7 +276,7 @@ ejecutarlo.
   como en una ALU de 64 bits que resta módulo 2^64. El FPU (`fpu.asm`) sí pasa esa verificación.
 - **Tamaño:** `prueba_mate.asm` ocupa 41 538 bytes (0x1000–0xB241) y deja 15 806 bytes libres antes
   de la zona de pila (0xF000). Las macros que siguen en línea se repiten en cada uso; la más grande es
-  IPOTV, con 545 bytes.
+  IPOTV, con 685 bytes.
 - `MATE_RUTINAS` queda una sola vez por programa porque va dentro de `mate.lib`, que el ensamblador
   enlaza una sola vez aunque se pida varias.
 - La expansión la hace `ensamblador.py` sobre los tokens de su léxico con `lex.py` (`lexico_asm.py`).

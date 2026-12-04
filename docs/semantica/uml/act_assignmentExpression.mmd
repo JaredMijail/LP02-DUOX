@@ -1,0 +1,62 @@
+---
+title: "Acción semántica: assignmentExpression"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿sin operador?"}
+    n4("analizar logicalOrExpression")
+    n5("↑ sus atributos")
+    n6("analizar el lado izquierdo L")
+    n7{"¿L no es lvalue?"}
+    n8("error: el lado izquierdo no es<br/>asignable"):::error
+    n9("analizar el lado derecho R<br/>(asociatividad derecha)")
+    n10{"¿op compuesto?"}
+    n11("R ← operar(L, op, R) con las<br/>reglas de tipo del operador")
+    n12{" "}:::union
+    n13{"¿R asignable a L.tipo?"}
+    n14("R ← convertir(R, L.tipo)")
+    n15{"¿float → int?"}
+    n16("aviso: conversión con pérdida<br/>(truncamiento)"):::aviso
+    n17{" "}:::union
+    n18("error: tipos incompatibles en la<br/>asignación"):::error
+    n19{" "}:::union
+    n20{"¿L directo?"}
+    n21("emitir MOV L, R")
+    n22("emitir RT_ESCRIBIR L.dir, R")
+    n23{" "}:::union
+    n24("↑ tipo = L.tipo, lugar = L")
+    n1 --> n3
+    n3 -- sí --> n4
+    n4 --> n5
+    n5 --> n2
+    n3 -- no --> n6
+    n6 --> n7
+    n7 -- sí --> n8
+    n8 --> n2
+    n7 -- no --> n9
+    n9 --> n10
+    n10 -- sí --> n11
+    n11 --> n12
+    n10 -- no --> n12
+    n12 --> n13
+    n13 -- sí --> n14
+    n14 --> n15
+    n15 -- sí --> n16
+    n16 --> n17
+    n15 -- no --> n17
+    n13 -- no --> n18
+    n17 --> n19
+    n18 --> n19
+    n19 --> n20
+    n20 -- sí --> n21
+    n20 -- no --> n22
+    n21 --> n23
+    n22 --> n23
+    n23 --> n24
+    n24 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

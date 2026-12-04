@@ -1,0 +1,40 @@
+---
+title: "Acción semántica: printStatement"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿quedan: argumento a?"}
+    n4("analizar a")
+    n5{"¿tipo imprimible?"}
+    n6("emitir la rutina de impresión del<br/>tipo")
+    n7{"¿no es el último?"}
+    n8("emitir PUTC 32")
+    n9{" "}:::union
+    n10("error: tipo no imprimible"):::error
+    n11{" "}:::union
+    n12{"¿println?"}
+    n13("emitir NL")
+    n14{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n4 --> n5
+    n5 -- sí --> n6
+    n6 --> n7
+    n7 -- sí --> n8
+    n8 --> n9
+    n7 -- no --> n9
+    n5 -- no --> n10
+    n9 --> n11
+    n10 --> n11
+    n11 --> n3
+    n3 -- no --> n12
+    n12 -- sí --> n13
+    n13 --> n14
+    n12 -- no --> n14
+    n14 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

@@ -1,0 +1,35 @@
+---
+title: "Acción semántica: parameterList"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("visto_defecto ← falso")
+    n4{"¿quedan: parámetro?"}
+    n5("analizar parameter")
+    n6{"¿tiene defecto?"}
+    n7("visto_defecto ← verdadero")
+    n8{"¿visto_defecto?"}
+    n9("error: parámetro sin valor por<br/>defecto después de uno con defecto"):::error
+    n10{" "}:::union
+    n11{" "}:::union
+    n12("↑ firma de la rutina")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n6 -- sí --> n7
+    n6 -- no --> n8
+    n8 -- sí --> n9
+    n9 --> n10
+    n8 -- no --> n10
+    n7 --> n11
+    n10 --> n11
+    n11 --> n4
+    n4 -- no --> n12
+    n12 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

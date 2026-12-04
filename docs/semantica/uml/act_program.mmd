@@ -1,0 +1,45 @@
+---
+title: "Acción semántica: program"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("crear TablaSimbolos con el ámbito<br/>global")
+    n4("pasada 1: registrar firmas de<br/>structs y rutinas")
+    n5{"¿quedan: unidad de nivel superior?"}
+    n6("analizar la unidad (topLevelItem)")
+    n7("buscar el punto de entrada (@entry<br/>o main)")
+    n8{"¿más de un punto de entrada?"}
+    n9("error: punto de entrada duplicado"):::error
+    n10{" "}:::union
+    n11{"¿hay errores?"}
+    n12("informar los diagnósticos")
+    n13("emitir #include de las bibliotecas<br/>usadas")
+    n14("emitir prólogo: instalar vectores,<br/>RT_INICIAR")
+    n15("emitir código de nivel superior y<br/>CALLN entrada; HALT")
+    n16("emitir rutinas y área de datos")
+    n17("program.codigo ← texto ensamblador")
+    n1 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 -- sí --> n6
+    n6 --> n5
+    n5 -- no --> n7
+    n7 --> n8
+    n8 -- sí --> n9
+    n9 --> n10
+    n8 -- no --> n10
+    n10 --> n11
+    n11 -- sí --> n12
+    n12 --> n2
+    n11 -- no --> n13
+    n13 --> n14
+    n14 --> n15
+    n15 --> n16
+    n16 --> n17
+    n17 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

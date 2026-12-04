@@ -1,0 +1,25 @@
+---
+title: "Acción semántica: asmOpcode"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("m ← texto sin el prefijo '@asm_'")
+    n4{"¿m es CALL, JLT o JGT?"}
+    n5("m ← m + 'N' (alias nativo)")
+    n6{" "}:::union
+    n7("fmt ← ISA[m].formato")
+    n8("↑ m, fmt")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n4 -- no --> n6
+    n6 --> n7
+    n7 --> n8
+    n8 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

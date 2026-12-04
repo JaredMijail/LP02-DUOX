@@ -1,0 +1,37 @@
+---
+title: "Acción semántica: annotation"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("nombre ← qualifiedName.texto")
+    n4{"¿quedan: argumento?"}
+    n5("evaluar como constante (plegado en<br/>compilación)")
+    n6{"¿no es constante?"}
+    n7("error: argumento de anotación no<br/>constante"):::error
+    n8{" "}:::union
+    n9{"¿nombre conocido?"}
+    n10("validar dónde se aplica (entry,<br/>vector, inline, deprecated)")
+    n11("aviso: anotación desconocida: se<br/>ignora"):::aviso
+    n12{" "}:::union
+    n13("↑ anotacion(nombre, valores)")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n6 -- sí --> n7
+    n7 --> n8
+    n6 -- no --> n8
+    n8 --> n4
+    n4 -- no --> n9
+    n9 -- sí --> n10
+    n9 -- no --> n11
+    n10 --> n12
+    n11 --> n12
+    n12 --> n13
+    n13 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

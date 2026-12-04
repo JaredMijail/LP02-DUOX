@@ -1,0 +1,71 @@
+---
+title: "Acción semántica: statement"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿break o continue?"}
+    n4{"¿pila de ciclos vacía?"}
+    n5("error: break/continue fuera de un<br/>ciclo"):::error
+    n6("emitir JMP a la salida o a la<br/>continuación del ciclo actual")
+    n7{" "}:::union
+    n8("termina ← verdadero")
+    n9{"¿return?"}
+    n10{"¿rutina actual es func?"}
+    n11{"¿sin expresión?"}
+    n12("error: la función debe devolver un<br/>valor"):::error
+    n13("analizar e; convertir al tipo de<br/>retorno")
+    n14("MOV _rt_ret, e.lugar")
+    n15{" "}:::union
+    n16{"¿con expresión?"}
+    n17("error: un proc no devuelve valor"):::error
+    n18{" "}:::union
+    n19{" "}:::union
+    n20("emitir JMP f_fin")
+    n21("termina ← verdadero")
+    n22{"¿halt?"}
+    n23("emitir HALT")
+    n24("termina ← verdadero")
+    n25("analizar la sentencia compuesta,<br/>de control, print, asm o expresión")
+    n26{" "}:::union
+    n27{" "}:::union
+    n28{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n4 -- sí --> n5
+    n4 -- no --> n6
+    n5 --> n7
+    n6 --> n7
+    n7 --> n8
+    n3 -- no --> n9
+    n9 -- sí --> n10
+    n10 -- sí --> n11
+    n11 -- sí --> n12
+    n11 -- no --> n13
+    n13 --> n14
+    n12 --> n15
+    n14 --> n15
+    n10 -- no --> n16
+    n16 -- sí --> n17
+    n17 --> n18
+    n16 -- no --> n18
+    n15 --> n19
+    n18 --> n19
+    n19 --> n20
+    n20 --> n21
+    n9 -- no --> n22
+    n22 -- sí --> n23
+    n23 --> n24
+    n22 -- no --> n25
+    n24 --> n26
+    n25 --> n26
+    n21 --> n27
+    n26 --> n27
+    n8 --> n28
+    n27 --> n28
+    n28 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

@@ -1,0 +1,60 @@
+---
+title: "Acción semántica: powerExpression"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("analizar postfixExpression a")
+    n4{"¿no hay '**'?"}
+    n5("↑ a")
+    n6("analizar unaryExpression b")
+    n7{"¿numéricos?"}
+    n8{"¿b es la constante 0.5?"}
+    n9("emitir FSQRTV t, a (a promovido a<br/>float)")
+    n10{"¿a y b int?"}
+    n11{"¿b constante negativa?"}
+    n12("error: exponente negativo en<br/>potencia entera"):::error
+    n13("emitir IPOTV t, a, b")
+    n14{" "}:::union
+    n15{"¿b int?"}
+    n16("emitir FPOTIV t, a, b")
+    n17("emitir FPOTV t, a, b")
+    n18{" "}:::union
+    n19{" "}:::union
+    n20{" "}:::union
+    n21("↑ t")
+    n22("error: operandos de ** no<br/>numéricos"):::error
+    n23{" "}:::union
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n2
+    n4 -- no --> n6
+    n6 --> n7
+    n7 -- sí --> n8
+    n8 -- sí --> n9
+    n8 -- no --> n10
+    n10 -- sí --> n11
+    n11 -- sí --> n12
+    n11 -- no --> n13
+    n12 --> n14
+    n13 --> n14
+    n10 -- no --> n15
+    n15 -- sí --> n16
+    n15 -- no --> n17
+    n16 --> n18
+    n17 --> n18
+    n14 --> n19
+    n18 --> n19
+    n9 --> n20
+    n19 --> n20
+    n20 --> n21
+    n7 -- no --> n22
+    n21 --> n23
+    n22 --> n23
+    n23 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

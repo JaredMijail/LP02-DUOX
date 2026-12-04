@@ -1,0 +1,46 @@
+---
+title: "Acción semántica: topLevelItem"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿es annotation?"}
+    n4("agregar a la lista de anotaciones<br/>pendientes")
+    n5("analizar el topLevelItem siguiente<br/>con ellas")
+    n6{"¿struct o rutina?"}
+    n7("registrar en el ámbito global con<br/>sus anotaciones")
+    n8{"¿declaración?"}
+    n9("declarar variables globales<br/>(almacenamiento estático)")
+    n10{"¿return / break / continue?"}
+    n11("error: sentencia no permitida en<br/>el nivel superior"):::error
+    n12("agregar el código al bloque de<br/>inicio del programa")
+    n13{" "}:::union
+    n14{" "}:::union
+    n15{" "}:::union
+    n16{" "}:::union
+    n17("vaciar las anotaciones pendientes")
+    n1 --> n3
+    n3 -- sí --> n4
+    n4 --> n5
+    n3 -- no --> n6
+    n6 -- sí --> n7
+    n6 -- no --> n8
+    n8 -- sí --> n9
+    n8 -- no --> n10
+    n10 -- sí --> n11
+    n10 -- no --> n12
+    n11 --> n13
+    n12 --> n13
+    n9 --> n14
+    n13 --> n14
+    n7 --> n15
+    n14 --> n15
+    n5 --> n16
+    n15 --> n16
+    n16 --> n17
+    n17 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

@@ -1,0 +1,30 @@
+---
+title: "Acción semántica: intLiteral"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("v ← int(lexema, base 10, 16 o 2)")
+    n4{"¿v ≥ 2^64?"}
+    n5("error: literal entero fuera de<br/>rango"):::error
+    n6{"¿v ≥ 2^63?"}
+    n7("aviso: el literal se interpreta<br/>como negativo"):::aviso
+    n8{" "}:::union
+    n9{" "}:::union
+    n10("↑ int, v")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n4 -- no --> n6
+    n6 -- sí --> n7
+    n7 --> n8
+    n6 -- no --> n8
+    n5 --> n9
+    n8 --> n9
+    n9 --> n10
+    n10 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

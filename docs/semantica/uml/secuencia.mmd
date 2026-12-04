@@ -1,0 +1,32 @@
+---
+title: Compilación de un programa DUOXC (diagrama de secuencia)
+---
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant PP as Preprocesador
+    participant LX as Léxico duoxc.l
+    participant PS as Sintáctico YACC
+    participant SE as Analizador semántico
+    participant GC as GeneradorCodigo
+    participant AS as Ensamblador
+    participant EM as Cargador + emulador
+    U->>PP: programa.dx
+    PP->>LX: texto sin directivas, marcas #linea
+    loop por cada token pedido
+        PS->>LX: yylex()
+        LX-->>PS: token (ID, ID_TIPO, literal...) + yylval
+    end
+    PS->>PS: reducir producción y crear NodoAST
+    PS-->>SE: AST completo
+    SE->>SE: pasada 1: firmas de structs y rutinas
+    SE->>SE: pasada 2: ámbitos, tipos, verificaciones
+    alt hay errores
+        SE-->>U: diagnósticos (archivo:línea)
+    else sin errores
+        SE->>GC: AST anotado (tipo, lugar)
+        GC-->>AS: programa.asm (#include de bibliotecas .lib)
+        AS->>AS: macros, enlace de .lib, 2 pasos
+        AS-->>EM: .hex
+        EM-->>U: salida en consola / visor
+    end

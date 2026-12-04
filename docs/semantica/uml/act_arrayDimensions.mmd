@@ -1,0 +1,35 @@
+---
+title: "Acción semántica: arrayDimensions"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿quedan: '[' expression ']'?"}
+    n4("v ← plegar_constante(expression)")
+    n5{"¿no es constante entera?"}
+    n6("error: la dimensión debe ser una<br/>constante entera"):::error
+    n7{"¿v ≤ 0?"}
+    n8("error: la dimensión debe ser<br/>positiva"):::error
+    n9("agregar v")
+    n10{" "}:::union
+    n11{" "}:::union
+    n12("↑ dims")
+    n1 --> n3
+    n3 -- sí --> n4
+    n4 --> n5
+    n5 -- sí --> n6
+    n5 -- no --> n7
+    n7 -- sí --> n8
+    n7 -- no --> n9
+    n8 --> n10
+    n9 --> n10
+    n6 --> n11
+    n10 --> n11
+    n11 --> n3
+    n3 -- no --> n12
+    n12 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

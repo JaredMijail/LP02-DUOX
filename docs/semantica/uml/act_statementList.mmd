@@ -1,0 +1,32 @@
+---
+title: "Acción semántica: statementList"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("termina ← falso")
+    n4{"¿quedan: blockItem?"}
+    n5{"¿termina ya es verdadero?"}
+    n6("aviso: código inalcanzable"):::aviso
+    n7{" "}:::union
+    n8("analizar blockItem")
+    n9("codigo += item.codigo")
+    n10("termina ← termina o item.termina")
+    n11("↑ codigo, termina")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 -- sí --> n6
+    n6 --> n7
+    n5 -- no --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n4
+    n4 -- no --> n11
+    n11 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

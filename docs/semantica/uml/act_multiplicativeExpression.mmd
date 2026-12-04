@@ -1,0 +1,60 @@
+---
+title: "Acción semántica: multiplicativeExpression"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("analizar a")
+    n4{"¿quedan: ('*' | '/' | '%') b?"}
+    n5("analizar b")
+    n6{"¿numéricos?"}
+    n7{"¿alguno float?"}
+    n8{"¿'%'?"}
+    n9("error: % requiere enteros"):::error
+    n10("promover; emitir FMULV/FDIVV; tipo<br/>float")
+    n11{" "}:::union
+    n12{"¿divisor constante 0?"}
+    n13("error: división entre cero"):::error
+    n14{"¿'*'?"}
+    n15("emitir MUL")
+    n16("emitir RT_DIVCERO b; IDIVSV/IMODSV<br/>(mate)")
+    n17{" "}:::union
+    n18{" "}:::union
+    n19{" "}:::union
+    n20("error: operandos no numéricos"):::error
+    n21{" "}:::union
+    n22("a ← t")
+    n23("↑ a")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n6 -- sí --> n7
+    n7 -- sí --> n8
+    n8 -- sí --> n9
+    n8 -- no --> n10
+    n9 --> n11
+    n10 --> n11
+    n7 -- no --> n12
+    n12 -- sí --> n13
+    n12 -- no --> n14
+    n14 -- sí --> n15
+    n14 -- no --> n16
+    n15 --> n17
+    n16 --> n17
+    n13 --> n18
+    n17 --> n18
+    n11 --> n19
+    n18 --> n19
+    n6 -- no --> n20
+    n19 --> n21
+    n20 --> n21
+    n21 --> n22
+    n22 --> n4
+    n4 -- no --> n23
+    n23 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

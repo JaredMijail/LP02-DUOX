@@ -1,0 +1,42 @@
+---
+title: "Acción semántica: constructorExpression"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("T ← definedType.tipo")
+    n4{"¿T no es struct completo?"}
+    n5("error: constructor de un tipo no<br/>struct"):::error
+    n6{"¿más argumentos que campos?"}
+    n7("error: demasiados argumentos para<br/>el constructor"):::error
+    n8{" "}:::union
+    n9("t ← temporal de tamaño T")
+    n10{"¿quedan: campo i?"}
+    n11{"¿hay argumento i?"}
+    n12("convertir al tipo del campo; MOV<br/>t+desp_i, arg")
+    n13("SET t+desp_i, 0")
+    n14{" "}:::union
+    n15("↑ t")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n2
+    n4 -- no --> n6
+    n6 -- sí --> n7
+    n7 --> n8
+    n6 -- no --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 -- sí --> n11
+    n11 -- sí --> n12
+    n11 -- no --> n13
+    n12 --> n14
+    n13 --> n14
+    n14 --> n10
+    n10 -- no --> n15
+    n15 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

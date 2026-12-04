@@ -1,0 +1,46 @@
+---
+title: "Acción semántica: parameter"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("t ← tipo (typeSpec +<br/>parameterDeclarator)")
+    n4{"¿void?"}
+    n5("error: parámetro de tipo void"):::error
+    n6{" "}:::union
+    n7{"¿hay '=' expresión?"}
+    n8("v ← plegar_constante(expresión)")
+    n9{"¿no constante o no asignable?"}
+    n10("error: valor por defecto inválido"):::error
+    n11{" "}:::union
+    n12{" "}:::union
+    n13{"¿arreglo o matriz?"}
+    n14("modo ← referencia (dirección)")
+    n15("modo ← valor")
+    n16{" "}:::union
+    n17("ts.declarar(nombre, t, categoría<br/>parámetro); reservar celda en el<br/>marco")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n4 -- no --> n6
+    n6 --> n7
+    n7 -- sí --> n8
+    n8 --> n9
+    n9 -- sí --> n10
+    n10 --> n11
+    n9 -- no --> n11
+    n11 --> n12
+    n7 -- no --> n12
+    n12 --> n13
+    n13 -- sí --> n14
+    n13 -- no --> n15
+    n14 --> n16
+    n15 --> n16
+    n16 --> n17
+    n17 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

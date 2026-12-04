@@ -99,6 +99,8 @@ LP02-DUOX/
 │   ├── bibliotecas.md           # Bibliotecas precompiladas: formato .lib y cómo se enlazan
 │   ├── gramatica_duoxc.md       # [TALLER #02a] Gramática libre de contexto en E-BNF
 │   ├── pruebas_gramatica/       # Pruebas de completitud, aceptación y rechazo de la gramática
+│   ├── semantica_duoxc.md       # [TALLER #02d] Interpretación semántica y acciones en UML de cada producción
+│   ├── semantica/               # Especificación por producción, generador y diagramas UML (.mmd, .svg, .png)
 │   └── informes/                # Informe del FPU IEEE 754 (.docx)
 │
 ├── CAMBIOS.md                   # Cambios de la versión 1.1
@@ -321,6 +323,16 @@ python3 docs/pruebas_gramatica/validar_gramatica.py
 ```
 
 ---
+
+### 5.7 Interpretación semántica (Taller #02, inciso d)
+La interpretación semántica de las 69 producciones, con el diseño de cada
+acción semántica en UML (diagramas de actividad), el modelo de clases del
+analizador semántico, la convención de llamada y la aritmética IEEE 754, está
+en [`docs/semantica_duoxc.md`](docs/semantica_duoxc.md). El documento y los
+diagramas se regeneran con:
+```bash
+python3 docs/semantica/generar_semantica.py --render   # --render requiere mmdc (mermaid-cli)
+```
 
 ## 6. Hoja de Ruta hacia el Taller #02
 

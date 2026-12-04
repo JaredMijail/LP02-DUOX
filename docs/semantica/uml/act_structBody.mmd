@@ -1,0 +1,25 @@
+---
+title: "Acción semántica: structBody"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("ts.abrir_ambito(struct)")
+    n4("desp ← 0")
+    n5{"¿quedan: fieldDeclaration?"}
+    n6("analizar con desp; desp += tamaño<br/>de los campos")
+    n7("struct.tamano ← desp")
+    n8("ts.cerrar_ambito()")
+    n1 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 -- sí --> n6
+    n6 --> n5
+    n5 -- no --> n7
+    n7 --> n8
+    n8 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

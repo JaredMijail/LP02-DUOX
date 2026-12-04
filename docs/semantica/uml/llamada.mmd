@@ -1,0 +1,23 @@
+---
+title: Convención de llamada a una rutina f (diagrama de actividad)
+---
+flowchart TD
+    n0((" ")):::inicio --> a1("evaluar los argumentos, de izquierda a derecha,<br/>en temporales del llamador")
+    a1 --> d1{"¿f es recursiva?"}
+    d1 -- sí --> a2("RT_GUARDAR f_marco, TAM_f<br/>(copia el marco a la pila de marcos)")
+    d1 -- no --> u1{" "}:::union
+    a2 --> u1
+    u1 --> a3("copiar los argumentos a las celdas<br/>de los parámetros de f")
+    a3 --> a4("CALLN f: el hardware apila la dirección de retorno")
+    a4 --> a5("f ejecuta su cuerpo; return e:<br/>_rt_ret ← e ; JMP f_fin ; RET")
+    a5 --> d2{"¿f es recursiva?"}
+    d2 -- sí --> a6("RT_RESTAURAR f_marco, TAM_f<br/>(recupera el marco anterior)")
+    d2 -- no --> u2{" "}:::union
+    a6 --> u2
+    u2 --> d3{"¿f es func?"}
+    d3 -- sí --> a7("MOV t, _rt_ret<br/>(el resultado queda en un temporal)")
+    d3 -- no --> f1
+    a7 --> f1((("  "))):::final
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333

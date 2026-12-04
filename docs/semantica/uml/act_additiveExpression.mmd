@@ -1,0 +1,55 @@
+---
+title: "Acción semántica: additiveExpression"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("analizar a")
+    n4{"¿quedan: ('+' | '-') b?"}
+    n5("analizar b")
+    n6{"¿numéricos?"}
+    n7{"¿alguno float?"}
+    n8("promover el int con I2FV")
+    n9("emitir FADDV/FSUBV t, a, b; tipo<br/>float")
+    n10{"¿ambos constantes?"}
+    n11("plegar")
+    n12("emitir LOAD a; LOAD b; ADD/SUB;<br/>STORE t; tipo int")
+    n13{" "}:::union
+    n14{" "}:::union
+    n15{"¿puntero ± int?"}
+    n16("emitir t ← a ± b·8; tipo puntero")
+    n17("error: operandos inválidos para +<br/>o -"):::error
+    n18{" "}:::union
+    n19{" "}:::union
+    n20("a ← t")
+    n21("↑ a")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n6 -- sí --> n7
+    n7 -- sí --> n8
+    n8 --> n9
+    n7 -- no --> n10
+    n10 -- sí --> n11
+    n10 -- no --> n12
+    n11 --> n13
+    n12 --> n13
+    n9 --> n14
+    n13 --> n14
+    n6 -- no --> n15
+    n15 -- sí --> n16
+    n15 -- no --> n17
+    n16 --> n18
+    n17 --> n18
+    n14 --> n19
+    n18 --> n19
+    n19 --> n20
+    n20 --> n4
+    n4 -- no --> n21
+    n21 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

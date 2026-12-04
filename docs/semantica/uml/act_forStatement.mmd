@@ -1,0 +1,30 @@
+---
+title: "Acción semántica: forStatement"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("ts.abrir_ambito(for)")
+    n4("L_cond, L_cont, L_fin ← nuevas<br/>etiquetas")
+    n5("analizar forHeader: inicio,<br/>condición, paso")
+    n6("emitir inicio; L_cond:; condición;<br/>JEQI c, 0, L_fin")
+    n7("apilar ciclo (break → L_fin,<br/>continue → L_cont)")
+    n8("analizar cuerpo")
+    n9("desapilar ciclo")
+    n10("emitir L_cont:; paso; JMP L_cond;<br/>L_fin:")
+    n11("ts.cerrar_ambito()")
+    n1 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 --> n10
+    n10 --> n11
+    n11 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

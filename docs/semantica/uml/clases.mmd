@@ -1,0 +1,118 @@
+---
+title: Modelo de clases del análisis semántico y la generación de código
+---
+classDiagram
+    direction LR
+    class Analizador {
+        -rutina_actual: Simbolo
+        -pila_ciclos: list~Ciclo~
+        +analizar(ast) bool
+        +verificar(nodo)
+    }
+    class TablaSimbolos {
+        -simbolos: Simbolo[512]
+        -num_simbolos: int
+        -ambitos: list~Ambito~
+        +abrir_ambito(clase, nombre)
+        +cerrar_ambito()
+        +declarar(nombre, cat, tipo) Simbolo
+        +buscar_local(nombre) Simbolo
+        +resolver(nombre) Simbolo
+    }
+    class Simbolo {
+        +nombre: str
+        +categoria: str
+        +tipo: Tipo
+        +ambito: Ambito
+        +linea_decl: int
+        +desplazamiento: int
+        +etiqueta: str
+        +anotaciones: list
+        +usado: bool
+    }
+    class Ambito {
+        +clase: str
+        +nombre: str
+        +padre: Ambito
+        +inicio: int
+    }
+    class Tipo {
+        <<abstract>>
+        +tamano() int
+        +asignable_desde(t) bool
+    }
+    class TipoEscalar { +nombre: str }
+    class TipoArreglo { +elemento: Tipo
+        +capacidad: int }
+    class TipoMatriz { +elemento: Tipo
+        +filas: int
+        +columnas: int }
+    class TipoStruct { +nombre: str
+        +campos: list~Simbolo~
+        +completo: bool }
+    class TipoPuntero { +apuntado: Tipo }
+    class TipoRutina { +parametros: list~Simbolo~
+        +retorno: Tipo
+        +interrupcion: bool
+        +recursiva: bool }
+    class NodoAST {
+        +produccion: str
+        +hijos: list~NodoAST~
+        +linea: int
+        +tipo: Tipo
+        +lugar: Operando
+        +codigo: list~str~
+        +es_lvalue: bool
+        +valor: object
+        +termina: bool
+    }
+    class Operando {
+        <<abstract>>
+        +texto() str
+    }
+    class Constante { +valor: int }
+    class Directo { +etiqueta: str }
+    class Indirecto { +temporal: str }
+    class GeneradorCodigo {
+        -bibliotecas: set~str~
+        -datos: list~str~
+        +nueva_etiqueta() str
+        +temporal(tipo) Directo
+        +nuevo_marco(rutina) Marco
+        +emitir(linea)
+        +constante_double(v) str
+        +constante_cadena(s) str
+        +programa() str
+    }
+    class Marco {
+        +rutina: Simbolo
+        +celdas: list~str~
+        +reservar(simbolo) str
+        +liberar_bloque()
+        +tamano() int
+    }
+    class Diagnosticos {
+        +error(linea, msg)
+        +aviso(linea, msg)
+        +hay_errores() bool
+    }
+    Analizador --> TablaSimbolos
+    Analizador --> GeneradorCodigo
+    Analizador --> Diagnosticos
+    Analizador ..> NodoAST : recorre
+    TablaSimbolos "1" *-- "0..512" Simbolo
+    TablaSimbolos "1" *-- "1..*" Ambito
+    Simbolo --> Tipo
+    Simbolo --> Ambito
+    Tipo <|-- TipoEscalar
+    Tipo <|-- TipoArreglo
+    Tipo <|-- TipoMatriz
+    Tipo <|-- TipoStruct
+    Tipo <|-- TipoPuntero
+    Tipo <|-- TipoRutina
+    NodoAST --> Tipo
+    NodoAST --> Operando
+    Operando <|-- Constante
+    Operando <|-- Directo
+    Operando <|-- Indirecto
+    GeneradorCodigo "1" *-- "*" Marco

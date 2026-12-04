@@ -1,0 +1,41 @@
+---
+title: "Acción semántica: structDeclaration"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("nombre ← structName.nombre")
+    n4("s ← ts.buscar_local(nombre)")
+    n5{"¿solo ';'?"}
+    n6{"¿s no existe?"}
+    n7("ts.declarar(nombre, TipoStruct<br/>incompleto)")
+    n8{" "}:::union
+    n9{"¿s existe y está completo?"}
+    n10("error: struct redefinido"):::error
+    n11("crear o completar<br/>TipoStruct(nombre)")
+    n12("analizar structBody con el struct<br/>como ámbito")
+    n13("marcar el tipo completo; tamaño =<br/>suma de campos")
+    n14{" "}:::union
+    n15{" "}:::union
+    n1 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 -- sí --> n6
+    n6 -- sí --> n7
+    n7 --> n8
+    n6 -- no --> n8
+    n5 -- no --> n9
+    n9 -- sí --> n10
+    n9 -- no --> n11
+    n11 --> n12
+    n12 --> n13
+    n10 --> n14
+    n13 --> n14
+    n8 --> n15
+    n14 --> n15
+    n15 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

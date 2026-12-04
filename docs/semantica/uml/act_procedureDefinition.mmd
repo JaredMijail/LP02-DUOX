@@ -1,0 +1,38 @@
+---
+title: "Acción semántica: procedureDefinition"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("s ← ts.buscar(nombre)")
+    n4{"¿ya tiene cuerpo?"}
+    n5("error: procedimiento redefinido"):::error
+    n6("ts.abrir_ambito(p);<br/>gen.nuevo_marco(p)")
+    n7("analizar parameterList")
+    n8("analizar compoundStatement")
+    n9{"¿interrupt?"}
+    n10("emitir guardado y restauración de<br/>temporales; epílogo IRET")
+    n11("epílogo RET")
+    n12{" "}:::union
+    n13("p.tamano_marco ←<br/>gen.cerrar_marco()")
+    n14("ts.cerrar_ambito()")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n2
+    n4 -- no --> n6
+    n6 --> n7
+    n7 --> n8
+    n8 --> n9
+    n9 -- sí --> n10
+    n9 -- no --> n11
+    n10 --> n12
+    n11 --> n12
+    n12 --> n13
+    n13 --> n14
+    n14 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

@@ -1,0 +1,23 @@
+---
+title: "Acción semántica: sizeofOperand"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿typeRef?"}
+    n4("↑ typeRef.tipo")
+    n5("analizar expression sin generar<br/>código")
+    n6("↑ expression.tipo")
+    n7{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n3 -- no --> n5
+    n5 --> n6
+    n4 --> n7
+    n6 --> n7
+    n7 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

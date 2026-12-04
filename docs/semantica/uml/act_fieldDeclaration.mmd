@@ -1,0 +1,42 @@
+---
+title: "Acción semántica: fieldDeclaration"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3{"¿quedan: declarador?"}
+    n4("t ← tipo del declarador (typeSpec<br/>+ '*' + dimensiones)")
+    n5{"¿tiene '=' inicializador?"}
+    n6("error: un campo no lleva<br/>inicializador"):::error
+    n7{" "}:::union
+    n8{"¿t es el mismo struct por valor?"}
+    n9("error: struct recursivo por valor"):::error
+    n10{"¿nombre repetido?"}
+    n11("error: campo duplicado"):::error
+    n12("ts.declarar(campo, t, desp)")
+    n13("desp += tamaño(t)")
+    n14{" "}:::union
+    n15{" "}:::union
+    n1 --> n3
+    n3 -- sí --> n4
+    n4 --> n5
+    n5 -- sí --> n6
+    n6 --> n7
+    n5 -- no --> n7
+    n7 --> n8
+    n8 -- sí --> n9
+    n8 -- no --> n10
+    n10 -- sí --> n11
+    n10 -- no --> n12
+    n12 --> n13
+    n11 --> n14
+    n13 --> n14
+    n9 --> n15
+    n14 --> n15
+    n15 --> n3
+    n3 -- no --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600

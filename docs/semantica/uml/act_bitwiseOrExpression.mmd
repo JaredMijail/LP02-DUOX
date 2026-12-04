@@ -1,0 +1,39 @@
+---
+title: "Acción semántica: bitwiseOrExpression"
+---
+flowchart TD
+    n1((" ")):::inicio
+    n2((("  "))):::final
+    n3("analizar el primer operando a")
+    n4{"¿quedan: '|' b?"}
+    n5("analizar b")
+    n6{"¿a y b enteros (int, char, bool)?"}
+    n7{"¿ambos constantes?"}
+    n8("plegar: valor en compilación")
+    n9("t ← temporal; emitir LOAD a; LOAD<br/>b; OR; STORE t")
+    n10{" "}:::union
+    n11("a ← resultado (int)")
+    n12("error: operador | con operandos no<br/>enteros"):::error
+    n13{" "}:::union
+    n14("↑ a")
+    n1 --> n3
+    n3 --> n4
+    n4 -- sí --> n5
+    n5 --> n6
+    n6 -- sí --> n7
+    n7 -- sí --> n8
+    n7 -- no --> n9
+    n8 --> n10
+    n9 --> n10
+    n10 --> n11
+    n6 -- no --> n12
+    n11 --> n13
+    n12 --> n13
+    n13 --> n4
+    n4 -- no --> n14
+    n14 --> n2
+    classDef inicio fill:#000,stroke:#000,color:#000
+    classDef final fill:#000,stroke:#000,color:#000
+    classDef union fill:#fff,stroke:#333
+    classDef error fill:#fde2e1,stroke:#c0392b,color:#7b1d14
+    classDef aviso fill:#fff4cc,stroke:#b7950b,color:#6e5600
