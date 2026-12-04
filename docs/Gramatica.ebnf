@@ -1,0 +1,220 @@
+program            ::=  ( topLevelItem )*
+
+topLevelItem       ::= annotation topLevelItem
+                     | structDeclaration
+                     | routineDefinition
+                     | declaration
+                     | statement 
+
+annotation         ::= '@' qualifiedName  '(' ( argumentList )? ')'  
+
+typeSpec           ::= ( 'array' | 'matrix' )* baseType 
+
+typeRef            ::= typeSpec ( '*' )* 
+
+baseType           ::= scalarType
+                     | definedType
+                     | 'struct' structName 
+
+scalarType         ::= 'int' | 'float' | 'char' | 'bool' | 'string' | 'void' 
+
+definedType        ::= ID_TIPO ( '::' identifier )*
+
+structName         ::= ( identifier | ID_TIPO ) ( '::' identifier )* 
+
+qualifiedName      ::= identifier ( '::' identifier )* 
+
+identifier         ::= ID 
+
+structDeclaration  ::= 'struct' structName ( structBody | ';' ) 
+
+structBody         ::= '{' ( fieldDeclaration )* '}' [ ';' ] 
+
+fieldDeclaration   ::= typeSpec declaratorList ';' 
+
+declaration        ::= typeSpec declaratorList ';' 
+
+declaratorList     ::= declarator ( ',' declarator )* 
+
+declarator         ::= ( '*' )* identifier
+                       ( arrayDimensions )?
+                       ( '=' initializer )? 
+
+arrayDimensions    ::= '[' expression ']' ( '[' expression ']' )*
+
+initializer        ::= expression
+                     | '{' ( initializer ( ',' initializer )* )? '}' 
+
+routineDefinition  ::= ( 'interrupt' )?
+                       ( functionDefinition | procedureDefinition ) 
+
+functionDefinition ::= 'func' identifier '(' ( parameterList )? ')'
+                       ':' typeRef compoundStatement 
+
+procedureDefinition ::= 'proc' identifier '(' ( parameterList )? ')'
+                        compoundStatement 
+
+parameterList      ::= parameter ( ',' parameter )*
+
+parameter          ::= typeSpec parameterDeclarator ( '=' expression )? 
+
+/* !!!!! */
+
+parameterDeclarator ::= ( '*' )* identifier
+                        ( '[' ( expression )? ']'
+                          ( '[' ( expression )? ']' )* )? 
+
+statement          ::= compoundStatement
+                     | ifStatement
+                     | whileStatement
+                     | forStatement
+                     | printStatement
+                     | asmBlock
+                     | 'break' ';'
+                     | 'continue' ';'
+                     | 'return' ( expression )? ';'
+                     | 'halt' ';'
+                     | expressionStatement
+                     | emptyStatement 
+
+statementList      ::= ( blockItem )*
+
+blockItem          ::= annotation blockItem
+                     | declaration
+                     | statement
+
+compoundStatement  ::= '{' statementList '}'
+
+expressionStatement ::= expression ';'
+
+emptyStatement     ::= ';'
+
+ifStatement        ::= 'if' expression 'do' statementList
+                       ( 'elif' expression 'do' statementList )*
+                       ( 'else' statementList )?
+                       'fi'
+
+whileStatement     ::= 'while' expression 'do' statementList 'done'
+
+forStatement       ::= 'for' forHeader 'do' statementList 'done'
+
+forHeader          ::= identifier 'in' expression
+                     | '(' ( forInit )? ';' ( expression )? ';'
+                       ( expression )? ')'
+
+forInit            ::= declarationWithoutSemi | expression
+
+declarationWithoutSemi ::= typeSpec declaratorList
+
+printStatement     ::= ( 'print' | 'println' )
+                       '(' ( argumentList )? ')' ';'
+
+
+asmBlock           ::= 'asm' '{' ( asmInstruction )* '}' ( ';' )?
+
+asmInstruction     ::= asmOpcode ( asmOperandList )? ( ';' )?
+
+asmOperandList     ::= expression ( ',' expression )*
+
+asmOpcode          ::= '@asm_NOP'   | '@asm_ADD'   | '@asm_SUB'   | '@asm_MUL'
+                     | '@asm_DIV'   | '@asm_MOD'   | '@asm_AND'   | '@asm_OR'
+                     | '@asm_XOR'   | '@asm_NOT'   | '@asm_SHL'   | '@asm_SHR'
+                     | '@asm_PUSH'  | '@asm_POP'   | '@asm_DUP'   | '@asm_SWAP'
+                     | '@asm_LOAD_OFF'   | '@asm_STORE_OFF'
+                     | '@asm_LOAD_IMM'   | '@asm_LOAD' | '@asm_STORE'
+                     | '@asm_JMP'   | '@asm_JZ'    | '@asm_JNZ'   | '@asm_JGT'
+                     | '@asm_JLT'   | '@asm_CALL'  | '@asm_RET'   | '@asm_HALT'
+                     | '@asm_CORE_START' | '@asm_CORE_YIELD'
+                     | '@asm_GET_CORE'   | '@asm_LOCK' | '@asm_UNLOCK'
+                     | '@asm_IN_PORT'    | '@asm_OUT_PORT'
+                     | '@asm_NET_SEND'   | '@asm_NET_RECV'
+                     | '@asm_NET_STAT'   | '@asm_OUT'
+                     | '@asm_CACHE_FLUSH' | '@asm_MEM_COPY'
+                     | '@asm_SET_FLAGS'   | '@asm_GET_FLAGS'
+                     | '@asm_INT' | '@asm_IRET' | '@asm_EI' | '@asm_DI'
+
+
+expression         ::= assignmentExpression
+
+assignmentExpression ::= logicalOrExpression
+                         ( assignmentOperator assignmentExpression )?
+
+assignmentOperator ::= '=' | '+=' | '-=' | '*=' | '/=' | '%='
+
+logicalOrExpression ::= logicalAndExpression
+                        ( ( '||' | 'or' ) logicalAndExpression )*
+
+logicalAndExpression ::= bitwiseOrExpression
+                         ( ( '&&' | 'and' ) bitwiseOrExpression )*
+
+bitwiseOrExpression ::= bitwiseXorExpression
+                        ( '|' bitwiseXorExpression )*
+
+bitwiseXorExpression ::= bitwiseAndExpression
+                         ( '^' bitwiseAndExpression )*
+
+bitwiseAndExpression ::= equalityExpression
+                         ( '&' equalityExpression )*
+
+equalityExpression ::= relationalExpression
+                       ( ( '==' | '!=' ) relationalExpression )*
+
+relationalExpression ::= shiftExpression
+                         ( ( '<' | '>' | '<=' | '>=' ) shiftExpression )*
+
+shiftExpression    ::= additiveExpression
+                       ( ( '<<' | '>>' ) additiveExpression )*
+
+additiveExpression ::= multiplicativeExpression
+                       ( ( '+' | '-' ) multiplicativeExpression )*
+
+multiplicativeExpression ::= unaryExpression
+                             ( ( '*' | '/' | '%' ) unaryExpression )*
+
+unaryExpression    ::= ( '+' | '-' | '!' | 'not' | '~' | '&' | '*'
+                         | 'free' )
+                       unaryExpression
+                     | powerExpression
+
+powerExpression    ::= postfixExpression ( '**' unaryExpression )?
+
+postfixExpression  ::= primaryExpression ( postfixOperator )*
+
+postfixOperator    ::= '[' expression ']'
+                     | '.' identifier
+                     | '->' identifier
+                     | '(' ( argumentList )? ')'
+
+/* !!!!!!!!!!!!!!!!!!!!!*/
+primaryExpression  ::= literal
+                     | qualifiedName
+                     | constructorExpression
+                     | '(' expression ')'
+                     | 'new' typeSpec
+                       ( '[' expression ']' )?
+                       ( '(' ( argumentList )? ')' )?
+                     | 'sizeof' '(' sizeofOperand ')'
+                     | 'input' '(' ( expression )? ')'
+
+constructorExpression ::= definedType '(' ( argumentList )? ')'
+
+sizeofOperand      ::= expression | typeRef
+
+literal            ::= intLiteral
+                     | floatLiteral
+                     | charLiteral
+                     | stringLiteral
+                     | booleanLiteral
+                     | 'null'
+
+intLiteral         ::= DEC_INT | HEX_INT | BIN_INT
+
+floatLiteral       ::= FLOAT
+
+charLiteral        ::= CHAR
+
+stringLiteral      ::= STRING
+
+booleanLiteral     ::= 'true' | 'false'
+
+argumentList       ::= expression ( ',' expression )*
