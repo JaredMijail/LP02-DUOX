@@ -1,0 +1,6 @@
+// CODIGO: 1
+// ESPERA: fin de archivo: error sintáctico: el programa termina de forma inesperada
+proc main() {
+    int a = 1;
+    while a < 10 do
+        a += 1;

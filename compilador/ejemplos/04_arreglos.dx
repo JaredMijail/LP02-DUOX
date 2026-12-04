@@ -1,0 +1,109 @@
+// ============================================================
+// 04_arreglos.dx - Arreglos: ordenamiento por mezcla (merge sort)
+// recursivo, búsqueda binaria y estadística básica.
+// Los arreglos se pasan por referencia.
+// ============================================================
+
+DUOX::N = 12;
+
+array int datos[DUOX::N] = {38, 27, 43, 3, 9, 82, 10, -5, 64, 21, 0, 17};
+array int auxiliar[DUOX::N];
+
+proc imprimir(array int v[DUOX::N]) {
+    print("[");
+    for i in range(len(v)) do
+        print(v[i]);
+        if i < len(v) - 1 do print(", "); fi
+    done
+    println("]");
+}
+
+proc mezclar(array int v[DUOX::N], int ini, int mitad, int fin) {
+    int i = ini;
+    int j = mitad;
+    int k = ini;
+    while i < mitad and j < fin do
+        if v[i] <= v[j] do
+            auxiliar[k] = v[i];
+            i += 1;
+        else
+            auxiliar[k] = v[j];
+            j += 1;
+        fi
+        k += 1;
+    done
+    while i < mitad do
+        auxiliar[k] = v[i];
+        i += 1;
+        k += 1;
+    done
+    while j < fin do
+        auxiliar[k] = v[j];
+        j += 1;
+        k += 1;
+    done
+    for p in range(ini, fin) do
+        v[p] = auxiliar[p];
+    done
+}
+
+proc merge_sort(array int v[DUOX::N], int ini, int fin) {
+    if fin - ini < 2 do
+        return;
+    fi
+    int mitad = (ini + fin) / 2;
+    merge_sort(v, ini, mitad);
+    merge_sort(v, mitad, fin);
+    mezclar(v, ini, mitad, fin);
+}
+
+func buscar(array int v[DUOX::N], int x) : int {
+    int lo = 0;
+    int hi = len(v) - 1;
+    while lo <= hi do
+        int m = (lo + hi) / 2;
+        if v[m] == x do
+            return m;
+        elif v[m] < x do
+            lo = m + 1;
+        else
+            hi = m - 1;
+        fi
+    done
+    return -1;
+}
+
+proc main() {
+    print("original:  ");
+    imprimir(datos);
+    merge_sort(datos, 0, len(datos));
+    print("ordenado:  ");
+    imprimir(datos);
+
+    println("buscar(43) -> posición ", buscar(datos, 43));
+    println("buscar(-5) -> posición ", buscar(datos, -5));
+    println("buscar(50) -> posición ", buscar(datos, 50));
+
+    // estadística con un arreglo local de flotantes
+    array float notas[5] = {3.5, 4.2, 2.8, 5.0, 4.0};
+    float suma = 0.0;
+    float maximo = notas[0];
+    for n in notas do
+        suma += n;
+        if n > maximo do maximo = n; fi
+    done
+    println("promedio de notas = ", suma / len(notas), "   máxima = ", maximo);
+
+    // histograma de dígitos
+    array int cuenta[10];
+    int numero = 9876543210123;
+    while numero > 0 do
+        cuenta[numero % 10] += 1;
+        numero /= 10;
+    done
+    print("dígitos de 9876543210123: ");
+    for d in range(10) do
+        print(d, ":", cuenta[d], " ");
+    done
+    println();
+}

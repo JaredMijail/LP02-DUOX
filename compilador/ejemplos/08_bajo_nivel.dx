@@ -1,0 +1,70 @@
+// ============================================================
+// 08_bajo_nivel.dx - Constantes de ámbito (::), punteros,
+// ensamblador inline (@asm_...) y manejador de interrupción.
+// ============================================================
+
+DUOX::PROGRAMA_BASE = 0x1000;
+DUOX::VECTOR_USUARIO = 8;          // vectores 8-15 libres para el usuario
+DUOX::PUERTO = 0x20;
+
+int contador = 0;                  // variable global
+int resultado = 0;
+
+// Manejador de interrupción: se instala en el vector 8 y se invoca con INT.
+interrupt proc isr_contar() {
+    contador += 1;
+}
+
+proc main() {
+    println("programa cargado en ", DUOX::PROGRAMA_BASE);
+
+    // instala la ISR en el vector 8: MEM[8 * 8] <- dirección de isr_contar
+    asm {
+        @asm_PUSH  isr_contar
+        @asm_STORE 64
+    }
+    // tres interrupciones de software
+    for i in range(3) do
+        asm {
+            @asm_PUSH DUOX::VECTOR_USUARIO
+            @asm_INT
+        }
+    done
+    println("la ISR se ejecutó ", contador, " veces");
+
+    // aritmética directamente sobre la pila TOS/NOS de la máquina
+    asm {
+        @asm_PUSH 6
+        @asm_PUSH 7
+        @asm_MUL
+        @asm_STORE resultado
+    }
+    println("6 * 7 calculado con @asm_MUL = ", resultado);
+
+    // puertos de E/S
+    asm {
+        @asm_PUSH 1234
+        @asm_PUSH DUOX::PUERTO
+        @asm_OUT_PORT
+        @asm_PUSH DUOX::PUERTO
+        @asm_IN_PORT
+        @asm_STORE resultado
+    }
+    println("valor leído del puerto 0x20 = ", resultado);
+
+    // punteros a variables locales y globales
+    int x = 5;
+    int* p = &x;
+    *p = *p * 10;
+    int* q = &contador;
+    *q += 100;
+    println("x = ", x, "   contador = ", contador, "   p == &x: ", p == &x);
+
+    // núcleo: identificador del núcleo en ejecución
+    asm {
+        @asm_GET_CORE
+        @asm_STORE resultado
+    }
+    println("ejecutando en el núcleo ", resultado);
+    halt;
+}

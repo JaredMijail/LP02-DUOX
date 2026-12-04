@@ -1,0 +1,231 @@
+// ============================================================
+// programa_completo.dx - Versión EJECUTABLE de
+// AnalizadorLexico/test_programa.dx (Taller #01).
+//
+// test_programa.dx se escribió para probar el analizador léxico:
+// algunas líneas son correctas léxicamente pero no semánticamente
+// (instrucciones @asm_ sin su operando obligatorio, un for que usa los
+// valores del arreglo como índices). Aquí se conservan todas sus
+// secciones con esas líneas corregidas, para que el compilador las
+// traduzca y la máquina DUOX las ejecute.
+// ============================================================
+
+// 1. CONSTANTES Y ÁMBITO (::, literales hex y bin)
+DUOX::PROGRAMA_BASE = 0x1000;
+DUOX::STACK_TOP     = 0xFFFF;
+DUOX::V_FADD        = 16;        // vector del FPU para suma flotante
+DUOX::MASK_SIGN     = 0b1000000000000000000000000000000000000000000000000000000000000000;
+
+// 2. TIPOS DE DATOS ABSTRACTOS (struct)
+struct Punto2D {
+    float x;
+    float y;
+};
+
+struct ProcesoDUOX {
+    int    pc_inicial;
+    int    id_nucleo;
+    bool   activo;
+    string nombre;
+};
+
+int ultimo_caracter = 0;          // lo usa emitir_caracter desde ensamblador
+float raiz2 = 0.0;
+float dos = 2.0;
+
+// 3. FUNCIÓN RECURSIVA
+func factorial(int n) : int {
+    if n <= 1 do
+        return 1;
+    fi
+    return n * factorial(n - 1);
+}
+
+// 4. FUNCIÓN ITERATIVA (while/do/done y break)
+func potencia(int base, int exp) : int {
+    int resultado = 1;
+    int i = 0;
+    while i < exp do
+        if base == 0 do
+            resultado = 0;
+            break;
+        fi
+        resultado *= base;
+        i += 1;
+    done
+    return resultado;
+}
+
+// 5. FUNCIÓN FLOTANTE (FPU IEEE 754)
+func distancia(Punto2D a, Punto2D b) : float {
+    float dx = a.x - b.x;
+    float dy = a.y - b.y;
+    return (dx * dx + dy * dy) ** 0.5;
+}
+
+// 6. MANEJADOR DE INTERRUPCIÓN (el compilador termina la rutina con IRET)
+interrupt proc isr_teclado() {
+}
+
+// 7. PROCEDIMIENTO CON ENSAMBLADOR INLINE
+proc emitir_caracter(int codigo_ascii) {
+    ultimo_caracter = codigo_ascii;
+    asm {
+        @asm_LOAD ultimo_caracter   // TOS <- código ASCII
+        @asm_OUT                    // escribe chr(TOS & 0xFF) en la consola
+    }
+}
+
+// 8. PROGRAMA PRINCIPAL
+proc main() {
+    // 8.1 literales de todos los tipos
+    int   a     = 42;
+    int   b     = 0b101010;
+    int   c     = 0x2A;
+    float pi    = 3.14159265358979;
+    float eps   = 2.5e-10;
+    float medio = .5;
+    float uno   = 1.;
+    char  letra = 'A';
+    char  nueva = '\n';
+    char  hex_c = '\x41';
+    bool  flag  = true;
+    bool  flag2 = false;
+    string saludo = "¡Hola DUOX!";
+    println("8.1  a = ", a, "  b = ", b, "  c = ", c, "  letra = ", letra, "  hex_c = ", hex_c);
+    println("     pi = ", pi, "  eps = ", eps, "  medio = ", medio, "  uno = ", uno, "  ", saludo);
+
+    // 8.2 asignación compuesta
+    a += 10;
+    a -= 5;
+    a *= 2;
+    a /= 3;
+    a %= 7;
+    println("8.2  a = ", a);
+
+    // 8.3 aritméticos y potencia
+    int suma  = a + b;
+    int prod  = a * b;
+    int coc   = a / b;
+    int resto = a % b;
+    int pot   = 2 ** 10;
+    int neg   = ~a;
+    println("8.3  suma = ", suma, "  prod = ", prod, "  coc = ", coc, "  resto = ", resto,
+            "  pot = ", pot, "  ~a = ", neg);
+
+    // 8.4 comparación
+    bool eq  = (a == b);
+    bool neq = (a != b);
+    bool lt  = (a <  b);
+    bool gt  = (a >  b);
+    bool le  = (a <= b);
+    bool ge  = (a >= b);
+    println("8.4  == ", eq, "  != ", neq, "  < ", lt, "  > ", gt, "  <= ", le, "  >= ", ge);
+
+    // 8.5 lógicos (símbolos y palabras)
+    bool r1 = flag && flag2;
+    bool r2 = flag || flag2;
+    bool r3 = !flag;
+    bool r4 = flag and flag2;
+    bool r5 = flag or  flag2;
+    bool r6 = not flag;
+    println("8.5  ", r1, " ", r2, " ", r3, " ", r4, " ", r5, " ", r6);
+
+    // 8.6 bits
+    int ba = a & b;
+    int bo = a | b;
+    int bx = a ^ b;
+    int sl = a << 3;
+    int sr = a >> 2;
+    println("8.6  & ", ba, "  | ", bo, "  ^ ", bx, "  << ", sl, "  >> ", sr);
+
+    // 8.7 arreglos y matrices
+    array int  fib[10];
+    matrix float m[4][4];
+    fib[0] = 0;
+    fib[1] = 1;
+    for k in range(2, 10) do
+        fib[k] = fib[k - 1] + fib[k - 2];
+        if k > 8 do
+            continue;
+        fi
+    done
+    print("8.7  fib = ");
+    for v in fib do print(v, " "); done
+    for i in range(4) do m[i][i] = 1.5; done
+    println("  m[2][2] = ", m[2][2], "  m[2][3] = ", m[2][3]);
+
+    // 8.8 structs (. y ->)
+    Punto2D origen;
+    origen.x = 0.0;
+    origen.y = 0.0;
+    Punto2D destino;
+    destino.x = 3.0;
+    destino.y = 4.0;
+    float d = distancia(origen, destino);
+
+    ProcesoDUOX proc0;
+    proc0.pc_inicial = 0x1000;
+    proc0.id_nucleo  = 0;
+    proc0.activo     = true;
+    proc0.nombre     = "proceso_principal";
+    ProcesoDUOX* pp = &proc0;
+    pp->activo = false;
+    println("8.8  ", proc0.nombre, ": pc = ", proc0.pc_inicial, "  activo = ", proc0.activo);
+
+    // 8.9 resolución de ámbito ::
+    int base_addr = DUOX::PROGRAMA_BASE;
+    println("8.9  base = ", base_addr, "  tope de pila = ", DUOX::STACK_TOP);
+
+    // 8.11 E/S de alto nivel
+    println("8.11 Factorial de 10 = ", factorial(10));
+    println("     Potencia 2^16   = ", potencia(2, 16));
+    println("     Distancia (0,0)-(3,4) = ", d);
+
+    // 8.12 FPU mediante ensamblador inline: raiz2 <- 2.0 * 2.0 (servicio V_FMUL)
+    asm {
+        @asm_LOAD  dos
+        @asm_STORE FA
+        @asm_STORE FB
+        @asm_PUSH  18        // V_FMUL
+        @asm_INT
+        @asm_LOAD  FR
+        @asm_STORE raiz2
+    }
+    println("8.12 2.0 * 2.0 con INT 18 = ", raiz2, "   sqrt(2) = ", sqrt(dos));
+
+    // 8.13 concurrencia (núcleo actual, cerrojo de bus)
+    asm {
+        @asm_GET_CORE
+        @asm_STORE ultimo_caracter
+        @asm_LOCK
+        @asm_UNLOCK
+    }
+    println("8.13 núcleo = ", ultimo_caracter);
+
+    // 8.15 sistema
+    asm {
+        @asm_GET_FLAGS
+        @asm_POP
+        @asm_CACHE_FLUSH
+        @asm_EI
+        @asm_DI
+        @asm_NOP
+    }
+
+    // 8.16 memoria dinámica
+    Punto2D* p = new Punto2D;
+    p->x = 1.5;
+    p->y = 2.5;
+    int tam = sizeof(Punto2D);
+    println("8.16 p = (", p->x, ", ", p->y, ")  sizeof(Punto2D) = ", tam);
+    free(p);
+
+    print("7.   ");
+    emitir_caracter(79);
+    emitir_caracter(75);
+    emitir_caracter(nueva);
+
+    // 8.17 halt
+    halt;
+}

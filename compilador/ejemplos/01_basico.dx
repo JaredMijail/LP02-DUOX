@@ -1,0 +1,43 @@
+// ============================================================
+// 01_basico.dx - Secuencia, variables, tipos y operadores
+// ============================================================
+
+proc main() {
+    // --- enteros de 64 bits con signo ---
+    int a = 17;
+    int b = -5;
+    println("a = ", a, ", b = ", b);
+    println("a + b = ", a + b, "   a - b = ", a - b, "   a * b = ", a * b);
+    println("a / b = ", a / b, "   a % b = ", a % b, "   (division truncada, como en C)");
+    println("2 ** 10 = ", 2 ** 10, "   (a + b) * 3 - 4 = ", (a + b) * 3 - 4);
+
+    // --- literales en otras bases ---
+    int h = 0x2A;
+    int bin = 0b101010;
+    println("0x2A = ", h, "   0b101010 = ", bin);
+
+    // --- operadores de bits ---
+    println("12 & 10 = ", 12 & 10, "   12 | 10 = ", 12 | 10, "   12 ^ 10 = ", 12 ^ 10);
+    println("1 << 20 = ", 1 << 20, "   -64 >> 3 = ", -64 >> 3, "   ~7 = ", ~7);
+
+    // --- asignación compuesta ---
+    int x = 100;
+    x += 5;
+    x -= 15;
+    x *= 2;
+    x /= 4;
+    x %= 7;
+    println("x = ((100 + 5 - 15) * 2 / 4) % 7 = ", x);
+
+    // --- caracteres y booleanos ---
+    char c = 'D';
+    char nl = '\x41';
+    bool mayor = a > b;
+    bool ambos = mayor and not (a == 0);
+    println("c = ", c, "   '\\x41' = ", nl, "   c + 1 = ", c + 1, "   char(c + 1) = ", char(c + 1));
+    println("a > b: ", mayor, "   a > b and not (a == 0): ", ambos, "   !true: ", !true);
+
+    // --- cadenas ---
+    string saludo = "Hola, máquina DUOX";
+    println(saludo, "!");
+}

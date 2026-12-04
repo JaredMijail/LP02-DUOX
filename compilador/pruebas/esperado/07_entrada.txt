@@ -1,0 +1,8 @@
+¿Cuántos números? Factor de escala (float): 
+  número 1: 7
+  número 2: 1
+  número 3: 9
+  número 4: 4
+  número 5: 3
+suma = 24   mayor = 9
+promedio * escala = 12.000000

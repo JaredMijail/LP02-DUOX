@@ -1,0 +1,6 @@
+programa cargado en 4096
+la ISR se ejecutó 3 veces
+6 * 7 calculado con @asm_MUL = 42
+valor leído del puerto 0x20 = 1234
+x = 50   contador = 103   p == &x: true
+ejecutando en el núcleo 0

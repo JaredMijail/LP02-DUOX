@@ -1,0 +1,18 @@
+// CODIGO: 2
+// ESPERA: línea 10: error semántico: no se puede usar un float para inicializar 'a' (int) sin conversión explícita
+// ESPERA: línea 11: error semántico: tipos incompatibles al inicializar 'b': se esperaba float y se obtuvo string
+// ESPERA: línea 12: error semántico: el operador '+' no se aplica a int y bool
+// ESPERA: línea 13: error semántico: '%' es solo para enteros
+// ESPERA: línea 14: error semántico: '<<' es un operador de bits
+// ESPERA: línea 15: error semántico: la condición debe ser bool, int o puntero, no string
+// ESPERA: línea 16: error semántico: no se pueden comparar bool y int
+proc main() {
+    int a = 2.5;
+    float b = "hola";
+    int c = 3 + true;
+    float d = 5.0 % 2;
+    int e = 1.5 << 2;
+    if "texto" do fi
+    bool f = true == 1;
+    int ok = int(2.5);
+}

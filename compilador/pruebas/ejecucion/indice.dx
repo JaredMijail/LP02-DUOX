@@ -1,0 +1,11 @@
+// CODIGO: 4
+// SALIDA: antes
+// SALIDA: [Error de ejecucion] linea 9: indice fuera de rango
+proc main() {
+    array int v[5];
+    int i = 2;
+    println("antes");
+    i = i * 3;
+    v[i] = 1;
+    println("despues");
+}

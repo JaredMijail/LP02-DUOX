@@ -1,0 +1,5 @@
+pila (LIFO): 70 60 50 40 30 20 10 
+2026 en binario: 11111101010
+1/2 + 1/3 + 1/4 + 1/5 + 1/6 = 29/20
+cola (FIFO), tamaño 5: 1 4 9 16 25 
+nodos reutilizados de la lista libre: true   sizeof(NodoCola) = 16 bytes

@@ -1,0 +1,19 @@
+// CODIGO: 2
+// ESPERA: línea 13: error semántico: la variable 'interna' no ha sido declarada
+// ESPERA: línea 14: error semántico: 'x' ya fue declarado en este ámbito (línea 9)
+// ESPERA: línea 15: error semántico: 'break' fuera de un ciclo while/for
+// ESPERA: línea 16: error semántico: 'continue' fuera de un ciclo while/for
+// ESPERA: línea 17: error semántico: la constante DUOX::NADA no está definida
+// ESPERA: línea 18: error semántico: el tamaño de un arreglo debe ser una constante entera
+proc main() {
+    int x = 1;
+    if x > 0 do
+        int interna = 5;
+    fi
+    x = interna;
+    float x = 2.0;
+    break;
+    continue;
+    int y = DUOX::NADA;
+    array int v[x];
+}

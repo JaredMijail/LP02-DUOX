@@ -1,0 +1,26 @@
+// ============================================================
+// 07_entrada.dx - Lectura de datos con input().
+// El tipo del valor leído lo decide la variable que lo recibe.
+//   python3 duoxc.py ejemplos/07_entrada.dx -r --entrada "5 2.5 7 1 9 4 3"
+// ENTRADA: 5 2.5 7 1 9 4 3
+// ============================================================
+
+proc main() {
+    print("¿Cuántos números? ");
+    int n = input();
+    print("Factor de escala (float): ");
+    float escala = input();
+    println();
+
+    int suma = 0;
+    int mayor = 0;
+    for i in range(n) do
+        print("  número ", i + 1, ": ");
+        int x = input();
+        println(x);
+        suma += x;
+        if i == 0 or x > mayor do mayor = x; fi
+    done
+    println("suma = ", suma, "   mayor = ", mayor);
+    println("promedio * escala = ", float(suma) / n * escala);
+}

@@ -1,0 +1,21 @@
+// CODIGO: 2
+// ESPERA: línea 11: error semántico: el procedimiento 'p' no devuelve valor; use 'return;'
+// ESPERA: línea 12: error semántico: la función 'f' debe devolver un int
+// ESPERA: línea 15: error semántico: 'f' espera 2 argumento(s) y recibió 1
+// ESPERA: línea 16: error semántico: tipos incompatibles al pasar el argumento 2 a 'f': se esperaba int y se obtuvo string
+// ESPERA: línea 17: error semántico: 'p' es un procedimiento y no devuelve valor
+// ESPERA: línea 18: error semántico: la función 'g' no está definida
+// ESPERA: línea 19: error semántico: el argumento 1 de 'suma' debe ser un array int[3]
+// ESPERA: línea 20: error semántico: esta expresión no tiene efecto
+// ESPERA: aviso: la función 'f' puede terminar sin 'return'
+proc p() { return 1; }
+func f(int a, int b) : int { if a > b do return; fi }
+func suma(array int v[3]) : int { return v[0] + v[1] + v[2]; }
+proc main() {
+    int a = f(1);
+    a = f(1, "dos");
+    a = p();
+    a = g(3);
+    a = suma(a);
+    a;
+}

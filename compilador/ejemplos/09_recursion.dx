@@ -1,0 +1,130 @@
+// ============================================================
+// 09_recursion.dx - Recursión: torres de Hanói, N reinas con
+// retroceso (backtracking), recursión mutua y un árbol binario
+// de búsqueda en memoria dinámica (inserción y recorridos
+// recursivos). Cada llamada recursiva tiene su propio marco de
+// activación en la pila de marcos.
+// ============================================================
+
+int movimientos = 0;
+
+proc hanoi(int n, char desde, char hacia, char aux) {
+    if n == 0 do return; fi
+    hanoi(n - 1, desde, aux, hacia);
+    movimientos += 1;
+    if movimientos <= 7 do
+        print(desde, "->", hacia, " ");
+    fi
+    hanoi(n - 1, aux, hacia, desde);
+}
+
+// ------------------------------------------------ N reinas
+DUOX::N = 6;
+array int columna[DUOX::N];      // columna[f] = columna de la reina en la fila f
+
+func segura(int fila, int col) : bool {
+    for f in range(fila) do
+        int c = columna[f];
+        if c == col or abs(c - col) == fila - f do
+            return false;
+        fi
+    done
+    return true;
+}
+
+func reinas(int fila) : int {
+    if fila == DUOX::N do
+        return 1;
+    fi
+    int soluciones = 0;
+    for col in range(DUOX::N) do
+        if segura(fila, col) do
+            columna[fila] = col;
+            soluciones += reinas(fila + 1);
+        fi
+    done
+    return soluciones;
+}
+
+// ------------------------------------------------ recursión mutua
+func es_par(int n) : bool {
+    if n == 0 do return true; fi
+    return es_impar(n - 1);
+}
+
+func es_impar(int n) : bool {
+    if n == 0 do return false; fi
+    return es_par(n - 1);
+}
+
+// ------------------------------------------------ potencia rápida (float)
+func pot_rapida(float x, int n) : float {
+    if n == 0 do return 1.0; fi
+    float mitad = pot_rapida(x, n / 2);
+    if n % 2 == 0 do
+        return mitad * mitad;
+    fi
+    return mitad * mitad * x;
+}
+
+// ------------------------------------------------ árbol binario de búsqueda
+struct Arbol {
+    int clave;
+    Arbol* izq;
+    Arbol* der;
+};
+
+func insertar(Arbol* r, int clave) : Arbol* {
+    if r == null do
+        Arbol* n = new Arbol;
+        n->clave = clave;
+        return n;
+    fi
+    if clave < r->clave do
+        r->izq = insertar(r->izq, clave);
+    else
+        r->der = insertar(r->der, clave);
+    fi
+    return r;
+}
+
+proc inorden(Arbol* r) {
+    if r == null do return; fi
+    inorden(r->izq);
+    print(r->clave, " ");
+    inorden(r->der);
+}
+
+func altura(Arbol* r) : int {
+    if r == null do return 0; fi
+    int a = altura(r->izq);
+    int b = altura(r->der);
+    if a > b do return a + 1; fi
+    return b + 1;
+}
+
+func suma_arbol(Arbol* r) : int {
+    if r == null do return 0; fi
+    return r->clave + suma_arbol(r->izq) + suma_arbol(r->der);
+}
+
+proc main() {
+    print("Hanói con 5 discos, primeros movimientos: ");
+    hanoi(5, 'A', 'C', 'B');
+    println("... total = ", movimientos);
+
+    println("soluciones de ", DUOX::N, " reinas = ", reinas(0));
+
+    println("es_par(10) = ", es_par(10), "   es_impar(7) = ", es_impar(7), "   es_par(3) = ", es_par(3));
+    println("1.5 ** 20 (recursiva) = ", pot_rapida(1.5, 20));
+
+    Arbol* raiz = null;
+    array int claves[11] = {50, 30, 70, 20, 40, 60, 80, 35, 45, 65, 10};
+    for k in claves do
+        raiz = insertar(raiz, k);
+    done
+    print("inorden: ");
+    inorden(raiz);
+    println();
+    println("altura = ", altura(raiz), "   suma = ", suma_arbol(raiz));
+}

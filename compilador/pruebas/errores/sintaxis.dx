@@ -1,0 +1,12 @@
+// CODIGO: 1
+// ESPERA: línea 7: error sintáctico cerca de 'int' (token KW_INT) (¿falta ';' al final de la línea 6?)
+// ESPERA: línea 8: error sintáctico cerca de ')'
+// ESPERA: línea 11: error sintáctico cerca de 'done'
+proc main() {
+    int a = 3
+    int b = 4;
+    int c = (a + ) * 2;
+    if a > b do
+        println(a);
+    done
+    while a < 10 do a += 1; done

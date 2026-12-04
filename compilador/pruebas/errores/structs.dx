@@ -1,0 +1,21 @@
+// CODIGO: 2
+// ESPERA: línea 9: error semántico: el struct 'Ciclo' no puede contenerse a sí mismo
+// ESPERA: línea 15: error semántico: el struct P no tiene un campo 'z'
+// ESPERA: línea 16: error semántico: '->' se usa con punteros a struct, no con P (use '.')
+// ESPERA: línea 18: error semántico: '.' se usa con structs, no con P* (use '->')
+// ESPERA: línea 19: error semántico: tipo desconocido 'Q'
+// ESPERA: línea 20: error semántico: no se puede asignar un arreglo completo
+struct P { int x; float y; };
+struct Ciclo { int v; Ciclo otro; };
+proc main() {
+    P a;
+    P* p = &a;
+    array int u[2];
+    array int w[2];
+    a.z = 1;
+    a->x = 2;
+    p->x = 3;
+    p.x = 4;
+    Q q;
+    u = w;
+}

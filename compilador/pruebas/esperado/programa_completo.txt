@@ -1,0 +1,17 @@
+8.1  a = 42  b = 42  c = 42  letra = A  hex_c = A
+     pi = 3.141593  eps = 2.500000000000e-10  medio = 0.500000  uno = 1.000000  ¡Hola DUOX!
+8.2  a = 3
+8.3  suma = 45  prod = 126  coc = 0  resto = 3  pot = 1024  ~a = -4
+8.4  == false  != true  < true  > false  <= true  >= false
+8.5  false true false false true false
+8.6  & 2  | 43  ^ 41  << 24  >> 0
+8.7  fib = 0 1 1 2 3 5 8 13 21 34   m[2][2] = 1.500000  m[2][3] = 0.000000
+8.8  proceso_principal: pc = 4096  activo = false
+8.9  base = 4096  tope de pila = 65535
+8.11 Factorial de 10 = 3628800
+     Potencia 2^16   = 65536
+     Distancia (0,0)-(3,4) = 5.000000
+8.12 2.0 * 2.0 con INT 18 = 4.000000   sqrt(2) = 1.414214
+8.13 núcleo = 0
+8.16 p = (1.500000, 2.500000)  sizeof(Punto2D) = 16
+7.   OK

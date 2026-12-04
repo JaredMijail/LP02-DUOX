@@ -1,0 +1,6 @@
+Hanói con 5 discos, primeros movimientos: A->C A->B C->B A->C B->A B->C A->C ... total = 31
+soluciones de 6 reinas = 4
+es_par(10) = true   es_impar(7) = true   es_par(3) = false
+1.5 ** 20 (recursiva) = 3325.256730
+inorden: 10 20 30 35 40 45 50 60 65 70 80 
+altura = 4   suma = 505

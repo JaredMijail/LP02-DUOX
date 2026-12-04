@@ -1,0 +1,9 @@
+// CODIGO: 1
+// ESPERA: línea 6: error léxico: carácter '$' no reconocido
+// ESPERA: línea 7: error léxico: cadena sin cerrar
+// ESPERA: línea 8: error léxico: '@asm_SALTAR' no es un mnemónico
+proc main() {
+    int x = 5 $ 3;
+    string s = "sin cerrar;
+    asm { @asm_SALTAR }
+}

@@ -1,0 +1,74 @@
+// ============================================================
+// 03_flotantes.dx - Aritmética de punto flotante IEEE 754 de
+// 64 bits (FPU emulada de la máquina DUOX) y librería matemática
+// ============================================================
+
+DUOX::PI = 3.141592653589793;
+
+// raíz cuadrada por el método de Herón, escrita en DUOXC
+func heron(float x) : float {
+    float y = x / 2.0;
+    if y == 0.0 do return 0.0; fi
+    for i in range(30) do
+        y = 0.5 * (y + x / y);
+    done
+    return y;
+}
+
+// integral de f(x) = x^2 en [a, b] por la regla del trapecio
+func trapecio(float a, float b, int n) : float {
+    float h = (b - a) / n;
+    float suma = (a * a + b * b) / 2.0;
+    for i in range(1, n) do
+        float x = a + i * h;
+        suma += x * x;
+    done
+    return suma * h;
+}
+
+// serie de Leibniz: pi/4 = 1 - 1/3 + 1/5 - ...
+func leibniz(int terminos) : float {
+    float s = 0.0;
+    float signo = 1.0;
+    for k in range(terminos) do
+        s += signo / (2 * k + 1);
+        signo = -signo;
+    done
+    return 4.0 * s;
+}
+
+proc main() {
+    float a = 7.5;
+    float b = 2;          // conversión implícita int -> float
+    println("a = ", a, "   b = ", b);
+    println("a + b = ", a + b, "   a - b = ", a - b);
+    println("a * b = ", a * b, "   a / b = ", a / b);
+    println("notación científica: 2.5e-3 = ", 2.5e-3, "   1e6 = ", 1e6);
+    println("-a = ", -a, "   abs(-a) = ", abs(-a));
+
+    println("heron(2)    = ", heron(2.0));
+    println("sqrt(2)     = ", sqrt(2.0));
+    println("10 ** 0.5   = ", 10.0 ** 0.5);
+    println("1.5 ** 3    = ", 1.5 ** 3, "   2.0 ** -2 = ", 2.0 ** -2);
+    println("sin(pi/6)   = ", sin(DUOX::PI / 6), "   cos(pi/3) = ", cos(DUOX::PI / 3));
+    println("exp(1)      = ", exp(1.0), "   ln(10) = ", ln(10.0));
+    println("floor(-2.5) = ", floor(-2.5), "   floor(3.99) = ", floor(3.99));
+
+    println("integral de x^2 en [0, 3] (n = 60): ", trapecio(0.0, 3.0, 60));
+    println("pi por Leibniz (2000 términos):     ", leibniz(2000));
+
+    // conversiones explícitas
+    float f = 9.99;
+    int i = int(f);
+    println("int(9.99) = ", i, "   float(7) / 2 = ", float(7) / 2, "   7 / 2 = ", 7 / 2);
+
+    // comparaciones entre flotantes
+    if 0.1 + 0.2 == 0.3 do
+        println("0.1 + 0.2 == 0.3");
+    else
+        println("0.1 + 0.2 != 0.3 (redondeo binario, como en IEEE 754)");
+    fi
+    if a >= 7.5 and b < a do
+        println("a >= 7.5 y b < a");
+    fi
+}

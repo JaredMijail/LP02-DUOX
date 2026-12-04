@@ -1,0 +1,8 @@
+// CODIGO: 4
+// SALIDA: [Error de ejecucion] linea 3: desbordamiento de pila (recursion demasiado profunda)
+func infinita(int n) : int {
+    return infinita(n + 1) + 1;
+}
+proc main() {
+    println(infinita(0));
+}

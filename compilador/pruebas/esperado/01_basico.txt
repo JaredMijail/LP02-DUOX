@@ -1,0 +1,11 @@
+a = 17, b = -5
+a + b = 12   a - b = 22   a * b = -85
+a / b = -3   a % b = 2   (division truncada, como en C)
+2 ** 10 = 1024   (a + b) * 3 - 4 = 32
+0x2A = 42   0b101010 = 42
+12 & 10 = 8   12 | 10 = 14   12 ^ 10 = 6
+1 << 20 = 1048576   -64 >> 3 = -8   ~7 = -8
+x = ((100 + 5 - 15) * 2 / 4) % 7 = 3
+c = D   '\x41' = A   c + 1 = 69   char(c + 1) = E
+a > b: true   a > b and not (a == 0): true   !true: false
+Hola, máquina DUOX!

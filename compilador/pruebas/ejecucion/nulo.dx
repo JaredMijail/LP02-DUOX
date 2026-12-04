@@ -1,0 +1,8 @@
+// CODIGO: 4
+// SALIDA: [Error de ejecucion] linea 7: acceso a traves de un puntero null
+struct N { int v; N* sig; };
+proc main() {
+    N* lista = new N;
+    lista->v = 1;
+    println(lista->sig->v);
+}

@@ -1,0 +1,3 @@
+// CODIGO: 2
+// ESPERA: error semántico: falta el procedimiento principal 'proc main() { ... }'
+func uno() : int { return 1; }

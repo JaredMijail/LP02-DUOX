@@ -1,0 +1,7 @@
+// CODIGO: 4
+// SALIDA: [Error de ejecucion] linea 6: division entre cero
+proc main() {
+    int a = 10;
+    int b = a - 10;
+    println(a % b);
+}

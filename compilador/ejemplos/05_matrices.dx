@@ -1,0 +1,113 @@
+// ============================================================
+// 05_matrices.dx - Matrices: producto, transpuesta, determinante
+// por eliminación de Gauss (punto flotante) e identidad.
+// ============================================================
+
+DUOX::N = 3;
+
+proc mostrar(matrix float m[DUOX::N][DUOX::N]) {
+    for i in range(DUOX::N) do
+        print("  | ");
+        for j in range(DUOX::N) do
+            print(m[i][j], "  ");
+        done
+        println("|");
+    done
+}
+
+proc producto(matrix float a[DUOX::N][DUOX::N], matrix float b[DUOX::N][DUOX::N],
+              matrix float c[DUOX::N][DUOX::N]) {
+    for i in range(DUOX::N) do
+        for j in range(DUOX::N) do
+            float s = 0.0;
+            for k in range(DUOX::N) do
+                s += a[i][k] * b[k][j];
+            done
+            c[i][j] = s;
+        done
+    done
+}
+
+proc transpuesta(matrix float a[DUOX::N][DUOX::N], matrix float t[DUOX::N][DUOX::N]) {
+    for i in range(DUOX::N) do
+        for j in range(DUOX::N) do
+            t[j][i] = a[i][j];
+        done
+    done
+}
+
+func determinante(matrix float a[DUOX::N][DUOX::N]) : float {
+    matrix float m[DUOX::N][DUOX::N];
+    for i in range(DUOX::N) do
+        for j in range(DUOX::N) do
+            m[i][j] = a[i][j];
+        done
+    done
+    float det = 1.0;
+    for col in range(DUOX::N) do
+        // pivote: la fila con el mayor valor absoluto
+        int piv = col;
+        for f in range(col + 1, DUOX::N) do
+            if abs(m[f][col]) > abs(m[piv][col]) do piv = f; fi
+        done
+        if m[piv][col] == 0.0 do
+            return 0.0;
+        fi
+        if piv != col do
+            for j in range(DUOX::N) do
+                float t = m[col][j];
+                m[col][j] = m[piv][j];
+                m[piv][j] = t;
+            done
+            det = -det;
+        fi
+        det *= m[col][col];
+        for f in range(col + 1, DUOX::N) do
+            float factor = m[f][col] / m[col][col];
+            for j in range(col, DUOX::N) do
+                m[f][j] -= factor * m[col][j];
+            done
+        done
+    done
+    return det;
+}
+
+proc main() {
+    matrix float a[DUOX::N][DUOX::N] = {2, -1, 0,
+                                        1, 3, 2,
+                                        0, 1, 4};
+    matrix float b[DUOX::N][DUOX::N];
+    matrix float c[DUOX::N][DUOX::N];
+    matrix float t[DUOX::N][DUOX::N];
+
+    // b = identidad * 2
+    for i in range(DUOX::N) do
+        b[i][i] = 2.0;
+    done
+
+    println("A =");
+    mostrar(a);
+    producto(a, b, c);
+    println("A * 2I =");
+    mostrar(c);
+    transpuesta(a, t);
+    println("transpuesta(A) =");
+    mostrar(t);
+    producto(a, t, c);
+    println("A * transpuesta(A) =");
+    mostrar(c);
+    println("det(A) = ", determinante(a));
+
+    // matriz entera: tabla de multiplicar
+    matrix int tabla[4][5];
+    for i in range(4) do
+        for j in range(5) do
+            tabla[i][j] = (i + 1) * (j + 1);
+        done
+    done
+    println("tabla[3][4] = ", tabla[3][4], "   filas = ", len(tabla), "   columnas = ", len(tabla[0]));
+    for fila in tabla do
+        for v in fila do print(v, "\t"); done
+        println();
+    done
+}

@@ -1,0 +1,112 @@
+// ============================================================
+// 02_control.dx - Selección (if/elif/else), iteración (while,
+// for ... in range / arreglo, break, continue) y funciones
+// recursivas e iterativas
+// ============================================================
+
+func factorial(int n) : int {
+    if n <= 1 do
+        return 1;
+    fi
+    return n * factorial(n - 1);
+}
+
+func fibonacci(int n) : int {
+    int a = 0;
+    int b = 1;
+    for i in range(n) do
+        int t = a + b;
+        a = b;
+        b = t;
+    done
+    return a;
+}
+
+func mcd(int a, int b) : int {
+    while b != 0 do
+        int r = a % b;
+        a = b;
+        b = r;
+    done
+    return a;
+}
+
+func ackermann(int m, int n) : int {
+    if m == 0 do
+        return n + 1;
+    elif n == 0 do
+        return ackermann(m - 1, 1);
+    else
+        return ackermann(m - 1, ackermann(m, n - 1));
+    fi
+}
+
+func es_primo(int n) : bool {
+    if n < 2 do return false; fi
+    int d = 2;
+    while d * d <= n do
+        if n % d == 0 do
+            return false;
+        fi
+        d += 1;
+    done
+    return true;
+}
+
+proc clasificar(int n) {
+    print(n, " es ");
+    if n < 0 do
+        println("negativo");
+    elif n == 0 do
+        println("cero");
+    elif n % 2 == 0 do
+        println("positivo par");
+    else
+        println("positivo impar");
+    fi
+}
+
+proc main() {
+    print("factorial: ");
+    for i in range(0, 11) do
+        print(factorial(i), " ");
+    done
+    println();
+
+    print("fibonacci: ");
+    for i in range(15) do
+        print(fibonacci(i), " ");
+    done
+    println();
+    println("fibonacci(90) = ", fibonacci(90));
+
+    println("mcd(1071, 462) = ", mcd(1071, 462));
+    println("ackermann(2, 3) = ", ackermann(2, 3));
+
+    // primos menores que 60 con break / continue
+    print("primos: ");
+    int n = 0;
+    while true do
+        n += 1;
+        if n >= 60 do
+            break;
+        fi
+        if not es_primo(n) do
+            continue;
+        fi
+        print(n, " ");
+    done
+    println();
+
+    // range con paso negativo
+    print("cuenta regresiva: ");
+    for k in range(10, 0, -2) do
+        print(k, " ");
+    done
+    println("despegue");
+
+    clasificar(-7);
+    clasificar(0);
+    clasificar(42);
+    clasificar(15);
+}

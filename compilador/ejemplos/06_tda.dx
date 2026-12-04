@@ -1,0 +1,155 @@
+// ============================================================
+// 06_tda.dx - Tipos de Datos Abstractos con struct:
+//   * Pila acotada (struct con arreglo) manipulada por puntero
+//   * Fracción con operaciones (structs por valor)
+//   * Cola dinámica (lista enlazada con new / free)
+// ============================================================
+
+// ------------------------------------------------ TDA Pila
+struct Pila {
+    array int datos[16];
+    int tope;
+};
+
+proc pila_apilar(Pila* p, int v) {
+    if p->tope >= 16 do
+        println("pila llena");
+        return;
+    fi
+    p->datos[p->tope] = v;
+    p->tope += 1;
+}
+
+func pila_desapilar(Pila* p) : int {
+    p->tope -= 1;
+    return p->datos[p->tope];
+}
+
+func pila_vacia(Pila* p) : bool {
+    return p->tope == 0;
+}
+
+// ------------------------------------------------ TDA Fracción
+struct Fraccion {
+    int num;
+    int den;
+};
+
+func mcd(int a, int b) : int {
+    a = abs(a);
+    b = abs(b);
+    while b != 0 do
+        int r = a % b;
+        a = b;
+        b = r;
+    done
+    return a;
+}
+
+proc simplificar(Fraccion* f) {
+    int g = mcd(f->num, f->den);
+    if g != 0 do
+        f->num /= g;
+        f->den /= g;
+    fi
+    if f->den < 0 do
+        f->num = -f->num;
+        f->den = -f->den;
+    fi
+}
+
+proc sumar(Fraccion a, Fraccion b, Fraccion* r) {
+    r->num = a.num * b.den + b.num * a.den;
+    r->den = a.den * b.den;
+    simplificar(r);
+}
+
+proc mostrar_fraccion(Fraccion f) {
+    print(f.num, "/", f.den);
+}
+
+// ------------------------------------------------ TDA Cola (lista enlazada)
+struct NodoCola {
+    int valor;
+    NodoCola* sig;
+};
+
+struct Cola {
+    NodoCola* frente;
+    NodoCola* fin;
+    int tam;
+};
+
+proc encolar(Cola* c, int v) {
+    NodoCola* n = new NodoCola;
+    n->valor = v;
+    if c->fin == null do
+        c->frente = n;
+    else
+        c->fin->sig = n;
+    fi
+    c->fin = n;
+    c->tam += 1;
+}
+
+func desencolar(Cola* c) : int {
+    NodoCola* n = c->frente;
+    int v = n->valor;
+    c->frente = n->sig;
+    if c->frente == null do c->fin = null; fi
+    c->tam -= 1;
+    free(n);
+    return v;
+}
+
+proc main() {
+    // Pila: invertir una secuencia y convertir a binario
+    Pila p;
+    for i in range(1, 8) do pila_apilar(&p, i * 10); done
+    print("pila (LIFO): ");
+    while not pila_vacia(&p) do
+        print(pila_desapilar(&p), " ");
+    done
+    println();
+
+    int n = 2026;
+    while n > 0 do
+        pila_apilar(&p, n % 2);
+        n /= 2;
+    done
+    print("2026 en binario: ");
+    while not pila_vacia(&p) do print(pila_desapilar(&p)); done
+    println();
+
+    // Fracciones: 1/2 + 1/3 + ... + 1/6
+    Fraccion total;
+    total.num = 0;
+    total.den = 1;
+    for k in range(2, 7) do
+        Fraccion t;
+        t.num = 1;
+        t.den = k;
+        Fraccion r;
+        sumar(total, t, &r);
+        total = r;          // asignación de structs (copia por valor)
+    done
+    print("1/2 + 1/3 + 1/4 + 1/5 + 1/6 = ");
+    mostrar_fraccion(total);
+    println();
+
+    // Cola dinámica (FIFO) con memoria del montículo
+    Cola c;
+    for i in range(1, 6) do encolar(&c, i * i); done
+    print("cola (FIFO), tamaño ", c.tam, ": ");
+    while c.tam > 0 do
+        print(desencolar(&c), " ");
+    done
+    println();
+    // la memoria liberada se reutiliza
+    NodoCola* a = new NodoCola;
+    NodoCola* b = new NodoCola;
+    println("nodos reutilizados de la lista libre: ", a != null and b != null,
+            "   sizeof(NodoCola) = ", sizeof(NodoCola), " bytes");
+    free(a);
+    free(b);
+}

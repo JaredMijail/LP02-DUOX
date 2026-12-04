@@ -1,0 +1,12 @@
+// CODIGO: 4
+// SALIDA: 0 0 0 1 0 2 1 0 1 1 1 2
+// SALIDA: [Error de ejecucion] linea 11: indice fuera de rango
+proc main() {
+    matrix int m[2][3];
+    for i in range(2) do
+        for j in range(3) do print(i, " ", j, " "); done
+    done
+    println();
+    int k = -1;
+    m[1][k] = 5;
+}
