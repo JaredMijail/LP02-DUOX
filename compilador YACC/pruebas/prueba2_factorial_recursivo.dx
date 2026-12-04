@@ -1,0 +1,21 @@
+// ============================================================================
+// PRUEBA 2: FACTORIAL RECURSIVO Y CONTROL DE MARCO DE PILA (BP)
+// Lenguaje: DUOXC (.dx) - Taller #02
+// ============================================================================
+
+func factorial(int n) : int {
+    if n <= 1 do
+        return 1;
+    else
+        return n * factorial(n - 1);
+    fi
+}
+
+proc main() {
+    int valor = 6;
+    int resultado = factorial(valor);
+    
+    println("Factorial de 6:");
+    print(resultado); // Resultado esperado: 720
+    println("");
+}

@@ -1,0 +1,24 @@
+// ============================================================================
+// PRUEBA 5: ARREGLOS, MATRICES Y BUCLES FOR/IN
+// Lenguaje: DUOXC (.dx) - Taller #02
+// ============================================================================
+
+proc main() {
+    array int fib[10];
+    fib[0] = 0;
+    fib[1] = 1;
+    
+    int i = 2;
+    while i < 10 do
+        fib[i] = fib[i - 1] + fib[i - 2];
+        i += 1;
+    done
+    
+    println("Serie de Fibonacci (Primeros 10 terminos):");
+    int val = 0;
+    for val in fib do
+        print(val);
+        print(" ");
+    done
+    println("");
+}

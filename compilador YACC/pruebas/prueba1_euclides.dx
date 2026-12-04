@@ -1,0 +1,23 @@
+// ============================================================================
+// PRUEBA 1: ALGORITMO DE EUCLIDES (Máximo Común Divisor - MCD)
+// Lenguaje: DUOXC (.dx) - Taller #02 (Requerimiento explícito)
+// ============================================================================
+
+func euclides_mcd(int a, int b) : int {
+    while b != 0 do
+        int temp = b;
+        b = a % b;
+        a = temp;
+    done
+    return a;
+}
+
+proc main() {
+    int num1 = 252;
+    int num2 = 105;
+    int mcd = euclides_mcd(num1, num2);
+    
+    println("MCD de 252 y 105:");
+    print(mcd); // Resultado esperado: 21
+    println("");
+}

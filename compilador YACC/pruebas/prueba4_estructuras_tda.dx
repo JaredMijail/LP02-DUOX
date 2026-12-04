@@ -1,0 +1,31 @@
+// ============================================================================
+// PRUEBA 4: TIPOS ABSTRACTOS DE DATOS (struct) Y PUNTEROS
+// Lenguaje: DUOXC (.dx) - Taller #02
+// ============================================================================
+
+struct Punto2D {
+    float x;
+    float y;
+};
+
+func area_rectangulo(struct Punto2D p1, struct Punto2D p2) : float {
+    float ancho = p2.x - p1.x;
+    float alto = p2.y - p1.y;
+    return ancho * alto;
+}
+
+proc main() {
+    struct Punto2D origen;
+    origen.x = 1.0;
+    origen.y = 2.0;
+    
+    struct Punto2D esquina;
+    struct Punto2D* ptr = &esquina;
+    ptr->x = 5.0;
+    ptr->y = 6.0;
+    
+    float area = area_rectangulo(origen, esquina);
+    println("Area del rectangulo:");
+    print(area); // Resultado esperado: (5.0 - 1.0) * (6.0 - 2.0) = 16.0
+    println("");
+}

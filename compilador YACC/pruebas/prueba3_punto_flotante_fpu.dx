@@ -1,0 +1,23 @@
+// ============================================================================
+// PRUEBA 3: ARITMÉTICA DE PUNTO FLOTANTE IEEE 754 Y POTENCIA (FPU)
+// Lenguaje: DUOXC (.dx) - Taller #02
+// ============================================================================
+
+#include "mate.inc"
+
+func calcular_hipotenusa(float a, float b) : float {
+    float a_cuadrado = a ** 2.0;
+    float b_cuadrado = b ** 2.0;
+    float suma = a_cuadrado + b_cuadrado;
+    return suma ** 0.5; // Raíz cuadrada vía FPU
+}
+
+proc main() {
+    float cateto1 = 3.0;
+    float cateto2 = 4.0;
+    float hipotenusa = calcular_hipotenusa(cateto1, cateto2);
+    
+    println("Hipotenusa de triangulo (3.0, 4.0):");
+    print(hipotenusa); // Resultado esperado: 5.0
+    println("");
+}
