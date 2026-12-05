@@ -1,40 +1,43 @@
 /*
- * tabla_simbolos.c - Implementación del Módulo de Tabla de Símbolos y Ámbitos
+ * tabla_simbolos.c - Implementacion del Modulo de Tabla de Simbolos y Ambitos
  * Sistema de Procesamiento del Lenguaje (SPL) - Lenguaje DUOXC (DX)
- * Arquitectura Destino: Máquina de Pila DUOX / DUOS de 64 bits
+ * Arquitectura Destino: Maquina de Pila DUOX / DUOS de 64 bits
  */
 
 #include "tabla_simbolos.h"
 
-/* --- Variables de Estado Global del Módulo --- */
+/* --- Registro persistente de tipos struct para el lexer (TOKEN_ID_TIPO) --- */
+#define MAX_TIPOS_STRUCT 256
+static char tipos_struct_nombres[MAX_TIPOS_STRUCT][64];
+static int num_tipos_struct = 0;
+
 static Scope *ambito_actual = NULL;
 static int contador_nivel_ambito = 0;
-static unsigned int direccion_global_actual = 0x1000; /* Dirección Base RAM en DUOX */
-
-/* --- Inicialización y Destrucción --- */
 
 void inicializar_tabla_simbolos(void) {
+    destruir_tabla_simbolos();
     contador_nivel_ambito = 0;
-    direccion_global_actual = 0x1000;
-    ambito_actual = NULL;
-    
-    /* Crear el Ámbito Global (Nivel 0) */
-    entrar_ambito();
+    num_tipos_struct = 0;
+    entrar_ambito(); /* Nivel 0: ambito global */
 }
 
 static void liberar_lista_simbolos(Symbol *head) {
     while (head != NULL) {
         Symbol *temp = head;
         head = head->siguiente;
-        
-        /* Liberar lista de parámetros si aplica */
+
         ParametroNodo *p = temp->parametros;
         while (p != NULL) {
-            ParametroNodo *p_temp = p;
+            ParametroNodo *pt = p;
             p = p->siguiente;
-            free(p_temp);
+            free(pt);
         }
-        
+        CampoStruct *c = temp->campos;
+        while (c != NULL) {
+            CampoStruct *ct = c;
+            c = c->siguiente;
+            free(ct);
+        }
         free(temp);
     }
 }
@@ -45,276 +48,460 @@ void destruir_tabla_simbolos(void) {
     }
 }
 
-/* --- Gestión de Ámbitos --- */
-
 void entrar_ambito(void) {
-    Scope *nuevo_ambito = (Scope*) malloc(sizeof(Scope));
-    if (!nuevo_ambito) {
-        fprintf(stderr, "[ERROR FATAL] Memoria insuficiente para crear ámbito.\n");
+    Scope *nuevo = (Scope *)malloc(sizeof(Scope));
+    if (!nuevo) {
+        fprintf(stderr, "[ERROR FATAL] Memoria insuficiente para crear ambito.\n");
         exit(EXIT_FAILURE);
     }
-    
-    nuevo_ambito->nivel = contador_nivel_ambito++;
-    nuevo_ambito->simbolos = NULL;
-    nuevo_ambito->offset_local_actual = 0; /* Reinicia en 0 para cada nuevo frame de función */
-    nuevo_ambito->padre = ambito_actual;
-    
-    ambito_actual = nuevo_ambito;
+    nuevo->nivel = contador_nivel_ambito++;
+    nuevo->simbolos = NULL;
+    if (ambito_actual && ambito_actual->nivel >= 1) {
+        /* Bloques internos heredan el desplazamiento del marco de la rutina */
+        nuevo->offset_marco_actual = ambito_actual->offset_marco_actual;
+        nuevo->tamano_marco_max = ambito_actual->tamano_marco_max;
+    } else {
+        /* Global o inicio de marco: offset +0 guarda FP del llamador */
+        nuevo->offset_marco_actual = 8;
+        nuevo->tamano_marco_max = 8;
+    }
+    nuevo->padre = ambito_actual;
+    ambito_actual = nuevo;
+}
+
+void entrar_ambito_rutina(void) {
+    Scope *nuevo = (Scope *)malloc(sizeof(Scope));
+    if (!nuevo) {
+        fprintf(stderr, "[ERROR FATAL] Memoria insuficiente para crear ambito de rutina.\n");
+        exit(EXIT_FAILURE);
+    }
+    nuevo->nivel = contador_nivel_ambito++;
+    nuevo->simbolos = NULL;
+    nuevo->offset_marco_actual = 8; /* +0..+7 reservado para enlace dinamico (caller dx_FP) */
+    nuevo->tamano_marco_max = 8;
+    nuevo->padre = ambito_actual;
+    ambito_actual = nuevo;
 }
 
 void salir_ambito(void) {
     if (ambito_actual == NULL) return;
-    
-    Scope *ambito_a_eliminar = ambito_actual;
-    ambito_actual = ambito_actual->padre;
+    Scope *saliente = ambito_actual;
+    ambito_actual = saliente->padre;
     contador_nivel_ambito--;
-    
-    liberar_lista_simbolos(ambito_a_eliminar->simbolos);
-    free(ambito_a_eliminar);
+    if (ambito_actual && ambito_actual->nivel >= 1) {
+        if (saliente->tamano_marco_max > ambito_actual->tamano_marco_max) {
+            ambito_actual->tamano_marco_max = saliente->tamano_marco_max;
+        }
+        if (saliente->offset_marco_actual > ambito_actual->offset_marco_actual) {
+            ambito_actual->offset_marco_actual = saliente->offset_marco_actual;
+        }
+    }
+    liberar_lista_simbolos(saliente->simbolos);
+    free(saliente);
 }
 
 int obtener_nivel_ambito_actual(void) {
     return ambito_actual ? ambito_actual->nivel : 0;
 }
 
-/* --- Creación de Objetos Tipo --- */
+Scope *obtener_ambito_actual(void) {
+    return ambito_actual;
+}
+
+/* --- Construccion de Tipos --- */
 
 Tipo crear_tipo_primitivo(TipoBase base) {
     Tipo t;
+    memset(&t, 0, sizeof(t));
     t.base = base;
-    t.nivel_puntero = 0;
-    t.nombre_struct[0] = '\0';
-    t.num_dimensiones = 0;
-    t.tamano_bytes = 8; /* Palabra nativa de 64 bits en DUOX */
+    t.elem_base = TIPO_DESCONOCIDO;
+    t.tamano_bytes = (base == TIPO_VOID) ? 0 : 8;
     return t;
 }
 
-Tipo crear_tipo_puntero(Tipo tipo_base, int nivel_puntero) {
+Tipo crear_tipo_puntero(Tipo tipo_base, int incremento_ptr) {
     Tipo t = tipo_base;
-    t.nivel_puntero = nivel_puntero;
-    t.tamano_bytes = 8; /* Todo puntero ocupa 8 bytes en arquitectura de 64 bits */
+    t.nivel_puntero += incremento_ptr;
+    t.tamano_bytes = 8; /* Todo puntero ocupa 1 palabra de 64 bits */
     return t;
 }
 
 Tipo crear_tipo_struct(const char *nombre_struct) {
     Tipo t;
+    memset(&t, 0, sizeof(t));
     t.base = TIPO_STRUCT;
-    t.nivel_puntero = 0;
-    strncpy(t.nombre_struct, nombre_struct, 63);
+    t.elem_base = TIPO_DESCONOCIDO;
+    strncpy(t.nombre_struct, nombre_struct ? nombre_struct : "", 63);
     t.nombre_struct[63] = '\0';
-    t.num_dimensiones = 0;
-    t.tamano_bytes = 8; /* Tamaño por defecto o calculado en análisis semántico */
+    Symbol *st = buscar_struct(t.nombre_struct);
+    t.tamano_bytes = (st && st->tamano_struct > 0) ? st->tamano_struct : 8;
     return t;
 }
 
-/* --- Direccionamiento y Offsets DUOX --- */
-
-int obtener_siguiente_offset_local(size_t tamano_bytes) {
-    if (!ambito_actual) return -8;
-    /* Redondear a múltiplo de 8 bytes (palabra de 64 bits) */
-    size_t tamano_alineado = ((tamano_bytes + 7) / 8) * 8;
-    if (tamano_alineado == 0) tamano_alineado = 8;
-    
-    ambito_actual->offset_local_actual -= (int)tamano_alineado;
-    return ambito_actual->offset_local_actual;
+Tipo crear_tipo_array(Tipo elem, int cap) {
+    Tipo t;
+    memset(&t, 0, sizeof(t));
+    t.base = TIPO_ARRAY;
+    t.elem_base = elem.base;
+    strncpy(t.elem_struct, elem.nombre_struct, 63);
+    t.num_dimensiones = 1;
+    t.dimensiones[0] = cap;
+    size_t elem_sz = calcular_tamano_tipo(elem);
+    if (elem_sz == 0) elem_sz = 8;
+    /* Encabezado [capacidad | longitud] (16 bytes) + cap * elem_sz */
+    t.tamano_bytes = 16 + (size_t)(cap > 0 ? cap : 1) * elem_sz;
+    return t;
 }
 
-unsigned int obtener_siguiente_direccion_global(size_t tamano_bytes) {
-    size_t tamano_alineado = ((tamano_bytes + 7) / 8) * 8;
-    if (tamano_alineado == 0) tamano_alineado = 8;
-    
-    unsigned int dir_asignada = direccion_global_actual;
-    direccion_global_actual += (unsigned int)tamano_alineado;
-    return dir_asignada;
+Tipo crear_tipo_matrix(Tipo elem, int filas, int cols) {
+    Tipo t;
+    memset(&t, 0, sizeof(t));
+    t.base = TIPO_MATRIX;
+    t.elem_base = elem.base;
+    strncpy(t.elem_struct, elem.nombre_struct, 63);
+    t.num_dimensiones = 2;
+    t.dimensiones[0] = filas;
+    t.dimensiones[1] = cols;
+    size_t elem_sz = calcular_tamano_tipo(elem);
+    if (elem_sz == 0) elem_sz = 8;
+    /* Encabezado [filas | columnas] (16 bytes) + filas * cols * elem_sz */
+    t.tamano_bytes = 16 + (size_t)(filas > 0 ? filas : 1) * (size_t)(cols > 0 ? cols : 1) * elem_sz;
+    return t;
 }
 
-/* --- Inserción de Símbolos --- */
+Tipo crear_tipo_error(void) {
+    return crear_tipo_primitivo(TIPO_ERROR);
+}
 
-static Symbol* crear_simbolo_base(const char *nombre, CategoriaSimbolo cat, Tipo tipo) {
-    Symbol *sym = (Symbol*) malloc(sizeof(Symbol));
+size_t calcular_tamano_tipo(Tipo t) {
+    if (t.nivel_puntero > 0) return 8;
+    if (t.base == TIPO_VOID) return 0;
+    if (t.base == TIPO_STRUCT) {
+        Symbol *st = buscar_struct(t.nombre_struct);
+        if (st && st->tamano_struct > 0) return st->tamano_struct;
+        return t.tamano_bytes > 0 ? t.tamano_bytes : 8;
+    }
+    if (t.base == TIPO_ARRAY || t.base == TIPO_MATRIX) {
+        return t.tamano_bytes > 0 ? t.tamano_bytes : 24;
+    }
+    return 8;
+}
+
+bool tipos_iguales(Tipo a, Tipo b) {
+    if (a.base == TIPO_ERROR || b.base == TIPO_ERROR) return true;
+    if (a.nivel_puntero != b.nivel_puntero) return false;
+    if (a.base != b.base) return false;
+    if (a.base == TIPO_STRUCT) {
+        return strcmp(a.nombre_struct, b.nombre_struct) == 0;
+    }
+    if (a.base == TIPO_ARRAY || a.base == TIPO_MATRIX) {
+        return a.elem_base == b.elem_base;
+    }
+    return true;
+}
+
+bool es_tipo_numerico(Tipo t) {
+    if (t.base == TIPO_ERROR) return true;
+    if (t.nivel_puntero > 0) return false;
+    return (t.base == TIPO_INT || t.base == TIPO_FLOAT || t.base == TIPO_CHAR);
+}
+
+bool es_tipo_entero(Tipo t) {
+    if (t.base == TIPO_ERROR) return true;
+    if (t.nivel_puntero > 0) return false;
+    return (t.base == TIPO_INT || t.base == TIPO_CHAR || t.base == TIPO_BOOL);
+}
+
+bool es_tipo_asignable(Tipo destino, Tipo origen) {
+    if (destino.base == TIPO_ERROR || origen.base == TIPO_ERROR) return true;
+    if (tipos_iguales(destino, origen)) return true;
+    if (destino.nivel_puntero > 0 && origen.nivel_puntero > 0) {
+        return (destino.base == TIPO_VOID || origen.base == TIPO_VOID);
+    }
+    if (destino.nivel_puntero > 0 && origen.base == TIPO_VOID && origen.nivel_puntero == 1) {
+        return true;
+    }
+    if (destino.nivel_puntero == 0 && origen.nivel_puntero == 0) {
+        if ((destino.base == TIPO_INT || destino.base == TIPO_CHAR || destino.base == TIPO_BOOL) &&
+            (origen.base == TIPO_INT || origen.base == TIPO_CHAR || origen.base == TIPO_BOOL)) {
+            return true;
+        }
+        if (destino.base == TIPO_FLOAT && es_tipo_entero(origen)) return true;
+        if (destino.base == TIPO_INT && origen.base == TIPO_FLOAT) return true;
+    }
+    return false;
+}
+
+const char *tipo_a_str(Tipo t, char *buf, size_t cap) {
+    const char *base_s = "unknown";
+    switch (t.base) {
+        case TIPO_INT:    base_s = "int"; break;
+        case TIPO_FLOAT:  base_s = "float"; break;
+        case TIPO_CHAR:   base_s = "char"; break;
+        case TIPO_BOOL:   base_s = "bool"; break;
+        case TIPO_STRING: base_s = "string"; break;
+        case TIPO_VOID:   base_s = "void"; break;
+        case TIPO_STRUCT: base_s = t.nombre_struct[0] ? t.nombre_struct : "struct"; break;
+        case TIPO_ARRAY:  base_s = "array"; break;
+        case TIPO_MATRIX: base_s = "matrix"; break;
+        case TIPO_ERROR:  base_s = "<error>"; break;
+        default:          base_s = "unknown"; break;
+    }
+    snprintf(buf, cap, "%s", base_s);
+    for (int i = 0; i < t.nivel_puntero && strlen(buf) + 2 < cap; i++) {
+        strcat(buf, "*");
+    }
+    return buf;
+}
+
+/* --- Slots en Marco de Activacion --- */
+
+int asignar_slot_marco(size_t tamano_bytes) {
+    if (!ambito_actual || ambito_actual->nivel == 0) return 0;
+    size_t alineado = ((tamano_bytes + 7) / 8) * 8;
+    if (alineado == 0) alineado = 8;
+    int off = ambito_actual->offset_marco_actual;
+    ambito_actual->offset_marco_actual += (int)alineado;
+    if (ambito_actual->offset_marco_actual > ambito_actual->tamano_marco_max) {
+        ambito_actual->tamano_marco_max = ambito_actual->offset_marco_actual;
+    }
+    return off;
+}
+
+int obtener_tamano_marco_actual(void) {
+    return ambito_actual ? ambito_actual->tamano_marco_max : 8;
+}
+
+/* --- Insercion de Simbolos --- */
+
+static Symbol *crear_simbolo_base(const char *nombre, CategoriaSimbolo cat, Tipo tipo) {
+    Symbol *sym = (Symbol *)calloc(1, sizeof(Symbol));
     if (!sym) {
-        fprintf(stderr, "[ERROR FATAL] Memoria insuficiente para crear símbolo '%s'.\n", nombre);
+        fprintf(stderr, "[ERROR FATAL] Memoria insuficiente para simbolo '%s'.\n", nombre);
         exit(EXIT_FAILURE);
     }
-    
     strncpy(sym->nombre, nombre, 63);
     sym->nombre[63] = '\0';
     sym->categoria = cat;
     sym->tipo = tipo;
-    sym->nivel_ambito = ambito_actual->nivel;
-    sym->es_global = (ambito_actual->nivel == 0);
-    sym->parametros = NULL;
-    sym->num_parametros = 0;
-    sym->siguiente = NULL;
-    
-    if (sym->es_global) {
-        sym->direccion_ram = obtener_siguiente_direccion_global(tipo.tamano_bytes);
-        sym->offset_bp = 0;
-    } else {
-        sym->direccion_ram = 0;
-        if (cat == SIMBOLO_PARAMETRO) {
-            /* Los parámetros se encuentran sobre BP (+16, +24...) */
-            sym->offset_bp = 16 + (ambito_actual->offset_local_actual >= 0 ? 0 : 0); 
-        } else {
-            sym->offset_bp = obtener_siguiente_offset_local(tipo.tamano_bytes);
-        }
+    sym->nivel_ambito = ambito_actual ? ambito_actual->nivel : 0;
+    sym->es_global = (sym->nivel_ambito == 0);
+
+    if (cat == SIMBOLO_FUNC || cat == SIMBOLO_PROC) {
+        snprintf(sym->etiqueta, sizeof(sym->etiqueta), "dx_f_%s", sym->nombre);
+        sym->es_global = true;
+    } else if (sym->es_global) {
+        snprintf(sym->etiqueta, sizeof(sym->etiqueta), "dx_g_%s", sym->nombre);
+    } else if (cat == SIMBOLO_VAR || cat == SIMBOLO_PARAMETRO) {
+        size_t sz = calcular_tamano_tipo(tipo);
+        sym->offset_marco = asignar_slot_marco(sz);
     }
-    
-    /* Insertar al inicio de la lista del ámbito actual */
+
     sym->siguiente = ambito_actual->simbolos;
     ambito_actual->simbolos = sym;
-    
     return sym;
 }
 
-Symbol* insertar_variable(const char *nombre, Tipo tipo) {
+Symbol *insertar_variable(const char *nombre, Tipo tipo) {
     if (buscar_simbolo_ambito_actual(nombre) != NULL) {
-        fprintf(stderr, "[ERROR SEMÁNTICO] Redeclaración de variable '%s' en el mismo ámbito.\n", nombre);
         return NULL;
     }
     return crear_simbolo_base(nombre, SIMBOLO_VAR, tipo);
 }
 
-Symbol* insertar_parametro(const char *nombre, Tipo tipo) {
+Symbol *insertar_parametro(const char *nombre, Tipo tipo) {
     if (buscar_simbolo_ambito_actual(nombre) != NULL) {
-        fprintf(stderr, "[ERROR SEMÁNTICO] Redeclaración del parámetro '%s'.\n", nombre);
         return NULL;
     }
     return crear_simbolo_base(nombre, SIMBOLO_PARAMETRO, tipo);
 }
 
-Symbol* insertar_funcion(const char *nombre, Tipo tipo_retorno) {
+Symbol *insertar_funcion(const char *nombre, Tipo tipo_retorno, bool es_interrupt) {
     if (buscar_simbolo(nombre) != NULL) {
-        fprintf(stderr, "[ERROR SEMÁNTICO] Redeclaración de función o identificador '%s'.\n", nombre);
         return NULL;
     }
-    return crear_simbolo_base(nombre, SIMBOLO_FUNC, tipo_retorno);
+    Symbol *s = crear_simbolo_base(nombre, SIMBOLO_FUNC, tipo_retorno);
+    s->es_interrupt = es_interrupt;
+    return s;
 }
 
-Symbol* insertar_procedimiento(const char *nombre) {
+Symbol *insertar_procedimiento(const char *nombre, bool es_interrupt) {
     if (buscar_simbolo(nombre) != NULL) {
-        fprintf(stderr, "[ERROR SEMÁNTICO] Redeclaración de procedimiento o identificador '%s'.\n", nombre);
         return NULL;
     }
-    return crear_simbolo_base(nombre, SIMBOLO_PROC, crear_tipo_primitivo(TIPO_VOID));
+    Symbol *s = crear_simbolo_base(nombre, SIMBOLO_PROC, crear_tipo_primitivo(TIPO_VOID));
+    s->es_interrupt = es_interrupt;
+    return s;
 }
 
-Symbol* registrar_tipo_struct(const char *nombre_struct) {
-    if (buscar_simbolo(nombre_struct) != NULL) {
-        fprintf(stderr, "[ERROR SEMÁNTICO] Nombre de tipo 'struct %s' ya registrado previamente.\n", nombre_struct);
-        return NULL;
-    }
-    Tipo tipo_struct = crear_tipo_struct(nombre_struct);
-    return crear_simbolo_base(nombre_struct, SIMBOLO_STRUCT_TIPO, tipo_struct);
-}
-
-void agregar_parametro_a_funcion(Symbol *func, const char *nombre_param, Tipo tipo_param) {
-    if (!func || (func->categoria != SIMBOLO_FUNC && func->categoria != SIMBOLO_PROC)) return;
-    
-    ParametroNodo *nuevo_param = (ParametroNodo*) malloc(sizeof(ParametroNodo));
-    strncpy(nuevo_param->nombre, nombre_param, 63);
-    nuevo_param->nombre[63] = '\0';
-    nuevo_param->tipo = tipo_param;
-    nuevo_param->siguiente = NULL;
-    
-    if (func->parametros == NULL) {
-        func->parametros = nuevo_param;
-    } else {
-        ParametroNodo *curr = func->parametros;
-        while (curr->siguiente != NULL) {
-            curr = curr->siguiente;
+Symbol *registrar_tipo_struct(const char *nombre_struct, bool con_cuerpo) {
+    /* Registrar nombre para que el analizador lexico devuelva TOKEN_ID_TIPO */
+    bool ya_en_lex = false;
+    for (int i = 0; i < num_tipos_struct; i++) {
+        if (strcmp(tipos_struct_nombres[i], nombre_struct) == 0) {
+            ya_en_lex = true;
+            break;
         }
-        curr->siguiente = nuevo_param;
+    }
+    if (!ya_en_lex && num_tipos_struct < MAX_TIPOS_STRUCT) {
+        strncpy(tipos_struct_nombres[num_tipos_struct], nombre_struct, 63);
+        tipos_struct_nombres[num_tipos_struct][63] = '\0';
+        num_tipos_struct++;
+    }
+
+    Symbol *existente = buscar_struct(nombre_struct);
+    if (existente) {
+        if (con_cuerpo && existente->struct_definido) {
+            return NULL; /* Redefinicion */
+        }
+        if (con_cuerpo) existente->struct_definido = true;
+        return existente;
+    }
+
+    /* Guardar struct en ambito global */
+    Scope *saved = ambito_actual;
+    Scope *global_sc = ambito_actual;
+    while (global_sc && global_sc->padre) global_sc = global_sc->padre;
+    ambito_actual = global_sc;
+
+    Tipo t = crear_tipo_struct(nombre_struct);
+    Symbol *st = crear_simbolo_base(nombre_struct, SIMBOLO_STRUCT_TIPO, t);
+    st->struct_definido = con_cuerpo;
+    st->tamano_struct = 0;
+
+    ambito_actual = saved;
+    return st;
+}
+
+void agregar_parametro_a_funcion(Symbol *func, const char *nombre_param, Tipo tipo_param, int offset_marco) {
+    if (!func || (func->categoria != SIMBOLO_FUNC && func->categoria != SIMBOLO_PROC)) return;
+    ParametroNodo *nuevo = (ParametroNodo *)calloc(1, sizeof(ParametroNodo));
+    strncpy(nuevo->nombre, nombre_param, 63);
+    nuevo->nombre[63] = '\0';
+    nuevo->tipo = tipo_param;
+    nuevo->offset_marco = offset_marco;
+    if (func->parametros == NULL) {
+        func->parametros = nuevo;
+    } else {
+        ParametroNodo *c = func->parametros;
+        while (c->siguiente) c = c->siguiente;
+        c->siguiente = nuevo;
     }
     func->num_parametros++;
 }
 
-/* --- Búsqueda de Símbolos --- */
+CampoStruct *agregar_campo_a_struct(Symbol *st, const char *nombre_campo, Tipo tipo_campo) {
+    if (!st || st->categoria != SIMBOLO_STRUCT_TIPO) return NULL;
+    if (buscar_campo_en_struct(st, nombre_campo) != NULL) return NULL;
+    CampoStruct *nuevo = (CampoStruct *)calloc(1, sizeof(CampoStruct));
+    strncpy(nuevo->nombre, nombre_campo, 63);
+    nuevo->nombre[63] = '\0';
+    nuevo->tipo = tipo_campo;
+    nuevo->offset_bytes = (int)st->tamano_struct;
+    size_t sz = calcular_tamano_tipo(tipo_campo);
+    if (sz == 0) sz = 8;
+    st->tamano_struct += sz;
+    st->tipo.tamano_bytes = st->tamano_struct;
+    st->num_campos++;
+    if (st->campos == NULL) {
+        st->campos = nuevo;
+    } else {
+        CampoStruct *c = st->campos;
+        while (c->siguiente) c = c->siguiente;
+        c->siguiente = nuevo;
+    }
+    return nuevo;
+}
 
-Symbol* buscar_simbolo(const char *nombre) {
-    Scope *curr_scope = ambito_actual;
-    while (curr_scope != NULL) {
-        Symbol *sym = curr_scope->simbolos;
-        while (sym != NULL) {
-            if (strcmp(sym->nombre, nombre) == 0) {
-                return sym;
-            }
-            sym = sym->siguiente;
-        }
-        curr_scope = curr_scope->padre;
+CampoStruct *buscar_campo_en_struct(Symbol *st, const char *nombre_campo) {
+    if (!st) return NULL;
+    CampoStruct *c = st->campos;
+    while (c) {
+        if (strcmp(c->nombre, nombre_campo) == 0) return c;
+        c = c->siguiente;
     }
     return NULL;
 }
 
-Symbol* buscar_simbolo_ambito_actual(const char *nombre) {
-    if (ambito_actual == NULL) return NULL;
-    
-    Symbol *sym = ambito_actual->simbolos;
-    while (sym != NULL) {
-        if (strcmp(sym->nombre, nombre) == 0) {
-            return sym;
+Symbol *buscar_simbolo(const char *nombre) {
+    Scope *sc = ambito_actual;
+    while (sc != NULL) {
+        Symbol *s = sc->simbolos;
+        while (s != NULL) {
+            if (strcmp(s->nombre, nombre) == 0 && s->categoria != SIMBOLO_STRUCT_TIPO) {
+                return s;
+            }
+            s = s->siguiente;
         }
-        sym = sym->siguiente;
+        sc = sc->padre;
+    }
+    return NULL;
+}
+
+Symbol *buscar_simbolo_ambito_actual(const char *nombre) {
+    if (!ambito_actual) return NULL;
+    Symbol *s = ambito_actual->simbolos;
+    while (s != NULL) {
+        if (strcmp(s->nombre, nombre) == 0) return s;
+        s = s->siguiente;
+    }
+    return NULL;
+}
+
+Symbol *buscar_struct(const char *nombre) {
+    Scope *sc = ambito_actual;
+    while (sc != NULL) {
+        Symbol *s = sc->simbolos;
+        while (s != NULL) {
+            if (strcmp(s->nombre, nombre) == 0 && s->categoria == SIMBOLO_STRUCT_TIPO) {
+                return s;
+            }
+            s = s->siguiente;
+        }
+        sc = sc->padre;
     }
     return NULL;
 }
 
 bool es_tipo_registrado(const char *nombre) {
-    Symbol *sym = buscar_simbolo(nombre);
-    return (sym != NULL && sym->categoria == SIMBOLO_STRUCT_TIPO);
+    for (int i = 0; i < num_tipos_struct; i++) {
+        if (strcmp(tipos_struct_nombres[i], nombre) == 0) return true;
+    }
+    return buscar_struct(nombre) != NULL;
 }
 
-/* --- Impresión / Depuración de la Tabla --- */
-
-void imprimir_tabla_simbolos(void) {
-    printf("\n============== TABLA DE SÍMBOLOS DUOXC (ÁMBITO ACTUAL: %d) ==============\n",
-           obtener_nivel_ambito_actual());
-    printf("%-20s %-15s %-12s %-10s %-12s %-12s\n", 
-           "Nombre", "Categoría", "Tipo", "Ámbito", "Es Global", "Dirección/Offset");
-    printf("----------------------------------------------------------------------------------\n");
-    
-    Scope *curr_scope = ambito_actual;
-    while (curr_scope != NULL) {
-        Symbol *sym = curr_scope->simbolos;
-        while (sym != NULL) {
-            const char *cat_str = "DESCONOCIDO";
-            switch (sym->categoria) {
-                case SIMBOLO_VAR: cat_str = "VARIABLE"; break;
-                case SIMBOLO_PARAMETRO: cat_str = "PARAMETRO"; break;
-                case SIMBOLO_FUNC: cat_str = "FUNCION"; break;
-                case SIMBOLO_PROC: cat_str = "PROCEDIMIENTO"; break;
-                case SIMBOLO_STRUCT_TIPO: cat_str = "TIPO_STRUCT"; break;
-                case SIMBOLO_CAMPO_STRUCT: cat_str = "CAMPO_STRUCT"; break;
+void imprimir_tabla_simbolos(FILE *out) {
+    fprintf(out, "\n============== TABLA DE SIMBOLOS DUOXC ==============\n");
+    fprintf(out, "%-20s %-14s %-12s %-8s %-14s\n",
+            "Nombre", "Categoria", "Tipo", "Ambito", "Ubicacion");
+    fprintf(out, "---------------------------------------------------------------------\n");
+    Scope *sc = ambito_actual;
+    while (sc) {
+        Symbol *s = sc->simbolos;
+        while (s) {
+            char tbuf[32], loc[32];
+            const char *cat = "?";
+            switch (s->categoria) {
+                case SIMBOLO_VAR: cat = "VARIABLE"; break;
+                case SIMBOLO_PARAMETRO: cat = "PARAMETRO"; break;
+                case SIMBOLO_FUNC: cat = "FUNCION"; break;
+                case SIMBOLO_PROC: cat = "PROCEDIMIENTO"; break;
+                case SIMBOLO_STRUCT_TIPO: cat = "STRUCT"; break;
+                case SIMBOLO_CAMPO_STRUCT: cat = "CAMPO"; break;
             }
-            
-            const char *tipo_str = "INT";
-            switch (sym->tipo.base) {
-                case TIPO_INT: tipo_str = "int"; break;
-                case TIPO_FLOAT: tipo_str = "float"; break;
-                case TIPO_CHAR: tipo_str = "char"; break;
-                case TIPO_BOOL: tipo_str = "bool"; break;
-                case TIPO_STRING: tipo_str = "string"; break;
-                case TIPO_VOID: tipo_str = "void"; break;
-                case TIPO_STRUCT: tipo_str = sym->tipo.nombre_struct; break;
-                case TIPO_ARRAY: tipo_str = "array"; break;
-                case TIPO_MATRIX: tipo_str = "matrix"; break;
-                default: tipo_str = "unknown"; break;
-            }
-            
-            char loc_str[32];
-            if (sym->es_global) {
-                snprintf(loc_str, sizeof(loc_str), "RAM 0x%04X", sym->direccion_ram);
+            tipo_a_str(s->tipo, tbuf, sizeof(tbuf));
+            if (s->categoria == SIMBOLO_STRUCT_TIPO) {
+                snprintf(loc, sizeof(loc), "%zu B", s->tamano_struct);
+            } else if (s->es_global) {
+                snprintf(loc, sizeof(loc), "%s", s->etiqueta);
             } else {
-                snprintf(loc_str, sizeof(loc_str), "BP%+d", sym->offset_bp);
+                snprintf(loc, sizeof(loc), "FP+%d", s->offset_marco);
             }
-            
-            printf("%-20s %-15s %-12s %-10d %-12s %-12s\n",
-                   sym->nombre, cat_str, tipo_str, sym->nivel_ambito,
-                   sym->es_global ? "SI" : "NO", loc_str);
-                   
-            sym = sym->siguiente;
+            fprintf(out, "%-20s %-14s %-12s %-8d %-14s\n",
+                    s->nombre, cat, tbuf, s->nivel_ambito, loc);
+            s = s->siguiente;
         }
-        curr_scope = curr_scope->padre;
+        sc = sc->padre;
     }
-    printf("================================--------------------------------------------------\n\n");
+    fprintf(out, "=====================================================================\n");
 }

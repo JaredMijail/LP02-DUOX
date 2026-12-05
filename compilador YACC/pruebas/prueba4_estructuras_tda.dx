@@ -1,5 +1,5 @@
 // ============================================================================
-// PRUEBA 4: TIPOS ABSTRACTOS DE DATOS (struct) Y PUNTEROS
+// PRUEBA 4: TIPOS ABSTRACTOS DE DATOS (struct), PUNTEROS Y TOKEN ID_TIPO
 // Lenguaje: DUOXC (.dx) - Taller #02
 // ============================================================================
 
@@ -15,17 +15,16 @@ func area_rectangulo(struct Punto2D p1, struct Punto2D p2) : float {
 }
 
 proc main() {
-    struct Punto2D origen;
+    Punto2D origen;
     origen.x = 1.0;
     origen.y = 2.0;
-    
-    struct Punto2D esquina;
-    struct Punto2D* ptr = &esquina;
+
+    Punto2D esquina;
+    Punto2D* ptr = &esquina;
     ptr->x = 5.0;
     ptr->y = 6.0;
-    
+
     float area = area_rectangulo(origen, esquina);
     println("Area del rectangulo:");
-    print(area); // Resultado esperado: (5.0 - 1.0) * (6.0 - 2.0) = 16.0
-    println("");
+    println(area); // Resultado esperado: (5.0 - 1.0) * (6.0 - 2.0) = 16.000000
 }

@@ -3,44 +3,27 @@
 #include <stdlib.h>
 #include <string.h>
 #include "tabla_simbolos.h"
+#include "ast.h"
 
 extern int yylex(void);
 extern int yylineno;
 extern char *yytext;
+extern int total_errores;
 void yyerror(const char *s);
 
-/* Contador global de etiquetas para saltos */
-static int label_counter = 0;
-int nuevo_label(void) { return ++label_counter; }
-
-/* Emisión simple de código ensamblador DUOX */
-void emitir(const char *op, const char *arg) {
-    if (arg && strlen(arg) > 0) {
-        printf("    %-15s %s\n", op, arg);
-    } else {
-        printf("    %s\n", op);
-    }
-}
-
-void emitir_label(int lbl) {
-    printf("L%d:\n", lbl);
-}
-
-void emitir_nombre_label(const char *name) {
-    printf("%s:\n", name);
-}
-
+ASTNode *raiz_ast = NULL;
 %}
 
-/* Declaración de la unión semántica */
 %union {
-    int ival;
+    long long ival;
     double fval;
     char *sval;
-    int label;
+    int opval;
+    Tipo tipo;
+    ASTNode *node;
 }
 
-/* --- TOKENS (Iniciando en 258 para interoperabilidad con Bison/Yacc) --- */
+/* --- TOKENS (Iniciando en 258 para interoperabilidad Bison/Yacc) --- */
 
 /* Palabras clave */
 %token TOKEN_KW_IF TOKEN_KW_ELIF TOKEN_KW_ELSE TOKEN_KW_FI
@@ -48,7 +31,7 @@ void emitir_nombre_label(const char *name) {
 %token TOKEN_KW_BREAK TOKEN_KW_CONTINUE TOKEN_KW_RETURN TOKEN_KW_HALT
 %token TOKEN_KW_INT TOKEN_KW_FLOAT TOKEN_KW_CHAR TOKEN_KW_BOOL TOKEN_KW_STRING TOKEN_KW_VOID
 %token TOKEN_KW_STRUCT TOKEN_KW_ARRAY TOKEN_KW_MATRIX
-%token TOKEN_KW_TRUE TOKEN_KW_FALSE TOKEN_KW_NULL
+%token <ival> TOKEN_KW_TRUE TOKEN_KW_FALSE TOKEN_KW_NULL
 %token TOKEN_KW_PRINT TOKEN_KW_PRINTLN TOKEN_KW_INPUT
 %token TOKEN_KW_FUNC TOKEN_KW_PROC TOKEN_KW_ASM TOKEN_KW_INTERRUPT
 %token TOKEN_KW_AND TOKEN_KW_OR TOKEN_KW_NOT TOKEN_KW_NEW TOKEN_KW_FREE TOKEN_KW_SIZEOF
@@ -58,16 +41,16 @@ void emitir_nombre_label(const char *name) {
 %token <ival> TOKEN_LIT_INT TOKEN_LIT_HEX TOKEN_LIT_BIN TOKEN_LIT_CHAR
 %token <fval> TOKEN_LIT_FLOAT
 
-/* Operadores de Asignación y Puntuación */
+/* Operadores y Delimitadores */
 %token TOKEN_OP_ASSIGN TOKEN_OP_PLUS_EQ TOKEN_OP_MINUS_EQ TOKEN_OP_MUL_EQ TOKEN_OP_DIV_EQ TOKEN_OP_MOD_EQ
-%token TOKEN_OP_LOR TOKEN_OP_LAND TOKEN_OP_BOR TOKEN_OP_BXOR TOKEN_OP_BAND
+%token TOKEN_OP_LOR TOKEN_OP_LAND TOKEN_OP_BOR TOKEN_OP_BXOR
 %token TOKEN_OP_EQ TOKEN_OP_NEQ TOKEN_OP_LT TOKEN_OP_GT TOKEN_OP_LE TOKEN_OP_GE
 %token TOKEN_OP_SHL TOKEN_OP_SHR TOKEN_OP_PLUS TOKEN_OP_MINUS TOKEN_OP_MUL TOKEN_OP_DIV TOKEN_OP_MOD
 %token TOKEN_OP_POW TOKEN_OP_LNOT TOKEN_OP_BNOT TOKEN_OP_AMP TOKEN_OP_DOT TOKEN_OP_ARROW
 %token TOKEN_LPAREN TOKEN_RPAREN TOKEN_LBRACKET TOKEN_RBRACKET TOKEN_LBRACE TOKEN_RBRACE
 %token TOKEN_SEMICOLON TOKEN_COMMA TOKEN_COLON TOKEN_DCOLON TOKEN_AT
 
-/* Opcodes Inline DUOX (@asm_...) */
+/* 48 Opcodes Inline DUOX (@asm_...) */
 %token TOKEN_ASM_NOP TOKEN_ASM_ADD TOKEN_ASM_SUB TOKEN_ASM_MUL TOKEN_ASM_DIV TOKEN_ASM_MOD
 %token TOKEN_ASM_AND TOKEN_ASM_OR TOKEN_ASM_XOR TOKEN_ASM_NOT TOKEN_ASM_SHL TOKEN_ASM_SHR
 %token TOKEN_ASM_PUSH TOKEN_ASM_POP TOKEN_ASM_DUP TOKEN_ASM_SWAP
@@ -78,715 +61,1086 @@ void emitir_nombre_label(const char *name) {
 %token TOKEN_ASM_CACHE_FLUSH TOKEN_ASM_MEM_COPY TOKEN_ASM_SET_FLAGS TOKEN_ASM_GET_FLAGS
 %token TOKEN_ASM_INT TOKEN_ASM_IRET TOKEN_ASM_EI TOKEN_ASM_DI
 
-/* --- Precedencia y Asociatividad (Según Sección 4 de gramatica_duoxc.md) --- */
-%right TOKEN_OP_ASSIGN TOKEN_OP_PLUS_EQ TOKEN_OP_MINUS_EQ TOKEN_OP_MUL_EQ TOKEN_OP_DIV_EQ TOKEN_OP_MOD_EQ
-%left  TOKEN_OP_LOR TOKEN_KW_OR
-%left  TOKEN_OP_LAND TOKEN_KW_AND
-%left  TOKEN_OP_BOR
-%left  TOKEN_OP_BXOR
-%left  TOKEN_OP_BAND
-%left  TOKEN_OP_EQ TOKEN_OP_NEQ
-%left  TOKEN_OP_LT TOKEN_OP_GT TOKEN_OP_LE TOKEN_OP_GE
-%left  TOKEN_OP_SHL TOKEN_OP_SHR
-%left  TOKEN_OP_PLUS TOKEN_OP_MINUS
-%left  TOKEN_OP_MUL TOKEN_OP_DIV TOKEN_OP_MOD
-%right TOKEN_OP_POW
-%right UNARY TOKEN_OP_LNOT TOKEN_KW_NOT TOKEN_OP_BNOT TOKEN_OP_AMP TOKEN_KW_FREE
-%left  TOKEN_OP_DOT TOKEN_OP_ARROW TOKEN_LBRACKET TOKEN_LPAREN
+/* Tipos de No Terminales */
+%type <sval> identifier qualifiedName definedType structName asmOpcode
+%type <ival> optPointers optInterrupt
+%type <opval> assignmentOperator
+%type <tipo> scalarType baseType arrayMatrixPrefix typeSpec typeRef
+%type <node> program topLevelItemList topLevelItem annotation
+%type <node> structDeclaration structBody fieldDeclarationList fieldDeclaration
+%type <node> declaration declaratorList declarator optArrayDimensions arrayDimensions
+%type <node> optInitializer initializer initializerList optInitializerList
+%type <node> routineDefinition functionDefinition procedureDefinition
+%type <node> optParameterList parameterList parameter parameterDeclarator optParamArrayDimensions optDefaultParam
+%type <node> statement statementList blockItem compoundStatement expressionStatement emptyStatement
+%type <node> ifStatement optElifList elifBranch optElseBranch whileStatement forStatement forHeader forInit declarationWithoutSemi printStatement
+%type <node> asmBlock asmInstructionList asmInstruction optAsmOperandList
+%type <node> expression assignmentExpression logicalOrExpression logicalAndExpression
+%type <node> bitwiseOrExpression bitwiseXorExpression bitwiseAndExpression
+%type <node> equalityExpression relationalExpression shiftExpression additiveExpression multiplicativeExpression
+%type <node> unaryExpression powerExpression postfixExpression primaryExpression
+%type <node> constructorExpression sizeofOperand optNewDimensions optNewArgs
+%type <node> literal intLiteral floatLiteral charLiteral stringLiteral booleanLiteral
+%type <node> optExpression optArgumentList argumentList
 
-%type <label> elifBranch
+%start program
 
 %%
 
 /* ==================================================================
-   Programa y unidades de nivel superior
+   1. Programa y unidades de nivel superior
    ================================================================== */
 
 program:
-    /* vacío */
-    | program topLevelItem
+    topLevelItemList
+    {
+        ASTNode *p = ast_new(AST_PROGRAM, 1);
+        p->c0 = $1;
+        raiz_ast = p;
+        $$ = p;
+    }
+    ;
+
+topLevelItemList:
+    /* vacio */
+    { $$ = NULL; }
+    | topLevelItemList topLevelItem
+    { $$ = ast_list_append($1, $2); }
     ;
 
 topLevelItem:
     annotation topLevelItem
-    | structDeclaration
-    | routineDefinition
-    | declaration
-    | statement
+    {
+        $1->c1 = $2;
+        $$ = $1;
+    }
+    | structDeclaration { $$ = $1; }
+    | routineDefinition { $$ = $1; }
+    | declaration       { $$ = $1; }
+    | statement         { $$ = $1; }
     ;
 
 annotation:
     TOKEN_AT qualifiedName
+    {
+        ASTNode *n = ast_new(AST_ANNOTATION, yylineno);
+        n->sval = $2;
+        $$ = n;
+    }
     | TOKEN_AT qualifiedName TOKEN_LPAREN optArgumentList TOKEN_RPAREN
+    {
+        ASTNode *n = ast_new(AST_ANNOTATION, yylineno);
+        n->sval = $2;
+        n->c0 = $4;
+        $$ = n;
+    }
     ;
 
 /* ==================================================================
-   Tipos y declaraciones
+   2. Tipos y declaraciones
    ================================================================== */
 
 typeSpec:
-    optArrayMatrixPrefix baseType
+    baseType
+    { $$ = $1; }
+    | arrayMatrixPrefix baseType
+    {
+        Tipo res = $2;
+        res.elem_base = $2.base;
+        if ($2.base == TIPO_STRUCT) {
+            strncpy(res.elem_struct, $2.nombre_struct, 63);
+        }
+        res.base = $1.base;
+        $$ = res;
+    }
     ;
 
-optArrayMatrixPrefix:
-    /* vacío */
-    | optArrayMatrixPrefix TOKEN_KW_ARRAY
-    | optArrayMatrixPrefix TOKEN_KW_MATRIX
+arrayMatrixPrefix:
+    TOKEN_KW_ARRAY
+    { $$ = crear_tipo_primitivo(TIPO_ARRAY); }
+    | TOKEN_KW_MATRIX
+    { $$ = crear_tipo_primitivo(TIPO_MATRIX); }
+    | arrayMatrixPrefix TOKEN_KW_ARRAY
+    { $$ = $1; }
+    | arrayMatrixPrefix TOKEN_KW_MATRIX
+    { $$ = crear_tipo_primitivo(TIPO_MATRIX); }
     ;
 
 typeRef:
     typeSpec optPointers
+    {
+        Tipo t = $1;
+        if ($2 > 0) t = crear_tipo_puntero(t, (int)$2);
+        $$ = t;
+    }
     ;
 
 optPointers:
-    /* vacío */
+    /* vacio */
+    { $$ = 0; }
     | optPointers TOKEN_OP_MUL
+    { $$ = $1 + 1; }
     ;
 
 baseType:
     scalarType
+    { $$ = $1; }
     | definedType
+    {
+        $$ = crear_tipo_struct($1);
+        free($1);
+    }
     | TOKEN_KW_STRUCT structName
+    {
+        $$ = crear_tipo_struct($2);
+        free($2);
+    }
     ;
 
 scalarType:
-    TOKEN_KW_INT
-    | TOKEN_KW_FLOAT
-    | TOKEN_KW_CHAR
-    | TOKEN_KW_BOOL
-    | TOKEN_KW_STRING
-    | TOKEN_KW_VOID
+    TOKEN_KW_INT    { $$ = crear_tipo_primitivo(TIPO_INT); }
+    | TOKEN_KW_FLOAT  { $$ = crear_tipo_primitivo(TIPO_FLOAT); }
+    | TOKEN_KW_CHAR   { $$ = crear_tipo_primitivo(TIPO_CHAR); }
+    | TOKEN_KW_BOOL   { $$ = crear_tipo_primitivo(TIPO_BOOL); }
+    | TOKEN_KW_STRING { $$ = crear_tipo_primitivo(TIPO_STRING); }
+    | TOKEN_KW_VOID   { $$ = crear_tipo_primitivo(TIPO_VOID); }
     ;
 
 definedType:
     TOKEN_ID_TIPO
-    | TOKEN_ID_TIPO TOKEN_DCOLON identifier
+    { $$ = $1; }
+    | definedType TOKEN_DCOLON identifier
+    {
+        $$ = ast_concat_scope($1, $3);
+        free($1);
+        free($3);
+    }
     ;
 
 structName:
     identifier
+    { $$ = $1; }
     | TOKEN_ID_TIPO
-    | identifier TOKEN_DCOLON identifier
-    | TOKEN_ID_TIPO TOKEN_DCOLON identifier
+    { $$ = $1; }
+    | structName TOKEN_DCOLON identifier
+    {
+        $$ = ast_concat_scope($1, $3);
+        free($1);
+        free($3);
+    }
     ;
 
 qualifiedName:
     identifier
+    { $$ = $1; }
     | qualifiedName TOKEN_DCOLON identifier
+    {
+        $$ = ast_concat_scope($1, $3);
+        free($1);
+        free($3);
+    }
     ;
 
 identifier:
     TOKEN_ID
+    { $$ = $1; }
     ;
 
 structDeclaration:
-    TOKEN_KW_STRUCT structName structBody
+    TOKEN_KW_STRUCT structName
+    {
+        /* Registra tipo inmediatamente para que duoxc.l devuelva TOKEN_ID_TIPO */
+        registrar_tipo_struct($2, false);
+    }
+    structBody
+    {
+        ASTNode *n = ast_new(AST_STRUCT_DECL, yylineno);
+        n->sval = $2;
+        n->c0 = $4;
+        n->flag = false; /* Tiene cuerpo */
+        $$ = n;
+    }
     | TOKEN_KW_STRUCT structName TOKEN_SEMICOLON
+    {
+        registrar_tipo_struct($2, false);
+        ASTNode *n = ast_new(AST_STRUCT_DECL, yylineno);
+        n->sval = $2;
+        n->flag = true; /* Declaracion adelantada */
+        $$ = n;
+    }
     ;
 
 structBody:
     TOKEN_LBRACE fieldDeclarationList TOKEN_RBRACE optSemicolon
-    {
-        /* Registro del struct como nuevo tipo reconocido */
-        registrar_tipo_struct($<sval>-1 ? $<sval>-1 : "AnonStruct");
-    }
+    { $$ = $2; }
     ;
 
 fieldDeclarationList:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | fieldDeclarationList fieldDeclaration
+    { $$ = ast_list_append($1, $2); }
     ;
 
 fieldDeclaration:
     typeSpec declaratorList TOKEN_SEMICOLON
+    {
+        ASTNode *n = ast_new(AST_FIELD_DECL, yylineno);
+        ASTNode *tn = ast_new(AST_TYPE_NODE, yylineno);
+        tn->tipo_decl = $1;
+        n->c0 = tn;
+        n->c1 = $2;
+        $$ = n;
+    }
     ;
 
 declaration:
     typeSpec declaratorList TOKEN_SEMICOLON
+    {
+        ASTNode *n = ast_new(AST_VAR_DECL, yylineno);
+        ASTNode *tn = ast_new(AST_TYPE_NODE, yylineno);
+        tn->tipo_decl = $1;
+        n->c0 = tn;
+        n->c1 = $2;
+        $$ = n;
+    }
     ;
 
 declaratorList:
     declarator
+    { $$ = $1; }
     | declaratorList TOKEN_COMMA declarator
+    { $$ = ast_list_append($1, $3); }
     ;
 
 declarator:
     optPointers identifier optArrayDimensions optInitializer
     {
-        insertar_variable($2, TIPO_INT);
+        ASTNode *n = ast_new(AST_DECLARATOR, yylineno);
+        n->ival = $1;
+        n->sval = $2;
+        n->c0 = $3;
+        n->c1 = $4;
+        $$ = n;
     }
     ;
 
 optArrayDimensions:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | arrayDimensions
+    { $$ = $1; }
     ;
 
 arrayDimensions:
     TOKEN_LBRACKET expression TOKEN_RBRACKET
+    { $$ = $2; }
     | arrayDimensions TOKEN_LBRACKET expression TOKEN_RBRACKET
+    { $$ = ast_list_append($1, $3); }
     ;
 
 optInitializer:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | TOKEN_OP_ASSIGN initializer
+    { $$ = $2; }
     ;
 
 initializer:
     expression
+    { $$ = $1; }
     | TOKEN_LBRACE optInitializerList TOKEN_RBRACE
+    {
+        ASTNode *n = ast_new(AST_INIT_LIST, yylineno);
+        n->c0 = $2;
+        $$ = n;
+    }
     ;
 
 optInitializerList:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | initializerList
+    { $$ = $1; }
     ;
 
 initializerList:
     initializer
+    { $$ = $1; }
     | initializerList TOKEN_COMMA initializer
+    { $$ = ast_list_append($1, $3); }
     ;
 
 /* ==================================================================
-   Subprogramas
+   3. Subprogramas
    ================================================================== */
 
 routineDefinition:
-    optInterrupt routineHeader compoundStatement
+    optInterrupt functionDefinition
     {
-        emitir("RET", NULL);
-        salir_ambito();
+        $2->flag = ($1 != 0);
+        $$ = $2;
+    }
+    | optInterrupt procedureDefinition
+    {
+        $2->flag = ($1 != 0);
+        $$ = $2;
     }
     ;
 
 optInterrupt:
-    /* vacío */
+    /* vacio */
+    { $$ = 0; }
     | TOKEN_KW_INTERRUPT
+    { $$ = 1; }
     ;
 
-routineHeader:
-    TOKEN_KW_FUNC identifier TOKEN_LPAREN optParameterList TOKEN_RPAREN TOKEN_COLON typeRef
+functionDefinition:
+    TOKEN_KW_FUNC identifier TOKEN_LPAREN optParameterList TOKEN_RPAREN TOKEN_COLON typeRef compoundStatement
     {
-        insertar_funcion($2, TIPO_INT);
-        emitir_nombre_label($2);
-        entrar_ambito();
+        ASTNode *n = ast_new(AST_FUNC_DECL, yylineno);
+        ASTNode *rt = ast_new(AST_TYPE_NODE, yylineno);
+        rt->tipo_decl = $7;
+        n->is_func = true;
+        n->sval = $2;
+        n->c0 = $4;
+        n->c1 = rt;
+        n->c2 = $8;
+        $$ = n;
     }
-    | TOKEN_KW_PROC identifier TOKEN_LPAREN optParameterList TOKEN_RPAREN
+    ;
+
+procedureDefinition:
+    TOKEN_KW_PROC identifier TOKEN_LPAREN optParameterList TOKEN_RPAREN compoundStatement
     {
-        insertar_funcion($2, TIPO_VOID);
-        emitir_nombre_label($2);
-        entrar_ambito();
+        ASTNode *n = ast_new(AST_FUNC_DECL, yylineno);
+        n->is_func = false;
+        n->sval = $2;
+        n->c0 = $4;
+        n->c2 = $6;
+        $$ = n;
     }
     ;
 
 optParameterList:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | parameterList
+    { $$ = $1; }
     ;
 
 parameterList:
     parameter
+    { $$ = $1; }
     | parameterList TOKEN_COMMA parameter
+    { $$ = ast_list_append($1, $3); }
     ;
 
 parameter:
     typeSpec parameterDeclarator optDefaultParam
+    {
+        ASTNode *tn = ast_new(AST_TYPE_NODE, yylineno);
+        tn->tipo_decl = $1;
+        $2->c0 = tn;
+        $2->c2 = $3;
+        $$ = $2;
+    }
     ;
 
 optDefaultParam:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | TOKEN_OP_ASSIGN expression
+    { $$ = $2; }
     ;
 
 parameterDeclarator:
     optPointers identifier optParamArrayDimensions
     {
-        insertar_parametro($2, TIPO_INT);
+        ASTNode *n = ast_new(AST_PARAM, yylineno);
+        n->ival = $1;
+        n->sval = $2;
+        n->c1 = $3;
+        $$ = n;
     }
     ;
 
 optParamArrayDimensions:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | optParamArrayDimensions TOKEN_LBRACKET optExpression TOKEN_RBRACKET
+    {
+        ASTNode *d = $3 ? $3 : ast_new(AST_LIT_INT, yylineno);
+        $$ = ast_list_append($1, d);
+    }
     ;
 
 optExpression:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | expression
+    { $$ = $1; }
     ;
 
 /* ==================================================================
-   Sentencias
+   4. Sentencias
    ================================================================== */
 
 statement:
-    compoundStatement
-    | ifStatement
-    | whileStatement
-    | forStatement
-    | printStatement
-    | asmBlock
-    | TOKEN_KW_BREAK TOKEN_SEMICOLON { emitir("/* break */", NULL); }
-    | TOKEN_KW_CONTINUE TOKEN_SEMICOLON { emitir("/* continue */", NULL); }
-    | TOKEN_KW_RETURN optExpression TOKEN_SEMICOLON { emitir("RET", NULL); }
-    | TOKEN_KW_HALT TOKEN_SEMICOLON { emitir("HALT", NULL); }
-    | expressionStatement
-    | emptyStatement
+    compoundStatement    { $$ = $1; }
+    | ifStatement        { $$ = $1; }
+    | whileStatement     { $$ = $1; }
+    | forStatement       { $$ = $1; }
+    | printStatement     { $$ = $1; }
+    | asmBlock           { $$ = $1; }
+    | TOKEN_KW_BREAK TOKEN_SEMICOLON    { $$ = ast_new(AST_BREAK, yylineno); }
+    | TOKEN_KW_CONTINUE TOKEN_SEMICOLON { $$ = ast_new(AST_CONTINUE, yylineno); }
+    | TOKEN_KW_RETURN optExpression TOKEN_SEMICOLON
+    {
+        ASTNode *n = ast_new(AST_RETURN, yylineno);
+        n->c0 = $2;
+        $$ = n;
+    }
+    | TOKEN_KW_HALT TOKEN_SEMICOLON     { $$ = ast_new(AST_HALT, yylineno); }
+    | expressionStatement { $$ = $1; }
+    | emptyStatement     { $$ = $1; }
     ;
 
 statementList:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | statementList blockItem
+    { $$ = ast_list_append($1, $2); }
     ;
 
 blockItem:
     annotation blockItem
-    | declaration
-    | statement
+    {
+        $1->c1 = $2;
+        $$ = $1;
+    }
+    | declaration { $$ = $1; }
+    | statement   { $$ = $1; }
     ;
 
 compoundStatement:
-    TOKEN_LBRACE { entrar_ambito(); } statementList TOKEN_RBRACE { salir_ambito(); }
+    TOKEN_LBRACE statementList TOKEN_RBRACE
+    {
+        ASTNode *n = ast_new(AST_COMPOUND, yylineno);
+        n->c0 = $2;
+        $$ = n;
+    }
     ;
 
 expressionStatement:
     expression TOKEN_SEMICOLON
+    {
+        ASTNode *n = ast_new(AST_EXPR_STMT, yylineno);
+        n->c0 = $1;
+        $$ = n;
+    }
     ;
 
 emptyStatement:
     TOKEN_SEMICOLON
+    { $$ = ast_new(AST_EMPTY, yylineno); }
     ;
 
 /* --- Control de flujo: IF / WHILE / FOR --- */
 
 ifStatement:
-    TOKEN_KW_IF expression TOKEN_KW_DO
+    TOKEN_KW_IF expression TOKEN_KW_DO statementList optElifList optElseBranch TOKEN_KW_FI
     {
-        int lbl_next = nuevo_label();
-        emitir("JZ", label_to_str(lbl_next));
-        $<label>$ = lbl_next;
-    }
-    statementList
-    {
-        int lbl_end = nuevo_label();
-        emitir("JMP", label_to_str(lbl_end));
-        emitir_label($<label>4);
-        $<label>$ = lbl_end;
-    }
-    optElifList optElseBranch TOKEN_KW_FI
-    {
-        emitir_label($<label>6);
+        ASTNode *n = ast_new(AST_IF, yylineno);
+        n->c0 = $2;
+        n->c1 = $4;
+        n->c2 = $5;
+        n->c3 = $6;
+        $$ = n;
     }
     ;
 
 optElifList:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | optElifList elifBranch
+    { $$ = ast_list_append($1, $2); }
     ;
 
 elifBranch:
-    TOKEN_KW_ELIF expression TOKEN_KW_DO
+    TOKEN_KW_ELIF expression TOKEN_KW_DO statementList
     {
-        int lbl_next = nuevo_label();
-        emitir("JZ", label_to_str(lbl_next));
-        $<label>$ = lbl_next;
-    }
-    statementList
-    {
-        int lbl_end = nuevo_label();
-        emitir("JMP", label_to_str(lbl_end));
-        emitir_label($<label>4);
-        $$ = lbl_end;
+        ASTNode *n = ast_new(AST_ELIF, yylineno);
+        n->c0 = $2;
+        n->c1 = $4;
+        $$ = n;
     }
     ;
 
 optElseBranch:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | TOKEN_KW_ELSE statementList
+    { $$ = $2; }
     ;
 
 whileStatement:
-    TOKEN_KW_WHILE
+    TOKEN_KW_WHILE expression TOKEN_KW_DO statementList TOKEN_KW_DONE
     {
-        int lbl_start = nuevo_label();
-        emitir_label(lbl_start);
-        $<label>$ = lbl_start;
-    }
-    expression TOKEN_KW_DO
-    {
-        int lbl_end = nuevo_label();
-        emitir("JZ", label_to_str(lbl_end));
-        $<label>$ = lbl_end;
-    }
-    statementList TOKEN_KW_DONE
-    {
-        emitir("JMP", label_to_str($<label>2));
-        emitir_label($<label>5);
+        ASTNode *n = ast_new(AST_WHILE, yylineno);
+        n->c0 = $2;
+        n->c1 = $4;
+        $$ = n;
     }
     ;
 
 forStatement:
     TOKEN_KW_FOR forHeader TOKEN_KW_DO statementList TOKEN_KW_DONE
+    {
+        if ($2->kind == AST_FOR_IN) {
+            $2->c1 = $4;
+        } else {
+            $2->c3 = $4;
+        }
+        $$ = $2;
+    }
     ;
 
 forHeader:
     identifier TOKEN_KW_IN expression
-    | TOKEN_LPAREN optForInit TOKEN_SEMICOLON optExpression TOKEN_SEMICOLON optExpression TOKEN_RPAREN
+    {
+        ASTNode *n = ast_new(AST_FOR_IN, yylineno);
+        n->sval = $1;
+        n->c0 = $3;
+        $$ = n;
+    }
+    | TOKEN_LPAREN forInit TOKEN_SEMICOLON optExpression TOKEN_SEMICOLON optExpression TOKEN_RPAREN
+    {
+        ASTNode *n = ast_new(AST_FOR_C, yylineno);
+        n->c0 = $2;
+        n->c1 = $4;
+        n->c2 = $6;
+        $$ = n;
+    }
+    | TOKEN_LPAREN TOKEN_SEMICOLON optExpression TOKEN_SEMICOLON optExpression TOKEN_RPAREN
+    {
+        ASTNode *n = ast_new(AST_FOR_C, yylineno);
+        n->c1 = $3;
+        n->c2 = $5;
+        $$ = n;
+    }
     ;
 
-optForInit:
-    /* vacío */
-    | typeSpec declaratorList
+forInit:
+    declarationWithoutSemi
+    { $$ = $1; }
     | expression
+    {
+        ASTNode *n = ast_new(AST_EXPR_STMT, yylineno);
+        n->c0 = $1;
+        $$ = n;
+    }
+    ;
+
+declarationWithoutSemi:
+    typeSpec declaratorList
+    {
+        ASTNode *n = ast_new(AST_VAR_DECL, yylineno);
+        ASTNode *tn = ast_new(AST_TYPE_NODE, yylineno);
+        tn->tipo_decl = $1;
+        n->c0 = tn;
+        n->c1 = $2;
+        $$ = n;
+    }
     ;
 
 printStatement:
     TOKEN_KW_PRINT TOKEN_LPAREN optArgumentList TOKEN_RPAREN TOKEN_SEMICOLON
     {
-        emitir("OUT", NULL);
+        ASTNode *n = ast_new(AST_PRINT, yylineno);
+        n->flag = false;
+        n->c0 = $3;
+        $$ = n;
     }
     | TOKEN_KW_PRINTLN TOKEN_LPAREN optArgumentList TOKEN_RPAREN TOKEN_SEMICOLON
     {
-        emitir("OUT", NULL);
-        emitir("LOAD_IMM", "10"); /* Newline ASCII */
-        emitir("OUT", NULL);
+        ASTNode *n = ast_new(AST_PRINT, yylineno);
+        n->flag = true;
+        n->c0 = $3;
+        $$ = n;
     }
     ;
 
 /* ==================================================================
-   Ensamblador inline (48 instrucciones nativas de DUOX)
+   5. Ensamblador inline (48 instrucciones nativas de DUOX)
    ================================================================== */
 
 asmBlock:
     TOKEN_KW_ASM TOKEN_LBRACE asmInstructionList TOKEN_RBRACE optSemicolon
+    {
+        ASTNode *n = ast_new(AST_ASM_BLOCK, yylineno);
+        n->c0 = $3;
+        $$ = n;
+    }
     ;
 
 asmInstructionList:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | asmInstructionList asmInstruction
+    { $$ = ast_list_append($1, $2); }
     ;
 
 asmInstruction:
     asmOpcode optAsmOperandList optSemicolon
+    {
+        ASTNode *n = ast_new(AST_ASM_INSTR, yylineno);
+        n->sval = $1;
+        n->c0 = $2;
+        $$ = n;
+    }
     ;
 
 optAsmOperandList:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | argumentList
+    { $$ = $1; }
     ;
 
 optSemicolon:
-    /* vacío */
+    /* vacio */
     | TOKEN_SEMICOLON
     ;
 
 asmOpcode:
-    TOKEN_ASM_NOP            { emitir("NOP", NULL); }
-    | TOKEN_ASM_ADD          { emitir("ADD", NULL); }
-    | TOKEN_ASM_SUB          { emitir("SUB", NULL); }
-    | TOKEN_ASM_MUL          { emitir("MUL", NULL); }
-    | TOKEN_ASM_DIV          { emitir("DIV", NULL); }
-    | TOKEN_ASM_MOD          { emitir("MOD", NULL); }
-    | TOKEN_ASM_AND          { emitir("AND", NULL); }
-    | TOKEN_ASM_OR           { emitir("OR", NULL); }
-    | TOKEN_ASM_XOR          { emitir("XOR", NULL); }
-    | TOKEN_ASM_NOT          { emitir("NOT", NULL); }
-    | TOKEN_ASM_SHL          { emitir("SHL", NULL); }
-    | TOKEN_ASM_SHR          { emitir("SHR", NULL); }
-    | TOKEN_ASM_PUSH         { emitir("PUSH", NULL); }
-    | TOKEN_ASM_POP          { emitir("POP", NULL); }
-    | TOKEN_ASM_DUP          { emitir("DUP", NULL); }
-    | TOKEN_ASM_SWAP         { emitir("SWAP", NULL); }
-    | TOKEN_ASM_LOAD_OFF     { emitir("LOAD_OFF", NULL); }
-    | TOKEN_ASM_STORE_OFF    { emitir("STORE_OFF", NULL); }
-    | TOKEN_ASM_LOAD_IMM     { emitir("LOAD_IMM", NULL); }
-    | TOKEN_ASM_LOAD         { emitir("LOAD", NULL); }
-    | TOKEN_ASM_STORE        { emitir("STORE", NULL); }
-    | TOKEN_ASM_JMP          { emitir("JMP", NULL); }
-    | TOKEN_ASM_JZ           { emitir("JZ", NULL); }
-    | TOKEN_ASM_JNZ          { emitir("JNZ", NULL); }
-    | TOKEN_ASM_JGT          { emitir("JGT", NULL); }
-    | TOKEN_ASM_JLT          { emitir("JLT", NULL); }
-    | TOKEN_ASM_CALL         { emitir("CALL", NULL); }
-    | TOKEN_ASM_RET          { emitir("RET", NULL); }
-    | TOKEN_ASM_HALT         { emitir("HALT", NULL); }
-    | TOKEN_ASM_CORE_START   { emitir("CORE_START", NULL); }
-    | TOKEN_ASM_CORE_YIELD   { emitir("CORE_YIELD", NULL); }
-    | TOKEN_ASM_GET_CORE     { emitir("GET_CORE", NULL); }
-    | TOKEN_ASM_LOCK         { emitir("LOCK", NULL); }
-    | TOKEN_ASM_UNLOCK       { emitir("UNLOCK", NULL); }
-    | TOKEN_ASM_IN_PORT      { emitir("IN_PORT", NULL); }
-    | TOKEN_ASM_OUT_PORT     { emitir("OUT_PORT", NULL); }
-    | TOKEN_ASM_NET_SEND     { emitir("NET_SEND", NULL); }
-    | TOKEN_ASM_NET_RECV     { emitir("NET_RECV", NULL); }
-    | TOKEN_ASM_NET_STAT     { emitir("NET_STAT", NULL); }
-    | TOKEN_ASM_OUT          { emitir("OUT", NULL); }
-    | TOKEN_ASM_CACHE_FLUSH  { emitir("CACHE_FLUSH", NULL); }
-    | TOKEN_ASM_MEM_COPY     { emitir("MEM_COPY", NULL); }
-    | TOKEN_ASM_SET_FLAGS    { emitir("SET_FLAGS", NULL); }
-    | TOKEN_ASM_GET_FLAGS    { emitir("GET_FLAGS", NULL); }
-    | TOKEN_ASM_INT          { emitir("INT", NULL); }
-    | TOKEN_ASM_IRET         { emitir("IRET", NULL); }
-    | TOKEN_ASM_EI           { emitir("EI", NULL); }
-    | TOKEN_ASM_DI           { emitir("DI", NULL); }
+    TOKEN_ASM_NOP           { $$ = ast_strdup("@asm_NOP"); }
+    | TOKEN_ASM_ADD         { $$ = ast_strdup("@asm_ADD"); }
+    | TOKEN_ASM_SUB         { $$ = ast_strdup("@asm_SUB"); }
+    | TOKEN_ASM_MUL         { $$ = ast_strdup("@asm_MUL"); }
+    | TOKEN_ASM_DIV         { $$ = ast_strdup("@asm_DIV"); }
+    | TOKEN_ASM_MOD         { $$ = ast_strdup("@asm_MOD"); }
+    | TOKEN_ASM_AND         { $$ = ast_strdup("@asm_AND"); }
+    | TOKEN_ASM_OR          { $$ = ast_strdup("@asm_OR"); }
+    | TOKEN_ASM_XOR         { $$ = ast_strdup("@asm_XOR"); }
+    | TOKEN_ASM_NOT         { $$ = ast_strdup("@asm_NOT"); }
+    | TOKEN_ASM_SHL         { $$ = ast_strdup("@asm_SHL"); }
+    | TOKEN_ASM_SHR         { $$ = ast_strdup("@asm_SHR"); }
+    | TOKEN_ASM_PUSH        { $$ = ast_strdup("@asm_PUSH"); }
+    | TOKEN_ASM_POP         { $$ = ast_strdup("@asm_POP"); }
+    | TOKEN_ASM_DUP         { $$ = ast_strdup("@asm_DUP"); }
+    | TOKEN_ASM_SWAP        { $$ = ast_strdup("@asm_SWAP"); }
+    | TOKEN_ASM_LOAD_OFF    { $$ = ast_strdup("@asm_LOAD_OFF"); }
+    | TOKEN_ASM_STORE_OFF   { $$ = ast_strdup("@asm_STORE_OFF"); }
+    | TOKEN_ASM_LOAD_IMM    { $$ = ast_strdup("@asm_LOAD_IMM"); }
+    | TOKEN_ASM_LOAD        { $$ = ast_strdup("@asm_LOAD"); }
+    | TOKEN_ASM_STORE       { $$ = ast_strdup("@asm_STORE"); }
+    | TOKEN_ASM_JMP         { $$ = ast_strdup("@asm_JMP"); }
+    | TOKEN_ASM_JZ          { $$ = ast_strdup("@asm_JZ"); }
+    | TOKEN_ASM_JNZ         { $$ = ast_strdup("@asm_JNZ"); }
+    | TOKEN_ASM_JGT         { $$ = ast_strdup("@asm_JGT"); }
+    | TOKEN_ASM_JLT         { $$ = ast_strdup("@asm_JLT"); }
+    | TOKEN_ASM_CALL        { $$ = ast_strdup("@asm_CALL"); }
+    | TOKEN_ASM_RET         { $$ = ast_strdup("@asm_RET"); }
+    | TOKEN_ASM_HALT        { $$ = ast_strdup("@asm_HALT"); }
+    | TOKEN_ASM_CORE_START  { $$ = ast_strdup("@asm_CORE_START"); }
+    | TOKEN_ASM_CORE_YIELD  { $$ = ast_strdup("@asm_CORE_YIELD"); }
+    | TOKEN_ASM_GET_CORE    { $$ = ast_strdup("@asm_GET_CORE"); }
+    | TOKEN_ASM_LOCK        { $$ = ast_strdup("@asm_LOCK"); }
+    | TOKEN_ASM_UNLOCK      { $$ = ast_strdup("@asm_UNLOCK"); }
+    | TOKEN_ASM_IN_PORT     { $$ = ast_strdup("@asm_IN_PORT"); }
+    | TOKEN_ASM_OUT_PORT    { $$ = ast_strdup("@asm_OUT_PORT"); }
+    | TOKEN_ASM_NET_SEND    { $$ = ast_strdup("@asm_NET_SEND"); }
+    | TOKEN_ASM_NET_RECV    { $$ = ast_strdup("@asm_NET_RECV"); }
+    | TOKEN_ASM_NET_STAT    { $$ = ast_strdup("@asm_NET_STAT"); }
+    | TOKEN_ASM_OUT         { $$ = ast_strdup("@asm_OUT"); }
+    | TOKEN_ASM_CACHE_FLUSH { $$ = ast_strdup("@asm_CACHE_FLUSH"); }
+    | TOKEN_ASM_MEM_COPY    { $$ = ast_strdup("@asm_MEM_COPY"); }
+    | TOKEN_ASM_SET_FLAGS   { $$ = ast_strdup("@asm_SET_FLAGS"); }
+    | TOKEN_ASM_GET_FLAGS   { $$ = ast_strdup("@asm_GET_FLAGS"); }
+    | TOKEN_ASM_INT         { $$ = ast_strdup("@asm_INT"); }
+    | TOKEN_ASM_IRET        { $$ = ast_strdup("@asm_IRET"); }
+    | TOKEN_ASM_EI          { $$ = ast_strdup("@asm_EI"); }
+    | TOKEN_ASM_DI          { $$ = ast_strdup("@asm_DI"); }
     ;
 
 /* ==================================================================
-   Expresiones
+   6. Expresiones (14 niveles de precedencia, sin conflictos)
    ================================================================== */
 
 expression:
-    assignmentExpression
+    assignmentExpression { $$ = $1; }
     ;
 
 assignmentExpression:
     logicalOrExpression
-    | postfixExpression TOKEN_OP_ASSIGN assignmentExpression
+    { $$ = $1; }
+    | logicalOrExpression assignmentOperator assignmentExpression
     {
-        /* En pila DUOX: TOS es valor, asigna a lvalue */
-        emitir("/* assign = */", NULL);
+        ASTNode *n = ast_new(AST_ASSIGN, yylineno);
+        n->op = (OpKind)$2;
+        n->c0 = $1;
+        n->c1 = $3;
+        $$ = n;
     }
-    | postfixExpression TOKEN_OP_PLUS_EQ assignmentExpression
-    {
-        emitir("ADD", NULL);
-    }
-    | postfixExpression TOKEN_OP_MINUS_EQ assignmentExpression
-    {
-        emitir("SUB", NULL);
-    }
-    | postfixExpression TOKEN_OP_MUL_EQ assignmentExpression
-    {
-        emitir("MUL", NULL);
-    }
-    | postfixExpression TOKEN_OP_DIV_EQ assignmentExpression
-    {
-        emitir("DIV", NULL);
-    }
+    ;
+
+assignmentOperator:
+    TOKEN_OP_ASSIGN      { $$ = OP_ASSIGN; }
+    | TOKEN_OP_PLUS_EQ   { $$ = OP_PLUS_EQ; }
+    | TOKEN_OP_MINUS_EQ  { $$ = OP_MINUS_EQ; }
+    | TOKEN_OP_MUL_EQ    { $$ = OP_MUL_EQ; }
+    | TOKEN_OP_DIV_EQ    { $$ = OP_DIV_EQ; }
+    | TOKEN_OP_MOD_EQ    { $$ = OP_MOD_EQ; }
     ;
 
 logicalOrExpression:
-    logicalAndExpression
-    | logicalOrExpression TOKEN_OP_LOR logicalAndExpression   { emitir("OR", NULL); }
-    | logicalOrExpression TOKEN_KW_OR logicalAndExpression    { emitir("OR", NULL); }
+    logicalAndExpression { $$ = $1; }
+    | logicalOrExpression TOKEN_OP_LOR logicalAndExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_LOR; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
+    | logicalOrExpression TOKEN_KW_OR logicalAndExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_LOR; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
     ;
 
 logicalAndExpression:
-    bitwiseOrExpression
-    | logicalAndExpression TOKEN_OP_LAND bitwiseOrExpression  { emitir("AND", NULL); }
-    | logicalAndExpression TOKEN_KW_AND bitwiseOrExpression   { emitir("AND", NULL); }
+    bitwiseOrExpression { $$ = $1; }
+    | logicalAndExpression TOKEN_OP_LAND bitwiseOrExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_LAND; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
+    | logicalAndExpression TOKEN_KW_AND bitwiseOrExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_LAND; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
     ;
 
 bitwiseOrExpression:
-    bitwiseXorExpression
-    | bitwiseOrExpression TOKEN_OP_BOR bitwiseXorExpression   { emitir("OR", NULL); }
+    bitwiseXorExpression { $$ = $1; }
+    | bitwiseOrExpression TOKEN_OP_BOR bitwiseXorExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_BOR; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
     ;
 
 bitwiseXorExpression:
-    bitwiseAndExpression
-    | bitwiseXorExpression TOKEN_OP_BXOR bitwiseAndExpression { emitir("XOR", NULL); }
+    bitwiseAndExpression { $$ = $1; }
+    | bitwiseXorExpression TOKEN_OP_BXOR bitwiseAndExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_BXOR; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
     ;
 
 bitwiseAndExpression:
-    equalityExpression
-    | bitwiseAndExpression TOKEN_OP_BAND equalityExpression   { emitir("AND", NULL); }
+    equalityExpression { $$ = $1; }
+    | bitwiseAndExpression TOKEN_OP_AMP equalityExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_BAND; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
     ;
 
 equalityExpression:
-    relationalExpression
+    relationalExpression { $$ = $1; }
     | equalityExpression TOKEN_OP_EQ relationalExpression
     {
-        emitir("SUB", NULL);
-        /* Si resta == 0, flags.Z = 1 */
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_EQ; n->c0 = $1; n->c1 = $3; $$ = n;
     }
     | equalityExpression TOKEN_OP_NEQ relationalExpression
     {
-        emitir("SUB", NULL);
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_NEQ; n->c0 = $1; n->c1 = $3; $$ = n;
     }
     ;
 
 relationalExpression:
-    shiftExpression
-    | relationalExpression TOKEN_OP_LT shiftExpression { emitir("/* < */", NULL); }
-    | relationalExpression TOKEN_OP_GT shiftExpression { emitir("/* > */", NULL); }
-    | relationalExpression TOKEN_OP_LE shiftExpression { emitir("/* <= */", NULL); }
-    | relationalExpression TOKEN_OP_GE shiftExpression { emitir("/* >= */", NULL); }
+    shiftExpression { $$ = $1; }
+    | relationalExpression TOKEN_OP_LT shiftExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_LT; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
+    | relationalExpression TOKEN_OP_GT shiftExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_GT; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
+    | relationalExpression TOKEN_OP_LE shiftExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_LE; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
+    | relationalExpression TOKEN_OP_GE shiftExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_GE; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
     ;
 
 shiftExpression:
-    additiveExpression
-    | shiftExpression TOKEN_OP_SHL additiveExpression { emitir("SHL", NULL); }
-    | shiftExpression TOKEN_OP_SHR additiveExpression { emitir("SHR", NULL); }
+    additiveExpression { $$ = $1; }
+    | shiftExpression TOKEN_OP_SHL additiveExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_SHL; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
+    | shiftExpression TOKEN_OP_SHR additiveExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_SHR; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
     ;
 
 additiveExpression:
-    multiplicativeExpression
-    | additiveExpression TOKEN_OP_PLUS multiplicativeExpression  { emitir("ADD", NULL); }
-    | additiveExpression TOKEN_OP_MINUS multiplicativeExpression { emitir("SUB", NULL); }
+    multiplicativeExpression { $$ = $1; }
+    | additiveExpression TOKEN_OP_PLUS multiplicativeExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_ADD; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
+    | additiveExpression TOKEN_OP_MINUS multiplicativeExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_SUB; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
     ;
 
 multiplicativeExpression:
-    unaryExpression
-    | multiplicativeExpression TOKEN_OP_MUL unaryExpression  { emitir("MUL", NULL); }
-    | multiplicativeExpression TOKEN_OP_DIV unaryExpression  { emitir("DIV", NULL); }
-    | multiplicativeExpression TOKEN_OP_MOD unaryExpression  { emitir("MOD", NULL); }
+    unaryExpression { $$ = $1; }
+    | multiplicativeExpression TOKEN_OP_MUL unaryExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_MUL; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
+    | multiplicativeExpression TOKEN_OP_DIV unaryExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_DIV; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
+    | multiplicativeExpression TOKEN_OP_MOD unaryExpression
+    {
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_MOD; n->c0 = $1; n->c1 = $3; $$ = n;
+    }
     ;
 
 unaryExpression:
-    primaryExpression
-    | TOKEN_OP_PLUS unaryExpression %prec UNARY
-    | TOKEN_OP_MINUS unaryExpression %prec UNARY { emitir("LOAD_IMM", "-1"); emitir("MUL", NULL); }
-    | TOKEN_OP_LNOT unaryExpression %prec UNARY  { emitir("NOT", NULL); }
-    | TOKEN_KW_NOT unaryExpression %prec UNARY   { emitir("NOT", NULL); }
-    | TOKEN_OP_BNOT unaryExpression %prec UNARY  { emitir("NOT", NULL); }
-    | TOKEN_OP_AMP unaryExpression %prec UNARY
-    | TOKEN_OP_MUL unaryExpression %prec UNARY   { emitir("LOAD", NULL); }
-    | TOKEN_KW_FREE unaryExpression %prec UNARY
-    | powerExpression
+    powerExpression { $$ = $1; }
+    | TOKEN_OP_PLUS unaryExpression
+    {
+        ASTNode *n = ast_new(AST_UNOP, yylineno);
+        n->op = OP_UPLUS; n->c0 = $2; $$ = n;
+    }
+    | TOKEN_OP_MINUS unaryExpression
+    {
+        ASTNode *n = ast_new(AST_UNOP, yylineno);
+        n->op = OP_UMINUS; n->c0 = $2; $$ = n;
+    }
+    | TOKEN_OP_LNOT unaryExpression
+    {
+        ASTNode *n = ast_new(AST_UNOP, yylineno);
+        n->op = OP_LNOT; n->c0 = $2; $$ = n;
+    }
+    | TOKEN_KW_NOT unaryExpression
+    {
+        ASTNode *n = ast_new(AST_UNOP, yylineno);
+        n->op = OP_LNOT; n->c0 = $2; $$ = n;
+    }
+    | TOKEN_OP_BNOT unaryExpression
+    {
+        ASTNode *n = ast_new(AST_UNOP, yylineno);
+        n->op = OP_BNOT; n->c0 = $2; $$ = n;
+    }
+    | TOKEN_OP_AMP unaryExpression
+    {
+        ASTNode *n = ast_new(AST_UNOP, yylineno);
+        n->op = OP_ADDR; n->c0 = $2; $$ = n;
+    }
+    | TOKEN_OP_MUL unaryExpression
+    {
+        ASTNode *n = ast_new(AST_UNOP, yylineno);
+        n->op = OP_DEREF; n->c0 = $2; $$ = n;
+    }
+    | TOKEN_KW_FREE unaryExpression
+    {
+        ASTNode *n = ast_new(AST_UNOP, yylineno);
+        n->op = OP_FREE; n->c0 = $2; $$ = n;
+    }
     ;
 
 powerExpression:
-    postfixExpression
+    postfixExpression { $$ = $1; }
     | postfixExpression TOKEN_OP_POW unaryExpression
     {
-        /* Invocación a subrutina Pow o FPU Vector 18 */
-        emitir("PUSH", "18");
-        emitir("INT", "18");
+        ASTNode *n = ast_new(AST_BINOP, yylineno);
+        n->op = OP_POW; n->c0 = $1; n->c1 = $3; $$ = n;
     }
     ;
 
 postfixExpression:
-    primaryExpression
+    primaryExpression { $$ = $1; }
     | postfixExpression TOKEN_LBRACKET expression TOKEN_RBRACKET
+    {
+        ASTNode *n = ast_new(AST_INDEX, yylineno);
+        n->c0 = $1; n->c1 = $3; $$ = n;
+    }
     | postfixExpression TOKEN_OP_DOT identifier
+    {
+        ASTNode *n = ast_new(AST_MEMBER, yylineno);
+        n->flag = false; n->c0 = $1; n->sval = $3; $$ = n;
+    }
     | postfixExpression TOKEN_OP_ARROW identifier
+    {
+        ASTNode *n = ast_new(AST_MEMBER, yylineno);
+        n->flag = true; n->c0 = $1; n->sval = $3; $$ = n;
+    }
     | postfixExpression TOKEN_LPAREN optArgumentList TOKEN_RPAREN
     {
-        emitir("CALL", "subrutina");
+        ASTNode *n = ast_new(AST_CALL, yylineno);
+        n->c0 = $1; n->c1 = $3; $$ = n;
     }
     ;
 
 primaryExpression:
-    literal
+    literal { $$ = $1; }
     | qualifiedName
     {
-        Symbol *s = buscar_simbolo($1);
-        if (s) {
-            if (s->es_local) {
-                char buf[32];
-                sprintf(buf, "%d", s->offset_bp);
-                emitir("LOAD_OFF", buf);
-            } else {
-                emitir("LOAD", s->nombre);
-            }
-        } else {
-            emitir("LOAD", $1);
-        }
+        ASTNode *n = ast_new(AST_IDENT, yylineno);
+        n->sval = $1;
+        $$ = n;
     }
-    | constructorExpression
-    | TOKEN_LPAREN expression TOKEN_RPAREN
+    | constructorExpression { $$ = $1; }
+    | TOKEN_LPAREN expression TOKEN_RPAREN { $$ = $2; }
     | TOKEN_KW_NEW typeSpec optNewDimensions optNewArgs
-    | TOKEN_KW_SIZEOF TOKEN_LPAREN sizeofOperand TOKEN_RPAREN
     {
-        emitir("LOAD_IMM", "8"); /* 8 bytes (64 bits) por defecto */
+        ASTNode *n = ast_new(AST_NEW, yylineno);
+        ASTNode *tn = ast_new(AST_TYPE_NODE, yylineno);
+        tn->tipo_decl = $2;
+        n->c0 = tn;
+        n->c1 = $3;
+        n->c2 = $4;
+        $$ = n;
     }
+    | TOKEN_KW_SIZEOF TOKEN_LPAREN sizeofOperand TOKEN_RPAREN
+    { $$ = $3; }
     | TOKEN_KW_INPUT TOKEN_LPAREN optExpression TOKEN_RPAREN
     {
-        emitir("IN_PORT", "0");
+        ASTNode *n = ast_new(AST_INPUT, yylineno);
+        n->c0 = $3;
+        $$ = n;
     }
     ;
 
 optNewDimensions:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | TOKEN_LBRACKET expression TOKEN_RBRACKET
+    { $$ = $2; }
     ;
 
 optNewArgs:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | TOKEN_LPAREN optArgumentList TOKEN_RPAREN
+    { $$ = $2; }
     ;
 
 constructorExpression:
     definedType TOKEN_LPAREN optArgumentList TOKEN_RPAREN
+    {
+        ASTNode *n = ast_new(AST_CALL, yylineno);
+        n->sval = $1;
+        n->c1 = $3;
+        $$ = n;
+    }
     ;
 
 sizeofOperand:
     expression
+    {
+        ASTNode *n = ast_new(AST_SIZEOF, yylineno);
+        n->flag = false;
+        n->c0 = $1;
+        $$ = n;
+    }
     | typeRef
+    {
+        ASTNode *n = ast_new(AST_SIZEOF, yylineno);
+        ASTNode *tn = ast_new(AST_TYPE_NODE, yylineno);
+        tn->tipo_decl = $1;
+        n->flag = true;
+        n->c0 = tn;
+        $$ = n;
+    }
     ;
 
 literal:
-    intLiteral
-    | floatLiteral
-    | charLiteral
-    | stringLiteral
-    | booleanLiteral
-    | TOKEN_KW_NULL { emitir("LOAD_IMM", "0"); }
+    intLiteral       { $$ = $1; }
+    | floatLiteral   { $$ = $1; }
+    | charLiteral    { $$ = $1; }
+    | stringLiteral  { $$ = $1; }
+    | booleanLiteral { $$ = $1; }
+    | TOKEN_KW_NULL  { $$ = ast_new(AST_LIT_NULL, yylineno); }
     ;
 
 intLiteral:
-    TOKEN_LIT_INT {
-        char buf[32];
-        sprintf(buf, "%d", $1);
-        emitir("LOAD_IMM", buf);
-    }
-    | TOKEN_LIT_HEX {
-        char buf[32];
-        sprintf(buf, "0x%X", $1);
-        emitir("LOAD_IMM", buf);
-    }
-    | TOKEN_LIT_BIN {
-        char buf[32];
-        sprintf(buf, "%d", $1);
-        emitir("LOAD_IMM", buf);
-    }
+    TOKEN_LIT_INT
+    { ASTNode *n = ast_new(AST_LIT_INT, yylineno); n->ival = $1; $$ = n; }
+    | TOKEN_LIT_HEX
+    { ASTNode *n = ast_new(AST_LIT_INT, yylineno); n->ival = $1; $$ = n; }
+    | TOKEN_LIT_BIN
+    { ASTNode *n = ast_new(AST_LIT_INT, yylineno); n->ival = $1; $$ = n; }
     ;
 
 floatLiteral:
-    TOKEN_LIT_FLOAT {
-        /* Para float IEEE 754 empuja dirección o constante */
-        char buf[64];
-        sprintf(buf, "%f", $1);
-        emitir("LOAD_IMM", buf);
-    }
+    TOKEN_LIT_FLOAT
+    { ASTNode *n = ast_new(AST_LIT_FLOAT, yylineno); n->fval = $1; $$ = n; }
     ;
 
 charLiteral:
-    TOKEN_LIT_CHAR {
-        char buf[32];
-        sprintf(buf, "%d", $1);
-        emitir("LOAD_IMM", buf);
-    }
+    TOKEN_LIT_CHAR
+    { ASTNode *n = ast_new(AST_LIT_CHAR, yylineno); n->ival = $1; $$ = n; }
     ;
 
 stringLiteral:
-    TOKEN_LIT_STR {
-        emitir("LOAD_STR", $1);
-    }
+    TOKEN_LIT_STR
+    { ASTNode *n = ast_new(AST_LIT_STR, yylineno); n->sval = $1; $$ = n; }
     ;
 
 booleanLiteral:
-    TOKEN_KW_TRUE  { emitir("LOAD_IMM", "1"); }
-    | TOKEN_KW_FALSE { emitir("LOAD_IMM", "0"); }
+    TOKEN_KW_TRUE
+    { ASTNode *n = ast_new(AST_LIT_BOOL, yylineno); n->ival = 1; $$ = n; }
+    | TOKEN_KW_FALSE
+    { ASTNode *n = ast_new(AST_LIT_BOOL, yylineno); n->ival = 0; $$ = n; }
     ;
 
 optArgumentList:
-    /* vacío */
+    /* vacio */
+    { $$ = NULL; }
     | argumentList
+    { $$ = $1; }
     ;
 
 argumentList:
     expression
+    { $$ = $1; }
     | argumentList TOKEN_COMMA expression
+    { $$ = ast_list_append($1, $3); }
     ;
 
 %%
 
-char* label_to_str(int lbl) {
-    static char buf[16];
-    sprintf(buf, "L%d", lbl);
-    return buf;
-}
-
 void yyerror(const char *s) {
-    fprintf(stderr, "[ERROR SINTÁCTICO] Línea %d cerca de '%s': %s\n", yylineno, yytext, s);
+    fprintf(stderr, "[ERROR SINTACTICO] Linea %d cerca de '%s': %s\n", yylineno, yytext, s);
+    total_errores++;
 }

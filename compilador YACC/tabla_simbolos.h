@@ -1,7 +1,7 @@
 /*
- * tabla_simbolos.h - Módulo de Tabla de Símbolos y Gestión de Ámbitos
+ * tabla_simbolos.h - Modulo de Tabla de Simbolos, Tipos y Ambitos
  * Sistema de Procesamiento del Lenguaje (SPL) - Lenguaje DUOXC (DX)
- * Arquitectura Destino: Máquina de Pila DUOX / DUOS de 64 bits
+ * Arquitectura Destino: Maquina de Pila DUOX / DUOS de 64 bits
  */
 
 #ifndef TABLA_SIMBOLOS_H
@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 /* --- Tipos de Datos Primitivos y Compuestos --- */
 typedef enum {
@@ -23,19 +24,22 @@ typedef enum {
     TIPO_STRUCT,
     TIPO_ARRAY,
     TIPO_MATRIX,
+    TIPO_ERROR,
     TIPO_DESCONOCIDO
 } TipoBase;
 
 typedef struct Tipo {
     TipoBase base;
+    TipoBase elem_base;         /* Tipo de elemento para array/matrix */
+    char elem_struct[64];       /* Si elem_base == TIPO_STRUCT */
     int nivel_puntero;          /* 0: valor directo, 1: *, 2: **, etc. */
     char nombre_struct[64];     /* Si base == TIPO_STRUCT */
-    int num_dimensiones;        /* Para ARRAY y MATRIX */
-    int dimensiones[4];        /* Tamaños de las dimensiones */
-    size_t tamano_bytes;        /* Tamaño en memoria de 64 bits (palabras de 8 bytes) */
+    int num_dimensiones;        /* 1 para array, 2 para matrix */
+    int dimensiones[4];         /* Tamanos declarados */
+    size_t tamano_bytes;        /* Tamano total en bytes (multiplo de 8) */
 } Tipo;
 
-/* --- Categoría del Símbolo --- */
+/* --- Categoria del Simbolo --- */
 typedef enum {
     SIMBOLO_VAR,
     SIMBOLO_PARAMETRO,
@@ -45,74 +49,105 @@ typedef enum {
     SIMBOLO_CAMPO_STRUCT
 } CategoriaSimbolo;
 
-/* --- Nodo de Parámetro para Funciones --- */
+/* --- Nodo de Parametro para Funciones/Procedimientos --- */
 typedef struct ParametroNodo {
     char nombre[64];
     Tipo tipo;
+    int offset_marco;
     struct ParametroNodo *siguiente;
 } ParametroNodo;
 
-/* --- Estructura Principal del Símbolo --- */
+/* --- Nodo de Campo para Estructuras (TDA) --- */
+typedef struct CampoStruct {
+    char nombre[64];
+    Tipo tipo;
+    int offset_bytes;
+    struct CampoStruct *siguiente;
+} CampoStruct;
+
+/* --- Estructura Principal del Simbolo --- */
 typedef struct Symbol {
     char nombre[64];
     CategoriaSimbolo categoria;
     Tipo tipo;
     int nivel_ambito;
     bool es_global;
-    
-    /* Ubicación en Memoria DUOX */
-    int offset_bp;              /* Desplazamiento relativo a BP para locales (-8, -16...) y params (+16, +24...) */
-    unsigned int direccion_ram; /* Dirección absoluta para globales (base 0x1000) */
-    
-    /* Información adicional para Funciones/Procedimientos */
+    bool es_interrupt;
+    bool struct_definido;
+
+    /* Ubicacion en Arquitectura DUOX */
+    int offset_marco;           /* Desplazamiento desde dx_FP en bytes (+8, +16...) */
+    char etiqueta[96];          /* Etiqueta ensamblador para globales/rutinas */
+    int tamano_marco;           /* Tamano total del marco de activacion (solo rutinas) */
+
+    /* Informacion de Funciones / Procedimientos */
     ParametroNodo *parametros;
     int num_parametros;
-    
-    /* Lista Enlazada en la Tabla de Símbolos */
+
+    /* Informacion de Estructuras */
+    CampoStruct *campos;
+    int num_campos;
+    size_t tamano_struct;
+
     struct Symbol *siguiente;
 } Symbol;
 
-/* --- Estructura de Ámbito (Scope) --- */
+/* --- Estructura de Ambito (Scope) --- */
 typedef struct Scope {
     int nivel;
-    Symbol *simbolos;           /* Lista enlazada de símbolos en este ámbito */
-    int offset_local_actual;    /* Contador acumulado de offset relativo a BP (ej. -8, -16...) */
+    Symbol *simbolos;
+    int offset_marco_actual;    /* Siguiente desplazamiento libre en bytes dentro del marco */
+    int tamano_marco_max;       /* Maximo tamano requerido por este marco de rutina */
     struct Scope *padre;
 } Scope;
 
-/* --- Funciones del Módulo de Tabla de Símbolos --- */
-
+/* --- Ciclo de vida de la Tabla --- */
 void inicializar_tabla_simbolos(void);
 void destruir_tabla_simbolos(void);
 
-/* Gestión de Ámbitos */
+/* Gestion de Ambitos */
 void entrar_ambito(void);
+void entrar_ambito_rutina(void);
 void salir_ambito(void);
 int obtener_nivel_ambito_actual(void);
+Scope *obtener_ambito_actual(void);
 
-/* Creación de Objetos Tipo */
+/* Construccion y Consulta de Tipos */
 Tipo crear_tipo_primitivo(TipoBase base);
-Tipo crear_tipo_puntero(Tipo tipo_base, int nivel_puntero);
+Tipo crear_tipo_puntero(Tipo tipo_base, int incremento_ptr);
 Tipo crear_tipo_struct(const char *nombre_struct);
+Tipo crear_tipo_array(Tipo elem, int cap);
+Tipo crear_tipo_matrix(Tipo elem, int filas, int cols);
+Tipo crear_tipo_error(void);
 
-/* Inserción y Búsqueda de Símbolos */
-Symbol* insertar_variable(const char *nombre, Tipo tipo);
-Symbol* insertar_parametro(const char *nombre, Tipo tipo);
-Symbol* insertar_funcion(const char *nombre, Tipo tipo_retorno);
-Symbol* insertar_procedimiento(const char *nombre);
-Symbol* registrar_tipo_struct(const char *nombre_struct);
+size_t calcular_tamano_tipo(Tipo t);
+bool tipos_iguales(Tipo a, Tipo b);
+bool es_tipo_numerico(Tipo t);
+bool es_tipo_entero(Tipo t);
+bool es_tipo_asignable(Tipo destino, Tipo origen);
+const char *tipo_a_str(Tipo t, char *buf, size_t cap);
 
-void agregar_parametro_a_funcion(Symbol *func, const char *nombre_param, Tipo tipo_param);
+/* Insercion y Busqueda */
+Symbol *insertar_variable(const char *nombre, Tipo tipo);
+Symbol *insertar_parametro(const char *nombre, Tipo tipo);
+Symbol *insertar_funcion(const char *nombre, Tipo tipo_retorno, bool es_interrupt);
+Symbol *insertar_procedimiento(const char *nombre, bool es_interrupt);
+Symbol *registrar_tipo_struct(const char *nombre_struct, bool con_cuerpo);
 
-Symbol* buscar_simbolo(const char *nombre);
-Symbol* buscar_simbolo_ambito_actual(const char *nombre);
+void agregar_parametro_a_funcion(Symbol *func, const char *nombre_param, Tipo tipo_param, int offset_marco);
+CampoStruct *agregar_campo_a_struct(Symbol *st, const char *nombre_campo, Tipo tipo_campo);
+CampoStruct *buscar_campo_en_struct(Symbol *st, const char *nombre_campo);
+
+Symbol *buscar_simbolo(const char *nombre);
+Symbol *buscar_simbolo_ambito_actual(const char *nombre);
+Symbol *buscar_struct(const char *nombre);
 bool es_tipo_registrado(const char *nombre);
 
-/* Asignación de Direcciones / Offsets DUOX */
-int obtener_siguiente_offset_local(size_t tamano_bytes);
-unsigned int obtener_siguiente_direccion_global(size_t tamano_bytes);
+/* Reservas en Marco de Activacion */
+int asignar_slot_marco(size_t tamano_bytes);
+int obtener_tamano_marco_actual(void);
 
-/* Funciones de Diagnóstico y Depuración */
-void imprimir_tabla_simbolos(void);
+/* Diagnostico */
+void imprimir_tabla_simbolos(FILE *out);
 
 #endif /* TABLA_SIMBOLOS_H */

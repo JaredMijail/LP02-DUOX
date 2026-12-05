@@ -1,68 +1,72 @@
-program            ::=  ( topLevelItem )*
+/* ============================================================================
+   Gramática Libre de Contexto y Especificación Léxica de DUOXC (DX)
+   Taller #02 — Grupo F (compatible con https://www.bottlecaps.de/rr/ui)
+   ============================================================================ */
+
+/* --- 1. Programa y unidades de nivel superior --- */
+
+program            ::= topLevelItem*
 
 topLevelItem       ::= annotation topLevelItem
                      | structDeclaration
                      | routineDefinition
                      | declaration
-                     | statement 
+                     | statement
 
-annotation         ::= '@' qualifiedName  '(' ( argumentList )? ')'  
+annotation         ::= '@' qualifiedName ( '(' argumentList? ')' )?
 
-typeSpec           ::= ( 'array' | 'matrix' )* baseType 
+/* --- 2. Tipos y declaraciones --- */
 
-typeRef            ::= typeSpec ( '*' )* 
+typeSpec           ::= ( 'array' | 'matrix' )* baseType
+
+typeRef            ::= typeSpec '*'*
 
 baseType           ::= scalarType
                      | definedType
-                     | 'struct' structName 
+                     | 'struct' structName
 
-scalarType         ::= 'int' | 'float' | 'char' | 'bool' | 'string' | 'void' 
+scalarType         ::= 'int' | 'float' | 'char' | 'bool' | 'string' | 'void'
 
 definedType        ::= ID_TIPO ( '::' identifier )*
 
-structName         ::= ( identifier | ID_TIPO ) ( '::' identifier )* 
+structName         ::= ( identifier | ID_TIPO ) ( '::' identifier )*
 
-qualifiedName      ::= identifier ( '::' identifier )* 
+qualifiedName      ::= identifier ( '::' identifier )*
 
-identifier         ::= ID 
+identifier         ::= ID
 
-structDeclaration  ::= 'struct' structName ( structBody | ';' ) 
+structDeclaration  ::= 'struct' structName ( structBody | ';' )
 
-structBody         ::= '{' ( fieldDeclaration )* '}' [ ';' ] 
+structBody         ::= '{' fieldDeclaration* '}' ';'?
 
-fieldDeclaration   ::= typeSpec declaratorList ';' 
+fieldDeclaration   ::= typeSpec declaratorList ';'
 
-declaration        ::= typeSpec declaratorList ';' 
+declaration        ::= typeSpec declaratorList ';'
 
-declaratorList     ::= declarator ( ',' declarator )* 
+declaratorList     ::= declarator ( ',' declarator )*
 
-declarator         ::= ( '*' )* identifier
-                       ( arrayDimensions )?
-                       ( '=' initializer )? 
+declarator         ::= '*'* identifier arrayDimensions? ( '=' initializer )?
 
 arrayDimensions    ::= '[' expression ']' ( '[' expression ']' )*
 
 initializer        ::= expression
-                     | '{' ( initializer ( ',' initializer )* )? '}' 
+                     | '{' ( initializer ( ',' initializer )* )? '}'
 
-routineDefinition  ::= ( 'interrupt' )?
-                       ( functionDefinition | procedureDefinition ) 
+/* --- 3. Subprogramas --- */
 
-functionDefinition ::= 'func' identifier '(' ( parameterList )? ')'
-                       ':' typeRef compoundStatement 
+routineDefinition  ::= 'interrupt'? ( functionDefinition | procedureDefinition )
 
-procedureDefinition ::= 'proc' identifier '(' ( parameterList )? ')'
-                        compoundStatement 
+functionDefinition ::= 'func' identifier '(' parameterList? ')' ':' typeRef compoundStatement
+
+procedureDefinition ::= 'proc' identifier '(' parameterList? ')' compoundStatement
 
 parameterList      ::= parameter ( ',' parameter )*
 
-parameter          ::= typeSpec parameterDeclarator ( '=' expression )? 
+parameter          ::= typeSpec parameterDeclarator ( '=' expression )?
 
-/* !!!!! */
+parameterDeclarator ::= '*'* identifier ( '[' expression? ']' ( '[' expression? ']' )* )?
 
-parameterDeclarator ::= ( '*' )* identifier
-                        ( '[' ( expression )? ']'
-                          ( '[' ( expression )? ']' )* )? 
+/* --- 4. Sentencias --- */
 
 statement          ::= compoundStatement
                      | ifStatement
@@ -72,12 +76,12 @@ statement          ::= compoundStatement
                      | asmBlock
                      | 'break' ';'
                      | 'continue' ';'
-                     | 'return' ( expression )? ';'
+                     | 'return' expression? ';'
                      | 'halt' ';'
                      | expressionStatement
-                     | emptyStatement 
+                     | emptyStatement
 
-statementList      ::= ( blockItem )*
+statementList      ::= blockItem*
 
 blockItem          ::= annotation blockItem
                      | declaration
@@ -99,20 +103,19 @@ whileStatement     ::= 'while' expression 'do' statementList 'done'
 forStatement       ::= 'for' forHeader 'do' statementList 'done'
 
 forHeader          ::= identifier 'in' expression
-                     | '(' ( forInit )? ';' ( expression )? ';'
-                       ( expression )? ')'
+                     | '(' forInit? ';' expression? ';' expression? ')'
 
 forInit            ::= declarationWithoutSemi | expression
 
 declarationWithoutSemi ::= typeSpec declaratorList
 
-printStatement     ::= ( 'print' | 'println' )
-                       '(' ( argumentList )? ')' ';'
+printStatement     ::= ( 'print' | 'println' ) '(' argumentList? ')' ';'
 
+/* --- 5. Ensamblador inline (48 instrucciones nativas de DUOX) --- */
 
-asmBlock           ::= 'asm' '{' ( asmInstruction )* '}' ( ';' )?
+asmBlock           ::= 'asm' '{' asmInstruction* '}' ';'?
 
-asmInstruction     ::= asmOpcode ( asmOperandList )? ( ';' )?
+asmInstruction     ::= asmOpcode asmOperandList? ';'?
 
 asmOperandList     ::= expression ( ',' expression )*
 
@@ -133,70 +136,55 @@ asmOpcode          ::= '@asm_NOP'   | '@asm_ADD'   | '@asm_SUB'   | '@asm_MUL'
                      | '@asm_SET_FLAGS'   | '@asm_GET_FLAGS'
                      | '@asm_INT' | '@asm_IRET' | '@asm_EI' | '@asm_DI'
 
+/* --- 6. Expresiones (de menor a mayor precedencia) --- */
 
 expression         ::= assignmentExpression
 
-assignmentExpression ::= logicalOrExpression
-                         ( assignmentOperator assignmentExpression )?
+assignmentExpression ::= logicalOrExpression ( assignmentOperator assignmentExpression )?
 
 assignmentOperator ::= '=' | '+=' | '-=' | '*=' | '/=' | '%='
 
-logicalOrExpression ::= logicalAndExpression
-                        ( ( '||' | 'or' ) logicalAndExpression )*
+logicalOrExpression ::= logicalAndExpression ( ( '||' | 'or' ) logicalAndExpression )*
 
-logicalAndExpression ::= bitwiseOrExpression
-                         ( ( '&&' | 'and' ) bitwiseOrExpression )*
+logicalAndExpression ::= bitwiseOrExpression ( ( '&&' | 'and' ) bitwiseOrExpression )*
 
-bitwiseOrExpression ::= bitwiseXorExpression
-                        ( '|' bitwiseXorExpression )*
+bitwiseOrExpression ::= bitwiseXorExpression ( '|' bitwiseXorExpression )*
 
-bitwiseXorExpression ::= bitwiseAndExpression
-                         ( '^' bitwiseAndExpression )*
+bitwiseXorExpression ::= bitwiseAndExpression ( '^' bitwiseAndExpression )*
 
-bitwiseAndExpression ::= equalityExpression
-                         ( '&' equalityExpression )*
+bitwiseAndExpression ::= equalityExpression ( '&' equalityExpression )*
 
-equalityExpression ::= relationalExpression
-                       ( ( '==' | '!=' ) relationalExpression )*
+equalityExpression ::= relationalExpression ( ( '==' | '!=' ) relationalExpression )*
 
-relationalExpression ::= shiftExpression
-                         ( ( '<' | '>' | '<=' | '>=' ) shiftExpression )*
+relationalExpression ::= shiftExpression ( ( '<' | '>' | '<=' | '>=' ) shiftExpression )*
 
-shiftExpression    ::= additiveExpression
-                       ( ( '<<' | '>>' ) additiveExpression )*
+shiftExpression    ::= additiveExpression ( ( '<<' | '>>' ) additiveExpression )*
 
-additiveExpression ::= multiplicativeExpression
-                       ( ( '+' | '-' ) multiplicativeExpression )*
+additiveExpression ::= multiplicativeExpression ( ( '+' | '-' ) multiplicativeExpression )*
 
-multiplicativeExpression ::= unaryExpression
-                             ( ( '*' | '/' | '%' ) unaryExpression )*
+multiplicativeExpression ::= unaryExpression ( ( '*' | '/' | '%' ) unaryExpression )*
 
-unaryExpression    ::= ( '+' | '-' | '!' | 'not' | '~' | '&' | '*'
-                         | 'free' )
-                       unaryExpression
+unaryExpression    ::= ( '+' | '-' | '!' | 'not' | '~' | '&' | '*' | 'free' ) unaryExpression
                      | powerExpression
 
 powerExpression    ::= postfixExpression ( '**' unaryExpression )?
 
-postfixExpression  ::= primaryExpression ( postfixOperator )*
+postfixExpression  ::= primaryExpression postfixOperator*
 
 postfixOperator    ::= '[' expression ']'
                      | '.' identifier
                      | '->' identifier
-                     | '(' ( argumentList )? ')'
+                     | '(' argumentList? ')'
 
-/* !!!!!!!!!!!!!!!!!!!!!*/
 primaryExpression  ::= literal
                      | qualifiedName
                      | constructorExpression
                      | '(' expression ')'
-                     | 'new' typeSpec
-                       ( '[' expression ']' )?
-                       ( '(' ( argumentList )? ')' )?
+                     | 'new' typeSpec ( '[' expression ']' )? ( '(' argumentList? ')' )?
                      | 'sizeof' '(' sizeofOperand ')'
-                     | 'input' '(' ( expression )? ')'
+                     | 'input' '(' expression? ')'
 
-constructorExpression ::= definedType '(' ( argumentList )? ')'
+constructorExpression ::= definedType '(' argumentList? ')'
 
 sizeofOperand      ::= expression | typeRef
 
@@ -218,3 +206,31 @@ stringLiteral      ::= STRING
 booleanLiteral     ::= 'true' | 'false'
 
 argumentList       ::= expression ( ',' expression )*
+
+/* --- 7. Definición Léxica (Categorías Terminales de duoxc.l) --- */
+
+ID                 ::= [a-zA-Z_] [a-zA-Z0-9_]*
+
+ID_TIPO            ::= [a-zA-Z_] [a-zA-Z0-9_]*
+
+DEC_INT            ::= '0' | [1-9] [0-9]*
+
+HEX_INT            ::= ( '0x' | '0X' ) [0-9A-Fa-f]+
+
+BIN_INT            ::= ( '0b' | '0B' ) [01]+
+
+FLOAT              ::= [0-9]+ '.' [0-9]* ( ( 'e' | 'E' ) ( '+' | '-' )? [0-9]+ )?
+                     | '.' [0-9]+ ( ( 'e' | 'E' ) ( '+' | '-' )? [0-9]+ )?
+                     | [0-9]+ ( 'e' | 'E' ) ( '+' | '-' )? [0-9]+
+
+CHAR               ::= "'" ( '\' escapeSeq | [^'#x5C#x0A] ) "'"
+
+STRING             ::= '"' ( '\' escapeSeq | [^"#x5C#x0A] )* '"'
+
+escapeSeq          ::= [ntr0'"#x5C] | 'x' [0-9A-Fa-f] [0-9A-Fa-f]
+
+LINE_COMMENT       ::= '//' [^#x0A]*
+
+BLOCK_COMMENT      ::= '/*' ( [^*] | '*'+ [^*/] )* '*'+ '/'
+
+WHITESPACE         ::= ( #x20 | #x09 | #x0D | #x0A )+

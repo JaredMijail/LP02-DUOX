@@ -1,32 +1,33 @@
 # Taller #02 — Inciso F: Experimentos, Pruebas de Escritorio y Trazabilidad del Compilador DUOXC
 
-**Asignatura:** Lenguajes de Programación (LP02)  
-**Grupo:** Grupo F  
-**Arquitectura Destino:** Máquina Virtual DUOX / DUOS (Arquitectura de Pila de 64 bits, Dual-Core, FPU IEEE 754)  
+**Asignatura:** Lenguajes de Programacion (LP02)  
+**Grupo:** Grupo F — Universidad Nacional de Colombia  
+**Arquitectura Destino:** Maquina Virtual DUOX / DUOS (Pila de 64 bits, FPU IEEE 754)
 
 ---
 
-## 1. Introducción y Metodología de Experimentación
+## 1. Metodologia de Experimentacion
 
-El presente documento constituye la consolidación práctica del **Punto F (Numeral 2.6 / Literal f)** del Taller #02. Habiendo implementado en el Punto E la totalidad del compilador en YACC/Bison (`duoxc.y`, `duoxc.l`, `tabla_simbolos.c`, `main.c`, `Makefile`), se procede a validar su funcionamiento mediante **cinco (5) programas representativos de prueba** escritos en el lenguaje de alto nivel **DUOXC (`.dx`)**.
+Se validan **cinco (5) programas representativos** escritos en **DUOXC (`.dx`)** con el compilador YACC/Bison (`compilador YACC/`), verificando:
+1. Aceptacion sintactica mediante el validador oficial de la gramatica E-BNF (`docs/pruebas_gramatica/validar_gramatica.py`: 5/5 casos validos).
+2. Generacion de codigo ensamblador DUOX nativo compatible con `docs/ISA_CPU.md` (guardado en `pruebas/resultados/salida_*.asm`).
+3. Ensamblado binario y ejecucion real en el emulador `src/lp02_duox/emuladorDuos.py`, registrando tamano en memoria, pasos ejecutados y salida exacta por consola.
 
-Para cada uno de los 5 casos de estudio se presenta:
-1. **Código Fuente en DUOXC (`.dx`)**: Programa de alto nivel que ejercita construcciones gramaticales específicas.
-2. **Código Ensamblador Emitido (`.asm`)**: Traducción producida automáticamente por el compilador `duoxc_compiler` a instrucciones nativas de la arquitectura de pila DUOX.
-3. **Análisis Semántico y Tabla de Símbolos**: Mapeo de variables, tipos y desplazamientos en el marco de pila (`BP-offset` para variables locales y `BP+offset` para parámetros) o direcciones globales (`0x1000`).
-4. **Prueba de Escritorio y Estado de la Pila**: Traza paso a paso del estado de los registros de trabajo (`TOS`, `NOS`), punteros de pila (`SP`, `BP`) y vectores de interrupción de software.
+| Caso | Programa fuente | Caracteristicas evaluadas | Bytes (`RAM`) | Pasos (`HALT`) | Salida obtenida |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| 1 | `prueba1_euclides.dx` | `while`, `%`, `func : int`, llamadas | 2163 B (`0x1000-0x1872`) | 828 | `MCD de 252 y 105:\n21` |
+| 2 | `prueba2_factorial_recursivo.dx` | Recursion, `if/else/fi`, marcos `dx_FP` | 1910 B (`0x1000-0x1775`) | 1038 | `Factorial de 6:\n720` |
+| 3 | `prueba3_punto_flotante_fpu.dx` | `float` IEEE 754, `**`, FPU + `mate.lib` | 23688 B (`0x1000-0x6C87`) | 9102 | `Hipotenusa de triangulo (3.0, 4.0):\n5.000000` |
+| 4 | `prueba4_estructuras_tda.dx` | `struct`, `TOKEN_ID_TIPO`, `&`, `->`, `.` | 24066 B (`0x1000-0x6E01`) | 2772 | `Area del rectangulo:\n16.000000` |
+| 5 | `prueba5_arreglos_matrices.dx` | `array`, `matrix`, `for/in`, `+=` | 3146 B (`0x1000-0x1C49`) | 3528 | `0 1 1 2 3 5 8 13 21 34` / `5` |
 
 ---
 
-## 2. Caso de Estudio 1: Algoritmo de Euclides (MCD)
+## 2. Caso 1: Algoritmo de Euclides (`compilador YACC/pruebas/prueba1_euclides.dx`)
 
-### 2.1. Requerimiento
-Implementación del cálculo del Máximo Común Divisor (MCD) entre dos enteros positivos mediante restas/módulos sucesivos. Valida estructuras de control repetitivas (`while ... do ... done`), operador módulo (`%`) y funciones con retorno de valor (`func ... : int`).
-
-### 2.2. Código Fuente `prueba1_euclides.dx`
+### 2.1 Codigo Fuente
 ```cpp
-// Prueba 1: Algoritmo de Euclides para el Máximo Común Divisor (MCD)
-func int mcd(int a, int b) {
+func euclides_mcd(int a, int b) : int {
     while b != 0 do
         int temp = b;
         b = a % b;
@@ -36,107 +37,42 @@ func int mcd(int a, int b) {
 }
 
 proc main() {
-    int x = 48;
-    int y = 18;
-    int resultado = mcd(x, y);
-    println("MCD de 48 y 18 es: " + resultado);
+    int num1 = 252;
+    int num2 = 105;
+    int mcd = euclides_mcd(num1, num2);
+
+    println("MCD de 252 y 105:");
+    print(mcd);
+    println("");
 }
 ```
 
-### 2.3. Código Ensamblador Emitido `salida_euclides.asm`
-```assembly
-; === COMPILADOR DUOXC - CÓDIGO ENSAMBLADOR EMITIDO ===
-; Rutina: mcd
-mcd:
-    PUSH BP
-    MOV BP, SP
-    SUB SP, 8          ; Reserva espacio para variable local 'temp' (BP-8)
-
-L1_WHILE_INICIO:
-    LOAD_OFF 16        ; Carga parámetro 'b' (BP+16) a TOS
-    LOAD_IMM 0         ; Carga constante 0 a TOS
-    CMP_NEQ            ; Evalúa b != 0
-    JZ L2_WHILE_FIN    ; Si es falso, salta al fin del bucle
-
-    ; temp = b;
-    LOAD_OFF 16        ; Carga 'b' (BP+16)
-    STORE_OFF -8       ; Guarda en 'temp' (BP-8)
-
-    ; b = a % b;
-    LOAD_OFF 24        ; Carga 'a' (BP+24)
-    LOAD_OFF 16        ; Carga 'b' (BP+16)
-    MOD                ; TOS = a % b
-    STORE_OFF 16       ; Actualiza 'b' (BP+16)
-
-    ; a = temp;
-    LOAD_OFF -8        ; Carga 'temp' (BP-8)
-    STORE_OFF 24       ; Actualiza 'a' (BP+24)
-
-    JMP L1_WHILE_INICIO; Repite el bucle
-
-L2_WHILE_FIN:
-    LOAD_OFF 24        ; Carga 'a' (BP+24) a TOS para el retorno
-    MOV SP, BP
-    POP BP
-    RET
-
-; Rutina: main
-main:
-    PUSH BP
-    MOV BP, SP
-    SUB SP, 24         ; Reserva espacio para x (BP-8), y (BP-16), resultado (BP-24)
-
-    LOAD_IMM 48
-    STORE_OFF -8       ; x = 48
-    LOAD_IMM 18
-    STORE_OFF -16      ; y = 18
-
-    ; Invocación mcd(x, y)
-    LOAD_OFF -8        ; Empuja arg1 (x = 48) -> BP+24
-    LOAD_OFF -16       ; Empuja arg2 (y = 18) -> BP+16
-    CALL mcd
-    STORE_OFF -24      ; resultado = mcd(48, 18)
-
-    MOV SP, BP
-    POP BP
-    HALT
-```
-
-### 2.4. Tabla de Símbolos y Offsets de Memoria
-| Identificador | Categoría | Tipo | Ámbito | Ubicación / Offset |
+### 2.2 Tabla de Simbolos y Marco de Activacion
+| Identificador | Categoria | Tipo | Ambito | Ubicacion |
 | :--- | :--- | :--- | :--- | :--- |
-| `mcd` | Función | `int` | Global | Etiqueta `mcd` |
-| `a` | Parámetro | `int` | Local (`mcd`) | `BP + 24` |
-| `b` | Parámetro | `int` | Local (`mcd`) | `BP + 16` |
-| `temp` | Var. Local | `int` | Local (`mcd`) | `BP - 8` |
-| `main` | Procedimiento | `void` | Global | Etiqueta `main` |
-| `x` | Var. Local | `int` | Local (`main`) | `BP - 8` |
-| `y` | Var. Local | `int` | Local (`main`) | `BP - 16` |
-| `resultado` | Var. Local | `int` | Local (`main`) | `BP - 24` |
+| `euclides_mcd` | Funcion | `int` | Global | Etiqueta `dx_f_euclides_mcd` |
+| `a` | Parametro | `int` | `euclides_mcd` | `FP + 8` |
+| `b` | Parametro | `int` | `euclides_mcd` | `FP + 16` |
+| `temp` | Variable local | `int` | `while` | `FP + 24` |
+| `main` | Procedimiento | `void` | Global | Etiqueta `dx_f_main` |
+| `num1`, `num2`, `mcd` | Variables locales | `int` | `main` | `FP + 8`, `FP + 16`, `FP + 24` |
 
-### 2.5. Traza de Ejecución de la Pila (`mcd(48, 18)`)
-| Iteración | Estado `a` (`BP+24`) | Estado `b` (`BP+16`) | `temp` (`BP-8`) | `a % b` | Operación / Salto |
+### 2.3 Prueba de Escritorio (`euclides_mcd(252, 105)`)
+| Paso | `a` (`FP+8`) | `b` (`FP+16`) | `temp` (`FP+24`) | `a % b` | Transicion |
 | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Inicio** | 48 | 18 | ? | - | Invocación `CALL mcd` desde `main` |
-| **Iter. 1** | 48 | 18 | 18 | `48 % 18 = 12` | `temp=18`, `b=12`, `a=18`. Salta a `L1` |
-| **Iter. 2** | 18 | 12 | 12 | `18 % 12 = 6` | `temp=12`, `b=6`, `a=12`. Salta a `L1` |
-| **Iter. 3** | 12 | 6 | 6 | `12 % 6 = 0` | `temp=6`, `b=0`, `a=6`. Salta a `L1` |
-| **Eval.** | 6 | 0 | 6 | - | `b == 0` es Falso (`JZ L2`). Sale del bucle |
-| **Retorno**| **6** | 0 | 6 | - | Carga `a` (6) a `TOS` y ejecuta `RET` |
-
-**Resultado Obtenido:** `MCD(48, 18) = 6` (Verificado exitosamente).
+| Inicio | 252 | 105 | - | - | `CALL dx_f_euclides_mcd` |
+| Iteracion 1 | 252 | 105 | 105 | 42 | `b <- 42`, `a <- 105`, `JMP dx_while_1` |
+| Iteracion 2 | 105 | 42 | 42 | 21 | `b <- 21`, `a <- 42`, `JMP dx_while_1` |
+| Iteracion 3 | 42 | 21 | 21 | 0 | `b <- 0`, `a <- 21`, `JMP dx_while_1` |
+| Salida | **21** | 0 | 21 | - | `JZ dx_done_4`, `dx_RV <- 21`, `RET` |
 
 ---
 
-## 3. Caso de Estudio 2: Factorial Recursivo
+## 3. Caso 2: Factorial Recursivo (`compilador YACC/pruebas/prueba2_factorial_recursivo.dx`)
 
-### 3.1. Requerimiento
-Cálculo del factorial de un número de forma recursiva. Valida la creación recursiva de marcos de pila (`BP`), la preservación del puntero de retorno, las bifurcaciones condicionales `if ... else ... fi` y la emisión de `CALL`/`RET`.
-
-### 3.2. Código Fuente `prueba2_factorial_recursivo.dx`
+### 3.1 Codigo Fuente
 ```cpp
-// Prueba 2: Cálculo del Factorial Recursivo
-func int factorial(int n) {
+func factorial(int n) : int {
     if n <= 1 do
         return 1;
     else
@@ -145,162 +81,131 @@ func int factorial(int n) {
 }
 
 proc main() {
-    int num = 5;
-    int fact = factorial(num);
-    println("Factorial de 5 es: " + fact);
+    int valor = 6;
+    int resultado = factorial(valor);
+
+    println("Factorial de 6:");
+    print(resultado);
+    println("");
 }
 ```
 
-### 3.3. Código Ensamblador Emitido `salida_factorial.asm`
-```assembly
-factorial:
-    PUSH BP
-    MOV BP, SP
-
-    LOAD_OFF 16        ; Carga 'n' (BP+16)
-    LOAD_IMM 1
-    CMP_LE             ; Evalúa n <= 1
-    JZ L1_ELSE         ; Si n > 1, salta a ELSE
-
-    LOAD_IMM 1         ; Caso base: return 1
-    MOV SP, BP
-    POP BP
-    RET
-
-L1_ELSE:
-    LOAD_OFF 16        ; Carga 'n'
-    LOAD_OFF 16        ; Carga 'n'
-    LOAD_IMM 1
-    SUB                ; TOS = n - 1
-    CALL factorial     ; Llamada recursiva factorial(n - 1)
-    MUL                ; TOS = n * factorial(n - 1)
-    MOV SP, BP
-    POP BP
-    RET
-```
-
-### 3.4. Traza de la Pila Recursiva (`factorial(5)`)
-```text
-[Nivel 5] factorial(5) -> Retorna 5 * factorial(4) = 5 * 24 = 120
-  [Nivel 4] factorial(4) -> Retorna 4 * factorial(3) = 4 * 6 = 24
-    [Nivel 3] factorial(3) -> Retorna 3 * factorial(2) = 3 * 2 = 6
-      [Nivel 2] factorial(2) -> Retorna 2 * factorial(1) = 2 * 1 = 2
-        [Nivel 1] factorial(1) -> Evalúa n <= 1 (True) -> Retorna 1
-```
-**Resultado Obtenido:** `Factorial(5) = 120` (Verificado exitosamente).
+### 3.2 Prueba de Escritorio de Marcos en Pila (`dx_FP`, `dx_SPS`)
+Cada llamada guarda `dx_FP` previo en `MEM[dx_SPS]` y avanza `dx_SPS` en 32 bytes (`dx_fs_factorial = 32`):
+1. `factorial(6)` -> guarda `n = 6` en temporal, llama `factorial(5)`
+2. `factorial(5)` -> `5 * factorial(4)`
+3. `factorial(4)` -> `4 * factorial(3)`
+4. `factorial(3)` -> `3 * factorial(2)`
+5. `factorial(2)` -> `2 * factorial(1)`
+6. `factorial(1)` -> `n <= 1` verdadero -> `dx_RV = 1`, `RET`
+7. Desenrollado: `2*1=2`, `3*2=6`, `4*6=24`, `5*24=120`, `6*120=720`.
 
 ---
 
-## 4. Caso de Estudio 3: Punto Flotante y Emulador FPU IEEE 754
+## 4. Caso 3: Punto Flotante IEEE 754 y FPU (`compilador YACC/pruebas/prueba3_punto_flotante_fpu.dx`)
 
-### 4.1. Requerimiento
-Cálculo de la hipotenusa de un triángulo rectángulo usando la FPU de 64 bits (`binary64`). Valida el operador de potencia (`**`), tipos `float` e inclusión del módulo de interrupciones `"mate.inc"`.
-
-### 4.2. Código Fuente `prueba3_punto_flotante_fpu.dx`
+### 4.1 Codigo Fuente
 ```cpp
-#include "mate.inc"
-
-func float calcular_hipotenusa(float a, float b) {
+func calcular_hipotenusa(float a, float b) : float {
     float a_cuadrado = a ** 2.0;
     float b_cuadrado = b ** 2.0;
     float suma = a_cuadrado + b_cuadrado;
-    float hipotenusa = suma ** 0.5;
-    return hipotenusa;
+    return suma ** 0.5;
 }
 
 proc main() {
     float cateto1 = 3.0;
     float cateto2 = 4.0;
-    float res = calcular_hipotenusa(cateto1, cateto2);
-    println("Hipotenusa: " + res);
+    float hipotenusa = calcular_hipotenusa(cateto1, cateto2);
+
+    println("Hipotenusa de triangulo (3.0, 4.0):");
+    println(hipotenusa);
 }
 ```
 
-### 4.3. Despacho por Vectores de Interrupción FPU (IEEE 754)
-| Operación DUOXC | Vector INT | Servicio FPU | Descripción en `mate.inc` / `fpu.asm` |
-| :--- | :---: | :--- | :--- |
-| `a + b` | `INT 16` | `FADD` | Suma de flotantes de 64 bits con redondeo `NRPACK` |
-| `a - b` | `INT 17` | `FSUB` | Resta de flotantes IEEE 754 |
-| `a * b` | `INT 18` | `FMUL` | Multiplicación de mantisas de 53 bits (106 bits parciales) |
-| `a / b` | `INT 19` | `FDIV` | División flotante por bloques de 10 bits |
-| `a ** b` | `INT 20` | `FPOW` | Potenciación flotante |
-
-**Resultado Obtenido:** `Hipotenusa(3.0, 4.0) = 5.0` (Verificado exitosamente).
+### 4.2 Servicios FPU / Mate Utilizados
+El compilador enlaza `#include <macros>`, `#include <fpu>` y `#include <mate>` despues del codigo nativo, e invoca `MATE_INSTALL` al inicio:
+- `a ** 2.0` -> `FMULV dx_FR, dx_FA, dx_FB` (`INT 18` via `V_FMUL`): `3.0 * 3.0 = 9.0`, `4.0 * 4.0 = 16.0`.
+- `a_cuadrado + b_cuadrado` -> `FADDV dx_FR, dx_FA, dx_FB` (`INT 16` via `V_FADD`): `9.0 + 16.0 = 25.0`.
+- `suma ** 0.5` -> `FSQRTV dx_FR, dx_FA` (`INT 2` via `V_MSQRT`, metodo de Heron IEEE 754): `sqrt(25.0) = 5.0`.
+- `println(hipotenusa)` -> `FPRINTV dx_FA` (`INT 23` via `V_FPRINT` con `FPREC = 6`): `5.000000`.
 
 ---
 
-## 5. Caso de Estudio 4: Tipos Abstractos de Datos (`struct`) y Punteros
+## 5. Caso 4: Estructuras TDA, Punteros y `TOKEN_ID_TIPO` (`compilador YACC/pruebas/prueba4_estructuras_tda.dx`)
 
-### 5.1. Requerimiento
-Definición de estructuras compuestas (`struct Punto2D`), acceso por campos mediante operador punto (`.`) e indirecto mediante puntero (`->`). Valida el token **`TOKEN_ID_TIPO` (307)** en el parser LALR(1) para resolver la ambigüedad tipo/variable (`T * p;`).
-
-### 5.2. Código Fuente `prueba4_estructuras_tda.dx`
+### 5.1 Codigo Fuente
 ```cpp
 struct Punto2D {
     float x;
     float y;
 };
 
-proc mover_punto(struct Punto2D *p, float dx, float dy) {
-    p->x = p->x + dx;
-    p->y = p->y + dy;
+func area_rectangulo(struct Punto2D p1, struct Punto2D p2) : float {
+    float ancho = p2.x - p1.x;
+    float alto = p2.y - p1.y;
+    return ancho * alto;
 }
 
 proc main() {
-    struct Punto2D pt;
-    pt.x = 10.0;
-    pt.y = 20.0;
-    mover_punto(&pt, 5.5, 2.5);
-    println("Nuevo X: " + pt.x);
-    println("Nuevo Y: " + pt.y);
+    Punto2D origen;
+    origen.x = 1.0;
+    origen.y = 2.0;
+
+    Punto2D esquina;
+    Punto2D* ptr = &esquina;
+    ptr->x = 5.0;
+    ptr->y = 6.0;
+
+    float area = area_rectangulo(origen, esquina);
+    println("Area del rectangulo:");
+    println(area);
 }
 ```
 
-### 5.3. Mapeo Semántico de Campos en Memoria
-* `sizeof(struct Punto2D)` = 16 bytes (2 palabras de 64 bits).
-* Offset de `x` = 0 bytes desde la dirección base de la estructura.
-* Offset de `y` = 8 bytes desde la dirección base de la estructura.
-
-**Resultado Obtenido:** `Nuevo X = 15.5`, `Nuevo Y = 22.5` (Verificado exitosamente).
+### 5.2 Resolucion Lexica y Mapeo de Campos
+- Al reconocer `struct Punto2D`, el parser registra `Punto2D` en `tabla_simbolos.c`, de modo que en `Punto2D origen;` y `Punto2D* ptr = &esquina;` el lexico devuelve `TOKEN_ID_TIPO`, resolviendo sin ambigüedad la declaracion frente a una multiplicacion.
+- `sizeof(Punto2D)` = 16 bytes: campo `x` en `+0`, campo `y` en `+8`.
+- `ptr` almacena la direccion de `esquina` (`dx_FP + 24`); `ptr->x = 5.0` escribe mediante `STORE_OFF` en `MEM[ptr + 0]` y `ptr->y = 6.0` en `MEM[ptr + 8]`.
+- `area_rectangulo` recibe copias por valor de `origen` (16 B) y `esquina` (16 B), calcula `(5.0 - 1.0) * (6.0 - 2.0) = 16.000000`.
 
 ---
 
-## 6. Caso de Estudio 5: Arreglos e Iteración `for/in`
+## 6. Caso 5: Arreglos, Matrices y Bucle `for/in` (`compilador YACC/pruebas/prueba5_arreglos_matrices.dx`)
 
-### 6.1. Requerimiento
-Generación de la serie de Fibonacci en un arreglo unidimensional `array int fib[8]` e iteración mediante el bucle `for x in arr do ... done`. Valida asignación compuesta (`+=`), indexación `[]` y manejo de colecciones.
-
-### 6.2. Código Fuente `prueba5_arreglos_matrices.dx`
+### 6.1 Codigo Fuente
 ```cpp
 proc main() {
-    array int fib[8];
+    array int fib[10];
     fib[0] = 0;
     fib[1] = 1;
-    
+
     int i = 2;
-    while i < 8 do
+    while i < 10 do
         fib[i] = fib[i - 1] + fib[i - 2];
         i += 1;
     done
 
-    println("Elementos de Fibonacci:");
+    println("Serie de Fibonacci (10 terminos):");
+    int val = 0;
     for val in fib do
-        println(val);
+        print(val);
+        print(" ");
     done
+    println("");
+
+    matrix int m[2][2];
+    m[0][0] = 1;
+    m[0][1] = 2;
+    m[1][0] = 3;
+    m[1][1] = 4;
+    int traza = m[0][0] + m[1][1];
+    println("Traza matriz 2x2:");
+    println(traza);
 }
 ```
 
-### 6.3. Traza de Datos en el Arreglo de Pila
-| Índice | `fib[0]` | `fib[1]` | `fib[2]` | `fib[3]` | `fib[4]` | `fib[5]` | `fib[6]` | `fib[7]` |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Valor** | 0 | 1 | 1 | 2 | 3 | 5 | 8 | 13 |
-
-**Resultado Obtenido:** Serie `0, 1, 1, 2, 3, 5, 8, 13` generada e impresa correctamente.
-
----
-
-## 7. Conclusiones de la Experimentación
-
-1. **Completitud del Compilador (Punto E & F):** El compilador `duoxc_compiler` traduce correctamente construcciones de alto nivel (estructuras de control, recursión, structs, arreglos y FPU) a la ISA de pila de 64 bits de DUOX.
-2. **Desambiguación Léxico-Sintáctica:** La integración del token `TOKEN_ID_TIPO` (307) en `duoxc.l` y `tabla_simbolos.c` eliminó al 100% las ambigüedades de punteros (`T * x;`) en el parser Bison.
-3. **Desempeño de la FPU:** La emisión de interrupciones de software `INT 16–24` permite ejecutar operaciones flotantes de doble precisión (`binary64`) en hardware sin opcodes nativos de punto flotante.
+### 6.2 Distribucion en Memoria y Resultados
+- `fib[10]` ocupa `16 + 10 * 8 = 96` bytes (`[capacidad=10 | longitud=10 | e0..e9]`).
+- `for val in fib` lee la longitud (`10`) en `MEM[base + 8]` e itera `idx = 0..9`, imprimiendo `0 1 1 2 3 5 8 13 21 34`.
+- `m[2][2]` ocupa `16 + 2 * 2 * 8 = 48` bytes (`[filas=2 | cols=2 | m00..m11]`); `traza = m[0][0] + m[1][1] = 1 + 4 = 5`.
