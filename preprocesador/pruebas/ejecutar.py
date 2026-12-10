@@ -28,7 +28,9 @@ import tempfile
 AQUI = pathlib.Path(__file__).resolve().parent
 RAIZ = AQUI.parent
 CASOS = AQUI / "casos"
-PP = RAIZ / "pp"          # ejecutable compilado por el Makefile
+PP = RAIZ / "pp"          # ejecutable compilado por el Makefile (versión FLEX)
+# Si no está compilado, se prueba la traducción a Python (pp.py).
+PP_CMD = [str(PP)] if PP.exists() else [sys.executable, str(RAIZ / "pp.py")]
 
 # Argumentos adicionales que necesitan ciertos casos:
 #   -I ... para resolver #include <...>
@@ -51,7 +53,7 @@ def falla(nombre: str, detalle: str) -> None:
 def revisar(archivo: str) -> None:
     """Ejecuta un caso .asm y lo compara con su salida o su diagnóstico esperado."""
     args = ARGUMENTOS.get(archivo, [])
-    r = subprocess.run([str(PP), *args, str(CASOS / archivo)],
+    r = subprocess.run([*PP_CMD, *args, str(CASOS / archivo)],
                        capture_output=True, text=True)
 
     if archivo.startswith("error_"):
@@ -83,7 +85,7 @@ def salida_a_archivo() -> None:
     """Comprueba que -o escribe el resultado en el archivo y no en stdout."""
     with tempfile.TemporaryDirectory() as tmp:
         destino = pathlib.Path(tmp) / "salida.i"
-        r = subprocess.run([str(PP), "-o", str(destino), str(CASOS / "basico.asm")],
+        r = subprocess.run([*PP_CMD, "-o", str(destino), str(CASOS / "basico.asm")],
                            capture_output=True, text=True)
         esperado = (CASOS / "basico.out").read_text()
         if r.returncode != 0 or not destino.exists() or destino.read_text() != esperado \
@@ -110,7 +112,7 @@ def compatibilidad() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         salida = pathlib.Path(tmp) / "heron.asm"
-        r = subprocess.run([str(PP), "-I", str(asm / "bibliotecas"), str(fuente),
+        r = subprocess.run([*PP_CMD, "-I", str(asm / "bibliotecas"), str(fuente),
                             "-o", str(salida)], capture_output=True, text=True)
         if r.returncode != 0:
             falla("compatibilidad", f"pp falló: {r.stderr.strip()}")
@@ -142,14 +144,14 @@ def bibliotecas() -> None:
         (d / "texto.inc").write_text("POP\n")
         prog = d / "p.asm"
         prog.write_text('#include <util>\n.INCLUDE "util.asm"\n#include "texto.inc"\nHALT\n')
-        r = subprocess.run([str(PP), "-I", str(d / "lib"), str(prog)],
+        r = subprocess.run([*PP_CMD, "-I", str(d / "lib"), str(prog)],
                            capture_output=True, text=True)
         esperado = [f'.BIBLIOTECA "{(d / "lib" / "util.lib").resolve()}"', "POP", "HALT"]
         lineas = [x for x in r.stdout.splitlines() if x.strip()]
         if r.returncode != 0 or lineas != esperado:
             falla("bibliotecas", f"salida {lineas!r} != {esperado!r} ({r.stderr.strip()})")
             return
-        r = subprocess.run([str(PP), "-m", "-I", str(d / "lib"), str(prog)],
+        r = subprocess.run([*PP_CMD, "-m", "-I", str(d / "lib"), str(prog)],
                            capture_output=True, text=True)
         marcas = [x for x in r.stdout.splitlines() if x.startswith("#linea")]
         if r.returncode != 0 or not marcas or marcas[-1] != f'#linea 4 "{prog}"' \
@@ -166,7 +168,7 @@ def integracion() -> None:
     cargar los códigos ASCII de A, B y C; el emulador debe imprimir "ABC\n".
     """
     entrada = CASOS / "integracion" / "prog.asm"
-    r = subprocess.run([str(PP), str(entrada)], capture_output=True, text=True)
+    r = subprocess.run([*PP_CMD, str(entrada)], capture_output=True, text=True)
     if r.returncode != 0:
         falla("integracion", f"el preprocesador falló: {r.stderr.strip()}")
         return
@@ -194,8 +196,7 @@ def integracion() -> None:
 
 def main() -> None:
     # Si no existe el ejecutable, se compila antes de probar.
-    if not PP.exists():
-        subprocess.run(["make", "-s"], cwd=RAIZ, check=True)
+    # Sin el binario FLEX se usa pp.py (ver PP_CMD); no hace falta compilar.
 
     print("Casos:")
     for ruta in sorted(CASOS.glob("*.asm")):

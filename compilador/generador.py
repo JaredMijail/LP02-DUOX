@@ -257,7 +257,7 @@ class Generador:
         if sem.usa_fpu:
             self.emit("JMP dx_arranque", "instala el FPU y vuelve a dx_inicio")
         self.etiqueta("dx_inicio")
-        self.emit("PUSH dx_fin_programa")
+        self.emit("PUSH __FIN_IMAGEN")   # después del programa y de las bibliotecas .lib
         self.emit("STORE dx_SPS", "pila de marcos: desde el final del programa")
         self.emit("STORE dx_FP")
         self.emit(f"PUSH {TOPE_HEAP}")

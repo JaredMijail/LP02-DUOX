@@ -10,6 +10,7 @@ depender de las librerías Tk del sistema.
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -21,9 +22,11 @@ PASOS = [
     ("Gramática E-BNF del compilador (Taller #02a): completitud y casos",
      [sys.executable, "docs/pruebas_gramatica/validar_gramatica.py"], "."),
     ("Léxico DUOXC ajustado (Taller #02b): mismos terminales que la gramática",
-     [sys.executable, "AnalizadorLexico/comparar_con_gramatica.py"], "."),
-    ("Preprocesador (FLEX + C): directivas, bibliotecas y marcas #linea",
-     ["make", "-s", "test"], "preprocesador"),
+     [sys.executable, "AnalizadorLexico/comparar_con_gramatica.py"], ".", "flex"),
+    ("Preprocesador: directivas, bibliotecas y marcas #linea",
+     [sys.executable, "pruebas/ejecutar.py"], "preprocesador"),
+    ("Compilador DUOXC (Taller #02e): ejemplos, errores y ejecución",
+     [sys.executable, "pruebas/ejecutar_pruebas.py"], "compilador"),
     ("ISA: 48 instrucciones", [sys.executable, "pruebas/prueba_isa.py"], SRC),
     ("Bibliotecas precompiladas y cadena unificada",
      [sys.executable, "pruebas/prueba_bibliotecas.py"], SRC),
@@ -38,6 +41,10 @@ def analizador_lexico() -> bool:
     """Compila duoxc.l y revisa que el programa de prueba no tenga errores y
     que la tabla de símbolos traiga las entradas esperadas."""
     d = os.path.join(RAIZ, "AnalizadorLexico")
+    if not (shutil.which("flex") and shutil.which("gcc")):
+        print("  omitido  se necesitan flex y gcc para compilar duoxc.l "
+              "(el compilador usa su traducción a PLY, compilador/lexico.py)")
+        return None
     r = subprocess.run(["make", "-s"], cwd=d, capture_output=True, text=True)
     if r.returncode != 0:
         print("  FALLO  no compila:\n" + r.stderr)
@@ -77,9 +84,14 @@ def main():
     resultados = []
     print("\n=== Analizador léxico DUOXC (FLEX + C) con tabla de símbolos")
     resultados.append(("Analizador léxico DUOXC y tabla de símbolos", analizador_lexico()))
-    for titulo, cmd, cwd in PASOS:
+    for titulo, cmd, cwd, *req in PASOS:
         print(f"\n=== {titulo}")
-        r = subprocess.run(cmd, cwd=os.path.join(RAIZ, cwd), capture_output=True, text=True)
+        if req and not (shutil.which("flex") and shutil.which("gcc")):
+            print("  omitido  se necesitan flex y gcc")
+            resultados.append((titulo, None))
+            continue
+        r = subprocess.run(cmd, cwd=os.path.join(RAIZ, cwd), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
         cola = (r.stdout + r.stderr).strip().splitlines()[-3:]
         print("\n".join("  " + c for c in cola))
         resultados.append((titulo, r.returncode == 0))
@@ -88,10 +100,12 @@ def main():
 
     print("\n" + "=" * 60)
     for titulo, ok in resultados:
-        print(f"  {'OK   ' if ok else 'FALLO'}  {titulo}")
-    print(f"\n{sum(ok for _, ok in resultados)}/{len(resultados)} grupos de pruebas correctos "
-          f"en {time.time() - t0:.0f} s")
-    sys.exit(0 if all(ok for _, ok in resultados) else 1)
+        print(f"  {'OMITIDO' if ok is None else 'OK     ' if ok else 'FALLO  '}  {titulo}")
+    corridos = [ok for _, ok in resultados if ok is not None]
+    omitidos = len(resultados) - len(corridos)
+    print(f"\n{sum(corridos)}/{len(corridos)} grupos de pruebas correctos en {time.time() - t0:.0f} s"
+          + (f" ({omitidos} omitidos por falta de flex/gcc)" if omitidos else ""))
+    sys.exit(0 if all(corridos) else 1)
 
 
 if __name__ == "__main__":
