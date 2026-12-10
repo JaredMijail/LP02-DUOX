@@ -80,6 +80,10 @@ def tarea29() -> bool:
 
 
 def main():
+    # La consola de Windows (cp1252) no puede mostrar todos los caracteres de
+    # las salidas; se reemplazan en vez de abortar.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     t0 = time.time()
     resultados = []
     print("\n=== Analizador léxico DUOXC (FLEX + C) con tabla de símbolos")

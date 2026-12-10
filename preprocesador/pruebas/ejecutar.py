@@ -146,7 +146,7 @@ def bibliotecas() -> None:
         prog.write_text('#include <util>\n.INCLUDE "util.asm"\n#include "texto.inc"\nHALT\n')
         r = subprocess.run([*PP_CMD, "-I", str(d / "lib"), str(prog)],
                            capture_output=True, text=True)
-        esperado = [f'.BIBLIOTECA "{(d / "lib" / "util.lib").resolve()}"', "POP", "HALT"]
+        esperado = [f'.BIBLIOTECA "{(d / "lib" / "util.lib").resolve().as_posix()}"', "POP", "HALT"]
         lineas = [x for x in r.stdout.splitlines() if x.strip()]
         if r.returncode != 0 or lineas != esperado:
             falla("bibliotecas", f"salida {lineas!r} != {esperado!r} ({r.stderr.strip()})")
