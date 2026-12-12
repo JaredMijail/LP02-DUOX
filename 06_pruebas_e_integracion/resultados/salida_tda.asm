@@ -1,7 +1,5 @@
 dx_inicio:
-    PUSH dx_fin_programa
-    PUSH 21504
-    ADD
+    PUSH __FIN_IMAGEN
     STORE dx_SPS
     STORE dx_FP
     PUSH 61440

@@ -437,6 +437,20 @@ static Tipo analizar_expr(ASTNode *n) {
     return n->tipo_eval;
 }
 
+static void analizar_init_list(ASTNode *init, Tipo elem_tipo) {
+    if (!init) return;
+    if (init->kind == AST_INIT_LIST) {
+        for (ASTNode *it = init->c0; it; it = it->next) {
+            analizar_init_list(it, elem_tipo);
+        }
+        return;
+    }
+    Tipo ti = analizar_expr(init);
+    if (elem_tipo.base == TIPO_FLOAT || ti.base == TIPO_FLOAT) {
+        G_SEM->usa_float = true;
+    }
+}
+
 static void analizar_declaracion_local(ASTNode *decl) {
     if (!decl) return;
     ASTNode *type_node = decl->c0;
@@ -455,9 +469,8 @@ static void analizar_declaracion_local(ASTNode *decl) {
         }
         if (d->c1) {
             if (d->c1->kind == AST_INIT_LIST) {
-                for (ASTNode *it = d->c1->c0; it; it = it->next) {
-                    analizar_expr(it);
-                }
+                Tipo elem = crear_tipo_primitivo(t.elem_base != TIPO_DESCONOCIDO ? t.elem_base : t.base);
+                analizar_init_list(d->c1, elem);
             } else {
                 Tipo ti = analizar_expr(d->c1);
                 if (sym && !es_tipo_asignable(t, ti)) {
@@ -576,6 +589,12 @@ static void analizar_stmt(ASTNode *n) {
                         Tipo tr = analizar_expr(n->c0);
                         if (!es_tipo_asignable(G_RUTINA->tipo, tr)) {
                             sem_error(n->linea, "tipo de retorno incompatible en '%s'.", G_RUTINA->nombre);
+                        } else if (G_RUTINA->tipo.base == TIPO_FLOAT && tr.base != TIPO_FLOAT) {
+                            G_SEM->usa_float = true;
+                        } else if (G_RUTINA->tipo.base == TIPO_INT && tr.base == TIPO_FLOAT) {
+                            sem_aviso(n->linea, "conversion implicita de float a int en retorno de '%s'.",
+                                      G_RUTINA->nombre);
+                            G_SEM->usa_float = true;
                         }
                     }
                 }

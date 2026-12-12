@@ -8,22 +8,22 @@
 
 ## 1. Metodologia de Experimentacion
 
-Se validan **cinco (5) programas representativos** escritos en **DUOXC (`.dx`)** con el compilador YACC/Bison (`compilador YACC/`), verificando:
-1. Aceptacion sintactica mediante el validador oficial de la gramatica E-BNF (`docs/pruebas_gramatica/validar_gramatica.py`: 5/5 casos validos).
-2. Generacion de codigo ensamblador DUOX nativo compatible con `docs/ISA_CPU.md` (guardado en `pruebas/resultados/salida_*.asm`).
-3. Ensamblado binario y ejecucion real en el emulador `src/lp02_duox/emuladorDuos.py`, registrando tamano en memoria, pasos ejecutados y salida exacta por consola.
+Se validan **cinco (5) programas representativos** escritos en **DUOXC (`.dx`)** con el compilador YACC/Bison (`02_compilador/04_yacc_generador/`), verificando:
+1. Aceptacion sintactica mediante el validador oficial de la gramatica E-BNF (`02_compilador/02_gramatica_ebnf/pruebas_gramatica/validar_gramatica.py`: 5/5 casos validos).
+2. Generacion de codigo ensamblador DUOX nativo compatible con `docs/ISA_CPU.md` (guardado en `06_pruebas_e_integracion/resultados/salida_*.asm`).
+3. Ensamblado binario y ejecucion real en el emulador `05_emulador_duos/emuladorDuos.py`, registrando tamano en memoria, pasos ejecutados y salida exacta por consola.
 
 | Caso | Programa fuente | Caracteristicas evaluadas | Bytes (`RAM`) | Pasos (`HALT`) | Salida obtenida |
 | :--- | :--- | :--- | :---: | :---: | :--- |
-| 1 | `prueba1_euclides.dx` | `while`, `%`, `func : int`, llamadas | 2163 B (`0x1000-0x1872`) | 828 | `MCD de 252 y 105:\n21` |
+| 1 | `prueba1_euclides.dx` | `while`, `%` (con signo), `func : int`, llamadas | 2350 B (`0x1000-0x192D`) | 867 | `MCD de 252 y 105:\n21` |
 | 2 | `prueba2_factorial_recursivo.dx` | Recursion, `if/else/fi`, marcos `dx_FP` | 1910 B (`0x1000-0x1775`) | 1038 | `Factorial de 6:\n720` |
-| 3 | `prueba3_punto_flotante_fpu.dx` | `float` IEEE 754, `**`, FPU + `mate.lib` | 23688 B (`0x1000-0x6C87`) | 9102 | `Hipotenusa de triangulo (3.0, 4.0):\n5.000000` |
-| 4 | `prueba4_estructuras_tda.dx` | `struct`, `TOKEN_ID_TIPO`, `&`, `->`, `.` | 24066 B (`0x1000-0x6E01`) | 2772 | `Area del rectangulo:\n16.000000` |
+| 3 | `prueba3_punto_flotante_fpu.dx` | `float` IEEE 754, `**`, FPU + `mate.lib` | 23678 B (`0x1000-0x6C7D`) | 9100 | `Hipotenusa de triangulo (3.0, 4.0):\n5.000000` |
+| 4 | `prueba4_estructuras_tda.dx` | `struct`, `TOKEN_ID_TIPO`, `&`, `->`, `.` | 24056 B (`0x1000-0x6DF7`) | 2770 | `Area del rectangulo:\n16.000000` |
 | 5 | `prueba5_arreglos_matrices.dx` | `array`, `matrix`, `for/in`, `+=` | 3146 B (`0x1000-0x1C49`) | 3528 | `0 1 1 2 3 5 8 13 21 34` / `5` |
 
 ---
 
-## 2. Caso 1: Algoritmo de Euclides (`compilador YACC/pruebas/prueba1_euclides.dx`)
+## 2. Caso 1: Algoritmo de Euclides (`02_compilador/04_yacc_generador/pruebas/prueba1_euclides.dx`)
 
 ### 2.1 Codigo Fuente
 ```cpp
@@ -68,7 +68,7 @@ proc main() {
 
 ---
 
-## 3. Caso 2: Factorial Recursivo (`compilador YACC/pruebas/prueba2_factorial_recursivo.dx`)
+## 3. Caso 2: Factorial Recursivo (`02_compilador/04_yacc_generador/pruebas/prueba2_factorial_recursivo.dx`)
 
 ### 3.1 Codigo Fuente
 ```cpp
@@ -102,7 +102,7 @@ Cada llamada guarda `dx_FP` previo en `MEM[dx_SPS]` y avanza `dx_SPS` en 32 byte
 
 ---
 
-## 4. Caso 3: Punto Flotante IEEE 754 y FPU (`compilador YACC/pruebas/prueba3_punto_flotante_fpu.dx`)
+## 4. Caso 3: Punto Flotante IEEE 754 y FPU (`02_compilador/04_yacc_generador/pruebas/prueba3_punto_flotante_fpu.dx`)
 
 ### 4.1 Codigo Fuente
 ```cpp
@@ -132,7 +132,7 @@ El compilador enlaza `#include <macros>`, `#include <fpu>` y `#include <mate>` d
 
 ---
 
-## 5. Caso 4: Estructuras TDA, Punteros y `TOKEN_ID_TIPO` (`compilador YACC/pruebas/prueba4_estructuras_tda.dx`)
+## 5. Caso 4: Estructuras TDA, Punteros y `TOKEN_ID_TIPO` (`02_compilador/04_yacc_generador/pruebas/prueba4_estructuras_tda.dx`)
 
 ### 5.1 Codigo Fuente
 ```cpp
@@ -171,7 +171,7 @@ proc main() {
 
 ---
 
-## 6. Caso 5: Arreglos, Matrices y Bucle `for/in` (`compilador YACC/pruebas/prueba5_arreglos_matrices.dx`)
+## 6. Caso 5: Arreglos, Matrices y Bucle `for/in` (`02_compilador/04_yacc_generador/pruebas/prueba5_arreglos_matrices.dx`)
 
 ### 6.1 Codigo Fuente
 ```cpp

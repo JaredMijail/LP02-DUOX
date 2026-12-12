@@ -8,7 +8,7 @@
 
 ## 1. Descripcion General
 
-Este directorio contiene la implementacion en **C99 + FLEX + YACC/Bison** del compilador para el lenguaje estructurado de alto nivel **DUOXC (`.dx`)**, alineada con la gramatica oficial E-BNF ([`docs/gramatica_duoxc.md`](../docs/gramatica_duoxc.md)), el analizador lexico ajustado con `TOKEN_ID_TIPO` ([`AnalizadorLexico/duoxc.l`](../AnalizadorLexico/duoxc.l)), la interpretacion semantica de dos pasadas ([`docs/semantica_duoxc.md`](../docs/semantica_duoxc.md)) y el repertorio real de 48 instrucciones nativas de la CPU DUOX ([`docs/ISA_CPU.md`](../docs/ISA_CPU.md)).
+Este directorio contiene la implementacion en **C99 + FLEX + YACC/Bison** del compilador para el lenguaje estructurado de alto nivel **DUOXC (`.dx`)**, alineada con la gramatica oficial E-BNF ([`02_compilador/02_gramatica_ebnf/gramatica_duoxc.md`](../02_gramatica_ebnf/gramatica_duoxc.md)), el analizador lexico ajustado con `TOKEN_ID_TIPO` ([`02_compilador/01_analizador_lexico/duoxc.l`](../01_analizador_lexico/duoxc.l)), la interpretacion semantica de dos pasadas ([`02_compilador/03_analisis_semantico/semantica_duoxc.md`](../03_analisis_semantico/semantica_duoxc.md)) y el repertorio real de 48 instrucciones nativas de la CPU DUOX ([`docs/ISA_CPU.md`](../../docs/ISA_CPU.md)).
 
 ### Cadena interna del compilador
 
@@ -17,7 +17,7 @@ fuente.dx ──▶ duoxc.l (FLEX, 134 tokens + ID_TIPO)
           ──▶ duoxc.y (Bison LALR(1), 69 producciones -> AST)
           ──▶ semantico.c (2 pasadas + tabla_simbolos.c: tipos, ambitos, FPU, marcos)
           ──▶ generador.c (codigo DUOX 64-bit: dx_FP/dx_SPS, LOAD_OFF/STORE_OFF, FPU/mate)
-          ──▶ salida.asm ──▶ src/lp02_duox/ensamblador.py ──▶ .hex/.lst ──▶ emuladorDuos.py
+          ──▶ salida.asm ──▶ 03_ensamblador/ensamblador.py ──▶ 04_cargador/cargador.py ──▶ 05_emulador_duos/emuladorDuos.py
 ```
 
 ---
@@ -28,7 +28,7 @@ fuente.dx ──▶ duoxc.l (FLEX, 134 tokens + ID_TIPO)
 | :--- | :--- |
 | `Makefile` | Automatiza la generacion con `bison -d -v`, `flex` y `gcc -std=c99` (`./duoxc_compiler`). |
 | `main.c` | Driver CLI: abre el fuente `.dx`, invoca parseo, analisis semantico y escritura limpia a `.asm`. |
-| `duoxc.l` | Especificacion FLEX alineada con `AnalizadorLexico/duoxc.l` (38 keywords, 48 opcodes `@asm_*`, literales multibase y distincion dinamica `TOKEN_ID` / `TOKEN_ID_TIPO`). |
+| `duoxc.l` | Especificacion FLEX alineada con `02_compilador/01_analizador_lexico/duoxc.l` (38 keywords, 48 opcodes `@asm_*`, literales multibase y distincion dinamica `TOKEN_ID` / `TOKEN_ID_TIPO`). |
 | `duoxc.y` | Gramatica Bison LALR(1) libre de conflictos que construye el AST de las 69 producciones. |
 | `ast.h`, `ast.c` | Representacion de nodos del Arbol de Sintaxis Abstracta y listas enlazadas. |
 | `tabla_simbolos.h`, `tabla_simbolos.c` | Pila de ambitos, resolucion de `struct` y campos (`offset_bytes`), asignacion de desplazamientos en marco (`FP+offset`) y tabla de tipos registrados para `TOKEN_ID_TIPO`. |
@@ -43,7 +43,7 @@ fuente.dx ──▶ duoxc.l (FLEX, 134 tokens + ID_TIPO)
 Requiere **GCC** (C99), **FLEX** (2.6+), **Bison** (3.0+) y **GNU Make** en Linux / macOS / WSL / MinGW:
 
 ```bash
-cd "compilador YACC"
+cd 02_compilador/04_yacc_generador
 make
 ./duoxc_compiler pruebas/prueba1_euclides.dx pruebas/salida_euclides.asm
 ```
@@ -57,5 +57,5 @@ Para inspeccionar la tabla de simbolos durante la compilacion:
 Y para ensamblar y ejecutar el `.asm` generado sobre la maquina virtual DUOS:
 
 ```bash
-python3 ../src/lp02_duox/ejecutar.py pruebas/salida_euclides.asm --consola
+python3 ../../04_cargador/ejecutar.py pruebas/salida_euclides.asm --consola
 ```

@@ -319,13 +319,43 @@ dx_pi_fin:
     RET
 
 dx_rt_mods:
+    LOAD dx_R1
+    PUSH 63
+    SHR
+    STORE dx_R3
+    JZ dx_ms_p1
+    LOAD dx_R1
+    NOT
+    PUSH 1
+    ADD
+    STORE dx_R1
+dx_ms_p1:
+    LOAD dx_R2
+    PUSH 63
+    SHR
+    JZ dx_ms_p2
+    LOAD dx_R2
+    NOT
+    PUSH 1
+    ADD
+    STORE dx_R2
+dx_ms_p2:
     LOAD dx_R2
     LOAD dx_R1
     MOD
     STORE dx_RV
+    LOAD dx_R3
+    PUSH 0
+    SUB
+    JZ dx_ms_ok
+    PUSH 0
+    LOAD dx_RV
+    SUB
+    STORE dx_RV
+dx_ms_ok:
     RET
 
-.VAR dx_FP, dx_SPS, dx_HEAP, dx_RV, dx_R1, dx_R2, dx_R3
+.VAR dx_FP, dx_SPS, dx_HEAP, dx_RV, dx_R1, dx_R2, dx_R3, dx_R4
 dx_dig_buf: .WORD 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 dx_str_0: .WORD 17, 77, 67, 68, 32, 100, 101, 32, 50, 53, 50, 32, 121, 32, 49, 48, 53, 58
 dx_fin_programa:

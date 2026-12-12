@@ -38,10 +38,11 @@ static int num_strings = 0;
 static FltConst flt_table[MAX_FLOATS];
 static int num_floats = 0;
 
-/* Contexto por funcion para temporales y saltos de ciclo/retorno */
+/* Contexto por funcion para temporales, retorno y saltos de ciclo */
 static int cur_temp_cursor = 8;
 static int cur_frame_max = 8;
 static char cur_fin_label[96];
+static Tipo cur_ret_type;
 
 #define MAX_LOOP_NEST 32
 static char loop_break_lbl[MAX_LOOP_NEST][32];
@@ -174,6 +175,41 @@ static int gen_expr_as(ASTNode *n, bool target_float) {
     return slot;
 }
 
+/* Escribe dx_R2 en etiqueta_global + off bytes (acceso indirecto BP=0xFFFF) */
+static void emit_store_r2_global_off(const char *etiqueta, int off) {
+    emit("PUSH %s", etiqueta);
+    if (off != 0) {
+        emit("PUSH %d", off);
+        emit("ADD");
+    }
+    emit("PUSH 65535");
+    emit("SUB");
+    emit("LOAD dx_R2");
+    emit("SWAP");
+    emit("STORE_OFF");
+}
+
+/* Inicializa recursivamente elementos planos o anidados ({...}) desde offset base */
+static void emit_init_list_elems(ASTNode *init, bool elem_float, const char *global_lbl,
+                                 int base_off, int max_elems, int *idx) {
+    if (!init || *idx >= max_elems) return;
+    if (init->kind == AST_INIT_LIST) {
+        for (ASTNode *it = init->c0; it && *idx < max_elems; it = it->next) {
+            emit_init_list_elems(it, elem_float, global_lbl, base_off, max_elems, idx);
+        }
+        return;
+    }
+    int vs = gen_expr_as(init, elem_float);
+    emit_load_frame(vs);
+    emit("STORE dx_R2");
+    if (global_lbl) {
+        emit_store_r2_global_off(global_lbl, base_off + (*idx) * 8);
+    } else {
+        emit_store_r2_frame(base_off + (*idx) * 8);
+    }
+    (*idx)++;
+}
+
 /* Devuelve slot temporal que contiene la direccion en RAM del lvalue */
 static int gen_lvalue_addr(ASTNode *n) {
     int addr_slot = alloc_temp();
@@ -218,9 +254,11 @@ static int gen_lvalue_addr(ASTNode *n) {
         /* Arreglo o matriz (2D: n->c0 es otro AST_INDEX sobre matrix) */
         if (n->c0->kind == AST_INDEX && n->c0->c0->tipo_eval.base == TIPO_MATRIX) {
             ASTNode *mat = n->c0->c0;
-            int base_slot = (mat->kind == AST_IDENT && mat->sym && mat->sym->tipo.base == TIPO_MATRIX)
-                            ? gen_lvalue_addr(mat)
-                            : gen_expr(mat);
+            bool es_almacenado = (mat->kind == AST_MEMBER) ||
+                                 (mat->kind == AST_IDENT && mat->sym &&
+                                  mat->sym->tipo.base == TIPO_MATRIX &&
+                                  mat->sym->categoria != SIMBOLO_PARAMETRO);
+            int base_slot = es_almacenado ? gen_lvalue_addr(mat) : gen_expr(mat);
             int i_slot = gen_expr(n->c0->c1);
             int j_slot = gen_expr(n->c1);
             int cols = mat->tipo_eval.dimensiones[1] > 0 ? mat->tipo_eval.dimensiones[1] : 1;
@@ -243,13 +281,13 @@ static int gen_lvalue_addr(ASTNode *n) {
             emit_store_tos_frame(addr_slot);
             return addr_slot;
         } else {
-            int base_slot;
-            if (n->c0->tipo_eval.base == TIPO_ARRAY && n->c0->kind == AST_IDENT &&
-                n->c0->sym && n->c0->sym->categoria != SIMBOLO_PARAMETRO) {
-                base_slot = gen_lvalue_addr(n->c0);
-            } else {
-                base_slot = gen_expr(n->c0);
-            }
+            ASTNode *arr = n->c0;
+            bool es_almacenado = (arr->kind == AST_MEMBER &&
+                                  (arr->tipo_eval.base == TIPO_ARRAY || arr->tipo_eval.base == TIPO_MATRIX)) ||
+                                 (arr->kind == AST_IDENT && arr->sym &&
+                                  arr->tipo_eval.base == TIPO_ARRAY &&
+                                  arr->sym->categoria != SIMBOLO_PARAMETRO);
+            int base_slot = es_almacenado ? gen_lvalue_addr(arr) : gen_expr(arr);
             int idx_slot = gen_expr(n->c1);
             int header = (n->c0->tipo_eval.nivel_puntero > 0) ? 0 : 16;
             emit_load_frame(idx_slot);
@@ -716,12 +754,8 @@ static void gen_var_decl(ASTNode *decl) {
             emit_store_r2_frame(s->offset_marco + 8);
             if (d->c1 && d->c1->kind == AST_INIT_LIST) {
                 int idx = 0;
-                for (ASTNode *it = d->c1->c0; it && idx < cap; it = it->next, idx++) {
-                    int vs = gen_expr_as(it, s->tipo.elem_base == TIPO_FLOAT);
-                    emit_load_frame(vs);
-                    emit("STORE dx_R2");
-                    emit_store_r2_frame(s->offset_marco + 16 + idx * 8);
-                }
+                emit_init_list_elems(d->c1, s->tipo.elem_base == TIPO_FLOAT,
+                                     NULL, s->offset_marco + 16, cap, &idx);
             }
         } else if (s->tipo.base == TIPO_MATRIX) {
             int filas = s->tipo.dimensiones[0] > 0 ? s->tipo.dimensiones[0] : 1;
@@ -732,6 +766,11 @@ static void gen_var_decl(ASTNode *decl) {
             emit("PUSH %d", cols);
             emit("STORE dx_R2");
             emit_store_r2_frame(s->offset_marco + 8);
+            if (d->c1 && d->c1->kind == AST_INIT_LIST) {
+                int idx = 0;
+                emit_init_list_elems(d->c1, s->tipo.elem_base == TIPO_FLOAT,
+                                     NULL, s->offset_marco + 16, filas * cols, &idx);
+            }
         } else if (d->c1) {
             int vs = gen_expr_as(d->c1, s->tipo.base == TIPO_FLOAT);
             emit_load_frame(vs);
@@ -918,7 +957,8 @@ static void gen_stmt(ASTNode *n) {
 
         case AST_RETURN:
             if (n->c0) {
-                int vs = gen_expr(n->c0);
+                bool ret_flt = (cur_ret_type.base == TIPO_FLOAT && cur_ret_type.nivel_puntero == 0);
+                int vs = gen_expr_as(n->c0, ret_flt);
                 emit_load_frame(vs);
                 emit("STORE dx_RV");
             }
@@ -980,12 +1020,23 @@ static void gen_stmt(ASTNode *n) {
                 if (strncmp(mn, "@asm_", 5) == 0) mn += 5;
                 if (!ins->c0) {
                     emit("%s", mn);
-                } else if (!ins->c0->next && ins->c0->kind == AST_LIT_INT) {
-                    emit("%s %lld", mn, ins->c0->ival);
-                } else if (!ins->c0->next && ins->c0->kind == AST_IDENT && ins->c0->sym) {
-                    emit("%s %s", mn, ins->c0->sym->etiqueta);
                 } else {
-                    emit("%s", mn);
+                    fprintf(OUT, "    %s ", mn);
+                    for (ASTNode *op = ins->c0; op; op = op->next) {
+                        if (op != ins->c0) fprintf(OUT, ", ");
+                        if (op->kind == AST_LIT_INT || op->kind == AST_LIT_CHAR || op->kind == AST_LIT_BOOL) {
+                            fprintf(OUT, "%lld", op->ival);
+                        } else if (op->kind == AST_LIT_FLOAT) {
+                            fprintf(OUT, "%s", intern_float(op->fval));
+                        } else if (op->kind == AST_IDENT && op->sym) {
+                            fprintf(OUT, "%s", op->sym->etiqueta);
+                        } else if (op->kind == AST_IDENT && op->sval) {
+                            fprintf(OUT, "%s", op->sval);
+                        } else {
+                            fprintf(OUT, "0");
+                        }
+                    }
+                    fprintf(OUT, "\n");
                 }
             }
             break;
@@ -1115,16 +1166,81 @@ static void emit_runtime_helpers(EstadoSemantico *est) {
     if (est->usa_divs) {
         fprintf(OUT,
             "dx_rt_divs:\n"
+            "    LOAD dx_R1\n"
+            "    PUSH 63\n"
+            "    SHR\n"
+            "    STORE dx_R3\n"
+            "    JZ dx_ds_p1\n"
+            "    LOAD dx_R1\n"
+            "    NOT\n"
+            "    PUSH 1\n"
+            "    ADD\n"
+            "    STORE dx_R1\n"
+            "dx_ds_p1:\n"
+            "    LOAD dx_R2\n"
+            "    PUSH 63\n"
+            "    SHR\n"
+            "    STORE dx_R4\n"
+            "    JZ dx_ds_p2\n"
+            "    LOAD dx_R2\n"
+            "    NOT\n"
+            "    PUSH 1\n"
+            "    ADD\n"
+            "    STORE dx_R2\n"
+            "dx_ds_p2:\n"
+            "    LOAD dx_R3\n"
+            "    LOAD dx_R4\n"
+            "    XOR\n"
+            "    STORE dx_R3\n"
             "    LOAD dx_R2\n"
             "    LOAD dx_R1\n"
             "    DIV\n"
             "    STORE dx_RV\n"
+            "    LOAD dx_R3\n"
+            "    PUSH 0\n"
+            "    SUB\n"
+            "    JZ dx_ds_ok\n"
+            "    PUSH 0\n"
+            "    LOAD dx_RV\n"
+            "    SUB\n"
+            "    STORE dx_RV\n"
+            "dx_ds_ok:\n"
             "    RET\n"
             "dx_rt_mods:\n"
+            "    LOAD dx_R1\n"
+            "    PUSH 63\n"
+            "    SHR\n"
+            "    STORE dx_R3\n"
+            "    JZ dx_ms_p1\n"
+            "    LOAD dx_R1\n"
+            "    NOT\n"
+            "    PUSH 1\n"
+            "    ADD\n"
+            "    STORE dx_R1\n"
+            "dx_ms_p1:\n"
+            "    LOAD dx_R2\n"
+            "    PUSH 63\n"
+            "    SHR\n"
+            "    JZ dx_ms_p2\n"
+            "    LOAD dx_R2\n"
+            "    NOT\n"
+            "    PUSH 1\n"
+            "    ADD\n"
+            "    STORE dx_R2\n"
+            "dx_ms_p2:\n"
             "    LOAD dx_R2\n"
             "    LOAD dx_R1\n"
             "    MOD\n"
             "    STORE dx_RV\n"
+            "    LOAD dx_R3\n"
+            "    PUSH 0\n"
+            "    SUB\n"
+            "    JZ dx_ms_ok\n"
+            "    PUSH 0\n"
+            "    LOAD dx_RV\n"
+            "    SUB\n"
+            "    STORE dx_RV\n"
+            "dx_ms_ok:\n"
             "    RET\n"
         );
     }
@@ -1183,14 +1299,7 @@ void generar_codigo_duox(ASTNode *programa, EstadoSemantico *estado, FILE *out) 
     );
 
     fprintf(OUT, "dx_inicio:\n");
-    if (estado->usa_float || estado->usa_math) {
-        /* Deja espacio despues de dx_fin_programa para fpu.lib + mate.lib (20990 B) */
-        emit("PUSH dx_fin_programa");
-        emit("PUSH 21504");
-        emit("ADD");
-    } else {
-        emit("PUSH dx_fin_programa");
-    }
+    emit("PUSH __FIN_IMAGEN");
     emit("STORE dx_SPS");
     emit("STORE dx_FP");
     emit("PUSH 61440");
@@ -1198,23 +1307,53 @@ void generar_codigo_duox(ASTNode *programa, EstadoSemantico *estado, FILE *out) 
     if (estado->usa_float || estado->usa_math) {
         emit("CALL dx_init_fpu");
     }
+    cur_temp_cursor = 8;
+    cur_frame_max = 8;
+    cur_ret_type = crear_tipo_primitivo(TIPO_VOID);
     for (ASTNode *it = programa->c0; it; it = it->next) {
         ASTNode *cur = it;
         while (cur && cur->kind == AST_ANNOTATION) cur = cur->c1;
         if (cur && cur->kind == AST_VAR_DECL) {
             for (ASTNode *d = cur->c1; d; d = d->next) {
-                if (d->sym && d->c1 && d->c1->kind != AST_INIT_LIST) {
-                    if (d->c1->kind == AST_LIT_INT || d->c1->kind == AST_LIT_CHAR || d->c1->kind == AST_LIT_BOOL) {
-                        emit("PUSH %lld", d->c1->ival);
-                        emit("STORE %s", d->sym->etiqueta);
-                    } else if (d->c1->kind == AST_LIT_FLOAT) {
-                        const char *fl = intern_float(d->c1->fval);
-                        emit("LOAD %s", fl);
-                        emit("STORE %s", d->sym->etiqueta);
+                Symbol *s = d->sym;
+                if (!s) continue;
+                if (s->tipo.base == TIPO_ARRAY) {
+                    int cap = s->tipo.dimensiones[0] > 0 ? s->tipo.dimensiones[0] : 1;
+                    emit("PUSH %d", cap);
+                    emit("STORE %s", s->etiqueta);
+                    emit("STORE dx_R2");
+                    emit_store_r2_global_off(s->etiqueta, 8);
+                    if (d->c1 && d->c1->kind == AST_INIT_LIST) {
+                        int idx = 0;
+                        emit_init_list_elems(d->c1, s->tipo.elem_base == TIPO_FLOAT,
+                                             s->etiqueta, 16, cap, &idx);
                     }
+                } else if (s->tipo.base == TIPO_MATRIX) {
+                    int filas = s->tipo.dimensiones[0] > 0 ? s->tipo.dimensiones[0] : 1;
+                    int cols  = s->tipo.dimensiones[1] > 0 ? s->tipo.dimensiones[1] : 1;
+                    emit("PUSH %d", filas);
+                    emit("STORE %s", s->etiqueta);
+                    emit("PUSH %d", cols);
+                    emit("STORE dx_R2");
+                    emit_store_r2_global_off(s->etiqueta, 8);
+                    if (d->c1 && d->c1->kind == AST_INIT_LIST) {
+                        int idx = 0;
+                        emit_init_list_elems(d->c1, s->tipo.elem_base == TIPO_FLOAT,
+                                             s->etiqueta, 16, filas * cols, &idx);
+                    }
+                } else if (d->c1 && d->c1->kind != AST_INIT_LIST) {
+                    int vs = gen_expr_as(d->c1, s->tipo.base == TIPO_FLOAT && s->tipo.nivel_puntero == 0);
+                    emit_load_frame(vs);
+                    emit("STORE %s", s->etiqueta);
                 }
             }
         }
+    }
+    if (cur_frame_max > 8) {
+        emit("LOAD dx_FP");
+        emit("PUSH %d", cur_frame_max);
+        emit("ADD");
+        emit("STORE dx_SPS");
     }
     if (estado->tiene_main) {
         emit("CALL dx_f_main");
@@ -1230,6 +1369,7 @@ void generar_codigo_duox(ASTNode *programa, EstadoSemantico *estado, FILE *out) 
         Symbol *fn = cur->sym;
         cur_temp_cursor = fn->tamano_marco > 8 ? fn->tamano_marco : 8;
         cur_frame_max = cur_temp_cursor;
+        cur_ret_type = fn->tipo;
         snprintf(cur_fin_label, sizeof(cur_fin_label), "dx_fin_%s", fn->nombre);
 
         fprintf(OUT, "\n");
@@ -1269,7 +1409,7 @@ void generar_codigo_duox(ASTNode *programa, EstadoSemantico *estado, FILE *out) 
     emit_runtime_helpers(estado);
 
     fprintf(OUT, "\n; --- Area de datos ---\n");
-    fprintf(OUT, ".VAR dx_FP, dx_SPS, dx_HEAP, dx_RV, dx_R1, dx_R2, dx_R3\n");
+    fprintf(OUT, ".VAR dx_FP, dx_SPS, dx_HEAP, dx_RV, dx_R1, dx_R2, dx_R3, dx_R4\n");
     if (estado->usa_float || estado->usa_math) {
         fprintf(OUT, ".VAR dx_FA, dx_FB, dx_FR\n");
     }
