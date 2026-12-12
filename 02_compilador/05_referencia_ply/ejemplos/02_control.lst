@@ -1,5 +1,5 @@
                                             dx_inicio:
-1000  10 00 00 00 00 00 00 2A 51            PUSH dx_fin_programa
+1000  10 00 00 00 00 00 00 2A 51            PUSH __FIN_IMAGEN
 1009  15 00 00 00 00 00 00 26 71            STORE dx_SPS
 1012  15 00 00 00 00 00 00 26 69            STORE dx_FP
 101B  10 00 00 00 00 00 00 F0 00            PUSH 61440

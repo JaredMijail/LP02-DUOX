@@ -130,7 +130,7 @@ def t_enlace():
         libdir = os.path.join(tmp, "lib")
         os.mkdir(libdir)
         for n, t in (("doble", DOBLE), ("usa", USA)):
-            with open(os.path.join(libdir, n + ".asm"), "w") as f:
+            with open(os.path.join(libdir, n + ".asm"), "w", encoding="utf-8") as f:
                 f.write(t)
         doble = compilar_biblioteca(os.path.join(libdir, "doble.asm"), "doble",
                                     os.path.join(libdir, "doble.lib"))
@@ -141,7 +141,7 @@ def t_enlace():
         check("usa.lib requiere doble y la llama con EXTREF",
               usa.requiere == ["doble"] and [s for _, s in usa.refs_externas] == ["doble", "doble"])
         prog = os.path.join(tmp, "prog.asm")
-        with open(prog, "w") as f:
+        with open(prog, "w", encoding="utf-8") as f:
             f.write(PROGRAMA)
         codigo, sim, ens = ensamblar_archivo(prog, [libdir])
         check("se cargan en orden de dependencias", [b.nombre for b in ens.bibliotecas]
@@ -162,7 +162,7 @@ def t_errores():
     with tempfile.TemporaryDirectory() as tmp:
         def prog(nombre, texto):
             ruta = os.path.join(tmp, nombre)
-            with open(ruta, "w") as f:
+            with open(ruta, "w", encoding="utf-8") as f:
                 f.write(texto)
             return ruta
         e = error_de(prog("a.asm", '.BIBLIOTECA "/no/existe.lib"\nHALT\n'))

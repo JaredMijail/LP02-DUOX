@@ -81,6 +81,7 @@ from biblioteca import (Biblioteca, ErrorBiblioteca, MacroLib, escribir,  # noqa
 
 RAIZ = os.path.dirname(AQUI)
 PP = os.path.join(RAIZ, "01_preprocesador", "pp")
+PP_PY = os.path.join(RAIZ, "01_preprocesador", "pp.py")
 BIBLIOTECAS = os.path.join(AQUI, "bibliotecas")
 FUENTES = os.path.join(BIBLIOTECAS, "fuentes")
 
@@ -191,19 +192,15 @@ MARCA = re.compile(r'^#linea (\d+) "(.*)"$')
 def preprocesar(ruta: str, rutas=()) -> str:
     """Pasa `ruta` por el preprocesador (con marcas de línea) y devuelve el
     texto. Busca includes en `rutas` y luego en bibliotecas/."""
-    if not os.path.exists(PP):
-        r = subprocess.run(["make", "-s", "-C", os.path.dirname(PP)],
-                           capture_output=True, text=True)
-        if r.returncode != 0 or not os.path.exists(PP):
-            raise ErrorEnsamblador("no se pudo compilar el preprocesador (se necesitan "
-                                   "flex y un compilador de C):\n" + r.stderr.strip())
     if not os.path.exists(ruta):
         raise ErrorEnsamblador(f"no existe el archivo {ruta}")
-    cmd = [PP, "-m"]
+    # Se usa el preprocesador FLEX si está compilado; si no, su traducción a
+    # Python (01_preprocesador/pp.py), que funciona en cualquier sistema.
+    cmd = [PP, "-m"] if os.path.exists(PP) else [sys.executable, PP_PY, "-m"]
     for r in rutas:
         cmd += ["-I", str(r)]
     cmd += ["-I", BIBLIOTECAS, ruta]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         raise ErrorEnsamblador("preprocesador:\n" + r.stderr.strip())
     return r.stdout
@@ -638,6 +635,11 @@ class Ensamblador:
             if self.modo_biblioteca:            # se resuelve al enlazar
                 return Valor(0, 0, nombre)
             return Valor(self.dir_lib[nombre])
+        if nombre == "__FIN_IMAGEN":
+            # Primer byte libre después del programa Y de las bibliotecas
+            # enlazadas (que van a continuación del programa). Lo usa el
+            # compilador DUOXC como base de la pila de marcos.
+            return Valor(self.fin + sum(len(b.codigo) for b in self.bibliotecas))
         raise ErrorEnsamblador(f"símbolo no definido: {nombre}")
 
     def valor(self, expr, pila=()) -> Valor:
@@ -940,8 +942,12 @@ def compilar_biblioteca(fuente: str, nombre: str, destino: str | None = None,
     codigo = ens.ensamblar(fuente, rutas)
     lib = ens.biblioteca(codigo, nombre)
     destino = destino or os.path.join(BIBLIOTECAS, nombre + ".lib")
+    try:
+        etiqueta_fuente = os.path.relpath(fuente, RAIZ).replace("\\", "/")
+    except ValueError:
+        etiqueta_fuente = fuente
     with open(destino, "w", encoding="utf-8") as f:
-        f.write(escribir(lib, os.path.relpath(fuente, RAIZ)))
+        f.write(escribir(lib, etiqueta_fuente))
     return lib
 
 

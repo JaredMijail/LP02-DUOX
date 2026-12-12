@@ -4,7 +4,7 @@
 ;  acceso indirecto con LOAD_OFF/STORE_OFF (BP = 0xFFFF), FPU IEEE 754.
 ; ======================================================================
 dx_inicio:
-    PUSH dx_fin_programa
+    PUSH __FIN_IMAGEN
     STORE dx_SPS    ; pila de marcos: desde el final del programa
     STORE dx_FP
     PUSH 61440

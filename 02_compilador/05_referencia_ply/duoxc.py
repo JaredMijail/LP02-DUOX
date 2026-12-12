@@ -129,13 +129,10 @@ def tamano_imagen(ruta_asm):
 def preprocesar(ruta, texto):
     pp_dir = os.path.join(RAIZ, "01_preprocesador")
     pp = os.path.join(pp_dir, "pp")
-    if not os.path.exists(pp):
-        r = subprocess.run(["make", "-C", pp_dir],
-                           capture_output=True, text=True)
-        if r.returncode != 0 or not os.path.exists(pp):
-            raise ErrorCompilacion(["no se pudo construir el preprocesador (requiere flex y gcc)"], 1)
-    r = subprocess.run([pp, "-I", os.path.dirname(os.path.abspath(ruta)), ruta],
-                       capture_output=True, text=True)
+    pp_py = os.path.join(pp_dir, "pp.py")
+    cmd = [pp] if os.path.exists(pp) else [sys.executable, pp_py]
+    r = subprocess.run([*cmd, "-I", os.path.dirname(os.path.abspath(ruta)), ruta],
+                       capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         raise ErrorCompilacion(["[preprocesador] " + r.stderr.strip()], 1)
     return r.stdout
