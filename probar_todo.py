@@ -15,29 +15,31 @@ import sys
 import time
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(RAIZ, "src", "lp02_duox")
+EMU = os.path.join(RAIZ, "05_emulador_duos")
 
 PASOS = [
     ("Gramática E-BNF del compilador (Taller #02a): completitud y casos",
-     [sys.executable, "docs/pruebas_gramatica/validar_gramatica.py"], "."),
+     [sys.executable, "02_compilador/02_gramatica_ebnf/pruebas_gramatica/validar_gramatica.py"], "."),
     ("Léxico DUOXC ajustado (Taller #02b): mismos terminales que la gramática",
-     [sys.executable, "AnalizadorLexico/comparar_con_gramatica.py"], "."),
+     [sys.executable, "02_compilador/01_analizador_lexico/comparar_con_gramatica.py"], "."),
     ("Preprocesador (FLEX + C): directivas, bibliotecas y marcas #linea",
-     ["make", "-s", "test"], "preprocesador"),
-    ("ISA: 48 instrucciones", [sys.executable, "pruebas/prueba_isa.py"], SRC),
+     ["make", "-s", "test"], "01_preprocesador"),
+    ("Compilador de referencia PLY (ejemplos y errores)",
+     [sys.executable, "02_compilador/05_referencia_ply/pruebas/ejecutar_pruebas.py"], "."),
+    ("ISA: 48 instrucciones", [sys.executable, "pruebas/prueba_isa.py"], EMU),
     ("Bibliotecas precompiladas y cadena unificada",
-     [sys.executable, "pruebas/prueba_bibliotecas.py"], SRC),
+     [sys.executable, "pruebas/prueba_bibliotecas.py"], EMU),
     ("FPU IEEE 754 contra la aritmética real", [sys.executable, "pruebas/pruebas_fpu.py", "300"],
-     SRC),
+     EMU),
 ]
 if "--largo" in sys.argv:
-    PASOS.append(("Herón y Brun contra Python", [sys.executable, "pruebas/referencia.py"], SRC))
+    PASOS.append(("Herón y Brun contra Python", [sys.executable, "pruebas/referencia.py"], EMU))
 
 
 def analizador_lexico() -> bool:
     """Compila duoxc.l y revisa que el programa de prueba no tenga errores y
     que la tabla de símbolos traiga las entradas esperadas."""
-    d = os.path.join(RAIZ, "AnalizadorLexico")
+    d = os.path.join(RAIZ, "02_compilador", "01_analizador_lexico")
     r = subprocess.run(["make", "-s"], cwd=d, capture_output=True, text=True)
     if r.returncode != 0:
         print("  FALLO  no compila:\n" + r.stderr)
@@ -61,10 +63,12 @@ def analizador_lexico() -> bool:
 
 def tarea29() -> bool:
     ok = True
+    t29 = os.path.join(RAIZ, "06_pruebas_e_integracion", "tarea29")
     for nombre in ("mezclas", "matrices", "busqueda", "error_rango"):
-        r = subprocess.run([sys.executable, "tarea29/correr.py", f"tarea29/pruebas/{nombre}.asm"],
+        r = subprocess.run([sys.executable, os.path.join(t29, "correr.py"),
+                            os.path.join(t29, "pruebas", f"{nombre}.asm")],
                            cwd=RAIZ, capture_output=True, text=True)
-        esperado = open(os.path.join(RAIZ, "tarea29", "resultados", nombre + ".txt")).read()
+        esperado = open(os.path.join(t29, "resultados", nombre + ".txt")).read()
         quitar_tiempo = lambda s: re.sub(r" en [\d.]+ s", "", s)   # noqa: E731
         igual = quitar_tiempo(r.stdout) == quitar_tiempo(esperado)
         print(f"  {'ok' if igual else 'FALLO'}  {nombre}")

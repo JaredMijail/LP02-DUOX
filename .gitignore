@@ -1,5 +1,13 @@
 .venv/
 __pycache__/
-tarea29/bin/
-AnalizadorLexico/lex.yy.c
-AnalizadorLexico/duoxc_lex
+*.pyc
+01_preprocesador/pp
+01_preprocesador/build/
+02_compilador/01_analizador_lexico/lex.yy.c
+02_compilador/01_analizador_lexico/duoxc_lex
+02_compilador/04_yacc_generador/duoxc_compiler
+02_compilador/04_yacc_generador/lex.yy.c
+02_compilador/04_yacc_generador/duoxc.tab.c
+02_compilador/04_yacc_generador/duoxc.tab.h
+02_compilador/04_yacc_generador/duoxc.output
+06_pruebas_e_integracion/tarea29/bin/
