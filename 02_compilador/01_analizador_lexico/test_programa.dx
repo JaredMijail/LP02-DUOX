@@ -262,7 +262,7 @@ proc main() {
     }
 
     // --- 8.16 Gestión dinámica de memoria ---
-    Punto2D* p = new Punto2D;
+    Punto2D* p = malloc(sizeof(Punto2D));
     p->x = 1.5;
     p->y = 2.5;
     int tam = sizeof(Punto2D);

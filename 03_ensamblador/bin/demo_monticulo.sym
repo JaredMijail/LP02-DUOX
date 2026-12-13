@@ -1,0 +1,65 @@
+; Tabla de símbolos (61 entradas)
+; NOMBRE                      VALOR  CLASE                  ORIGEN
+  a                        0x10B5  dato                   demo_monticulo.asm:47
+  b                        0x10BD  dato                   demo_monticulo.asm:47
+  c                        0x10C5  dato                   demo_monticulo.asm:47
+  dx_mm_malloc             0x10CD  codigo (memoria)       memoria.lib
+  mm_tam_ok                0x1185  codigo (memoria)       memoria.lib
+  mm_tam_min               0x11C6  codigo (memoria)       memoria.lib
+  mm_buscar                0x11D8  codigo (memoria)       memoria.lib
+  mm_bucle                 0x11EA  codigo (memoria)       memoria.lib
+  mm_siguiente             0x1264  codigo (memoria)       memoria.lib
+  mm_tomar                 0x12A6  codigo (memoria)       memoria.lib
+  mm_entero                0x14B9  codigo (memoria)       memoria.lib
+  mm_extender              0x159E  codigo (memoria)       memoria.lib
+  mm_falla                 0x1705  codigo (memoria)       memoria.lib
+  mm_fin                   0x1729  codigo (memoria)       memoria.lib
+  dx_mm_free               0x173C  codigo (memoria)       memoria.lib
+  mm_sin_izq               0x1B1D  codigo (memoria)       memoria.lib
+  mm_sin_der               0x1C6D  codigo (memoria)       memoria.lib
+  mm_insertar              0x1D2C  codigo (memoria)       memoria.lib
+  mm_free_ok               0x1D47  codigo (memoria)       memoria.lib
+  mm_free_doble            0x1D7E  codigo (memoria)       memoria.lib
+  mm_free_invalido         0x1D99  codigo (memoria)       memoria.lib
+  mm_free_fin              0x1DAB  codigo (memoria)       memoria.lib
+  dx_mm_insertar_libre     0x1DAC  codigo (memoria)       memoria.lib
+  mm_ins_fin               0x1E88  codigo (memoria)       memoria.lib
+  dx_mm_quitar_libre       0x1E9B  codigo (memoria)       memoria.lib
+  mm_quitar_prev           0x1F44  codigo (memoria)       memoria.lib
+  mm_quitar_next           0x1F7E  codigo (memoria)       memoria.lib
+  mm_quitar_fin            0x1FD4  codigo (memoria)       memoria.lib
+  dx_MM_BASE               0x1FD5  dato (memoria)         memoria.lib
+  dx_MM_LIBRE              0x1FDD  dato (memoria)         memoria.lib
+  dx_MM_SIZE               0x1FE5  dato (memoria)         memoria.lib
+  dx_MM_STACK              0x1FED  dato (memoria)         memoria.lib
+  dx_MM_RES                0x1FF5  dato (memoria)         memoria.lib
+  dx_MM_ARG                0x1FFD  dato (memoria)         memoria.lib
+  dx_MM_STATUS             0x2005  dato (memoria)         memoria.lib
+  dx_MM_OP                 0x200D  dato (memoria)         memoria.lib
+  dx_MM_OP_DIR             0x2015  dato (memoria)         memoria.lib
+  dx_MM_OP_PAL             0x201D  dato (memoria)         memoria.lib
+  dx_MM_T0                 0x2025  dato (memoria)         memoria.lib
+  dx_MM_T1                 0x202D  dato (memoria)         memoria.lib
+  dx_MM_T2                 0x2035  dato (memoria)         memoria.lib
+  dx_MM_T3                 0x203D  dato (memoria)         memoria.lib
+  dx_MM_T4                 0x2045  dato (memoria)         memoria.lib
+  dx_MM_T5                 0x204D  dato (memoria)         memoria.lib
+  dx_MM_T6                 0x2055  dato (memoria)         memoria.lib
+  dx_MM_T7                 0x205D  dato (memoria)         memoria.lib
+  dx_MM_HDR                0x2065  dato (memoria)         memoria.lib
+  dx_MM_SZ                 0x206D  dato (memoria)         memoria.lib
+  dx_MM_USED               0x2075  dato (memoria)         memoria.lib
+  dx_MM_CUR                0x207D  dato (memoria)         memoria.lib
+  dx_MM_PREV               0x2085  dato (memoria)         memoria.lib
+  dx_MM_Q                  0x208D  dato (memoria)         memoria.lib
+  dx_MM_QN                 0x2095  dato (memoria)         memoria.lib
+  dx_MM_QP                 0x209D  dato (memoria)         memoria.lib
+  dx_MM_B                  0x20A5  dato (memoria)         memoria.lib
+  dx_MM_R                  0x20AD  dato (memoria)         memoria.lib
+  dx_MM_RSZ                0x20B5  dato (memoria)         memoria.lib
+  dx_MM_PSZ                0x20BD  dato (memoria)         memoria.lib
+  dx_MM_NSZ                0x20C5  dato (memoria)         memoria.lib
+  dx_MM_PB                 0x20CD  dato (memoria)         memoria.lib
+  dx_MM_NB                 0x20D5  dato (memoria)         memoria.lib
+; Bibliotecas enlazadas:
+;   memoria      0x10CD  4112 bytes

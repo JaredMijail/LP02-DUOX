@@ -229,8 +229,7 @@ additiveExpression ::= multiplicativeExpression
 multiplicativeExpression ::= unaryExpression
                              { ( '*' | '/' | '%' ) unaryExpression } ;
 
-unaryExpression    ::= ( '+' | '-' | '!' | 'not' | '~' | '&' | '*'
-                         | 'free' )
+unaryExpression    ::= ( '+' | '-' | '!' | 'not' | '~' | '&' | '*' )
                        unaryExpression
                      | powerExpression ;
 
@@ -247,9 +246,6 @@ primaryExpression  ::= literal
                      | qualifiedName
                      | constructorExpression
                      | '(' expression ')'
-                     | 'new' typeSpec
-                       [ '[' expression ']' ]
-                       [ '(' [ argumentList ] ')' ]
                      | 'sizeof' '(' sizeofOperand ')'
                      | 'input' '(' [ expression ] ')' ;
 
@@ -284,7 +280,7 @@ De mayor a menor precedencia:
 | Nivel | Operadores / construcciones | Asociatividad |
 |:--|:--|:--|
 | 1 | `f(...)`, `a[...]`, `a.m`, `a->m` | izquierda |
-| 2 | `+ - ! not ~ & *` (unarios), `free` | derecha |
+| 2 | `+ - ! not ~ & *` (unarios) | derecha |
 | 3 | `**` | derecha |
 | 4 | `* / %` | izquierda |
 | 5 | `+ -` | izquierda |
@@ -318,8 +314,7 @@ interpreta como `-(2**2)`. El operando derecho de `**` admite unarios:
    `struct`.
 3. **Declaraciones y expresiones.** En una sentencia, una declaración empieza
    con una palabra de tipo, `array`, `matrix`, `struct` o `ID_TIPO`; una
-   expresión empieza con `ID`, un literal, un operador unario, `(`, `new`,
-   `sizeof` o `input`. Por eso ambos conjuntos no se solapan.
+   expresión empieza con `ID`, un literal, un operador unario, `(`,    `sizeof` o `input`. Por eso ambos conjuntos no se solapan.
 4. **Restricciones semánticas.** La gramática acepta construcciones cuya
    validez depende del análisis semántico: el lado izquierdo de una asignación
    debe ser un *lvalue*; `break` y `continue` sólo dentro de un ciclo; el

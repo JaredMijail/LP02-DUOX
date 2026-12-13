@@ -370,27 +370,6 @@ static int gen_expr(ASTNode *n) {
             emit_store_tos_frame(slot);
             break;
 
-        case AST_NEW: {
-            size_t sz = calcular_tamano_tipo(n->tipo_eval);
-            if (n->c0 && n->c0->tipo_decl.base == TIPO_STRUCT) {
-                Symbol *st = buscar_struct(n->c0->tipo_decl.nombre_struct);
-                if (st && st->tamano_struct > 0) sz = st->tamano_struct;
-            }
-            if (n->c1) {
-                int cnt = gen_expr(n->c1);
-                emit_load_frame(cnt);
-                emit("PUSH %zu", sz);
-                emit("MUL");
-            } else {
-                emit("PUSH %zu", sz);
-            }
-            emit("STORE dx_R1");
-            emit("CALL dx_rt_new");
-            emit("LOAD dx_RV");
-            emit_store_tos_frame(slot);
-            break;
-        }
-
         case AST_INDEX:
         case AST_MEMBER: {
             int addr = gen_lvalue_addr(n);
@@ -406,11 +385,6 @@ static int gen_expr(ASTNode *n) {
                 int ptr = gen_expr(n->c0);
                 emit_load_indirect_slot(ptr);
                 emit_store_tos_frame(slot);
-            } else if (n->op == OP_FREE) {
-                int ptr = gen_expr(n->c0);
-                emit_load_frame(ptr);
-                emit("STORE dx_R1");
-                emit("CALL dx_rt_free");
             } else {
                 int v = gen_expr(n->c0);
                 if (n->op == OP_UPLUS) {
@@ -674,6 +648,47 @@ static int gen_expr(ASTNode *n) {
 
         case AST_CALL: {
             Symbol *fn = n->sym;
+            const char *fname = (n->c0 && n->c0->kind == AST_IDENT) ? n->c0->sval : n->sval;
+            if (!fn && fname && strcmp(fname, "malloc") == 0) {
+                if (n->c1) {
+                    int arg = gen_expr(n->c1);
+                    emit_load_frame(arg);
+                } else {
+                    emit("PUSH 0");
+                }
+                emit("STORE dx_MM_SIZE");
+                emit("LOAD dx_SPS");
+                emit("STORE dx_MM_STACK");
+                emit("CALL dx_mm_malloc");
+                emit("LOAD dx_MM_RES");
+                emit_store_tos_frame(slot);
+                break;
+            }
+            if (!fn && fname && strcmp(fname, "free") == 0) {
+                if (n->c1) {
+                    int arg = gen_expr(n->c1);
+                    emit_load_frame(arg);
+                } else {
+                    emit("PUSH 0");
+                }
+                emit("STORE dx_MM_ARG");
+                emit("CALL dx_mm_free");
+                char libre_ok[32];
+                nueva_lbl(libre_ok, sizeof(libre_ok), "free_ok");
+                emit("LOAD dx_MM_STATUS");
+                emit("PUSH 0");
+                emit("SUB");
+                emit("JZ %s", libre_ok);
+                emit("PUSH %s", intern_string("\n[Error] free: puntero invalido o "
+                                              "doble free\n"));
+                emit("STORE dx_R1");
+                emit("CALL dx_rt_print_str");
+                emit("HALT");
+                emit_lbl(libre_ok);
+                emit("PUSH 0");
+                emit_store_tos_frame(slot);
+                break;
+            }
             if (!fn) {
                 emit("PUSH 0");
                 emit_store_tos_frame(slot);
@@ -1269,19 +1284,6 @@ static void emit_runtime_helpers(EstadoSemantico *est) {
         );
     }
 
-    if (est->usa_heap) {
-        fprintf(OUT,
-            "dx_rt_new:\n"
-            "    LOAD dx_HEAP\n"
-            "    LOAD dx_R1\n"
-            "    SUB\n"
-            "    STORE dx_HEAP\n"
-            "    STORE dx_RV\n"
-            "    RET\n"
-            "dx_rt_free:\n"
-            "    RET\n"
-        );
-    }
 }
 
 void generar_codigo_duox(ASTNode *programa, EstadoSemantico *estado, FILE *out) {
@@ -1302,10 +1304,11 @@ void generar_codigo_duox(ASTNode *programa, EstadoSemantico *estado, FILE *out) 
     emit("PUSH __FIN_IMAGEN");
     emit("STORE dx_SPS");
     emit("STORE dx_FP");
-    emit("PUSH 61440");
-    emit("STORE dx_HEAP");
     if (estado->usa_float || estado->usa_math) {
         emit("CALL dx_init_fpu");
+    }
+    if (estado->usa_heap) {
+        estado->usa_print_str = 1;   /* lo usa el diagnóstico pila/montículo */
     }
     cur_temp_cursor = 8;
     cur_frame_max = 8;
@@ -1387,6 +1390,25 @@ void generar_codigo_duox(ASTNode *programa, EstadoSemantico *estado, FILE *out) 
         emit("ADD");
         emit("STORE dx_SPS");
 
+        if (G_EST->usa_heap) {
+            /* La pila de marcos crece hacia arriba y el montículo hacia abajo:
+               este control evita que un marco nuevo invada los bloques del heap. */
+            char ok[32];
+            nueva_lbl(ok, sizeof(ok), "heap_ok");
+            emit("LOAD dx_SPS");
+            emit("PUSH 256");
+            emit("ADD");
+            emit("LOAD dx_MM_BASE");
+            emit("SUB");
+            emit("JLT %s", ok);
+            emit("PUSH %s", intern_string("\n[Error] desbordamiento de pila: "
+                                          "la pila invade el monticulo\n"));
+            emit("STORE dx_R1");
+            emit("CALL dx_rt_print_str");
+            emit("HALT");
+            emit_lbl(ok);
+        }
+
         if (cur->c2 && cur->c2->kind == AST_COMPOUND) {
             for (ASTNode *s = cur->c2->c0; s; s = s->next) {
                 gen_stmt(s);
@@ -1409,7 +1431,7 @@ void generar_codigo_duox(ASTNode *programa, EstadoSemantico *estado, FILE *out) 
     emit_runtime_helpers(estado);
 
     fprintf(OUT, "\n; --- Area de datos ---\n");
-    fprintf(OUT, ".VAR dx_FP, dx_SPS, dx_HEAP, dx_RV, dx_R1, dx_R2, dx_R3, dx_R4\n");
+    fprintf(OUT, ".VAR dx_FP, dx_SPS, dx_RV, dx_R1, dx_R2, dx_R3, dx_R4\n");
     if (estado->usa_float || estado->usa_math) {
         fprintf(OUT, ".VAR dx_FA, dx_FB, dx_FR\n");
     }
@@ -1491,6 +1513,13 @@ void generar_codigo_duox(ASTNode *programa, EstadoSemantico *estado, FILE *out) 
             "dx_rt_fprint:\n"
             "    FPRINTV dx_FA\n"
             "    RET\n"
+        );
+    }
+
+    if (estado->usa_heap) {
+        fprintf(OUT,
+            "\n; --- Gestor manual del monticulo (malloc/free) ---\n"
+            "#include <memoria>\n"
         );
     }
 

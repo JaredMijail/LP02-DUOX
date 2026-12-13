@@ -49,7 +49,7 @@ int main(int argc, char *argv[]) {
     inicializar_tabla_simbolos();
 
     fprintf(stderr, "====================================================\n");
-    fprintf(stderr, "   COMPILADOR DUOXC - TALLER #02 (YACC / BISON)\n");
+    fprintf(stderr, "   COMPILADOR DUOXC - TALLERES #02/#03 (YACC / BISON)\n");
     fprintf(stderr, "====================================================\n");
     fprintf(stderr, "[+] Fuente: %s\n", ruta_entrada);
 

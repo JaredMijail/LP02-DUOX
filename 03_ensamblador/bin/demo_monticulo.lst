@@ -1,0 +1,695 @@
+1000  10 00 00 00 00 00 00 30 00            PUSH 0x3000
+1009  15 00 00 00 00 00 00 1F ED            STORE dx_MM_STACK
+1012  10 00 00 00 00 00 00 00 20            PUSH 32
+101B  15 00 00 00 00 00 00 1F E5            STORE dx_MM_SIZE
+1024  25 00 00 00 00 00 00 10 CD            CALL dx_mm_malloc
+102D  14 00 00 00 00 00 00 1F F5            LOAD dx_MM_RES
+1036  15 00 00 00 00 00 00 10 B5            STORE a
+103F  10 00 00 00 00 00 00 00 18            PUSH 24
+1048  15 00 00 00 00 00 00 1F E5            STORE dx_MM_SIZE
+1051  25 00 00 00 00 00 00 10 CD            CALL dx_mm_malloc
+105A  14 00 00 00 00 00 00 1F F5            LOAD dx_MM_RES
+1063  15 00 00 00 00 00 00 10 BD            STORE b
+106C  10 00 00 00 00 00 00 00 10            PUSH 16
+1075  15 00 00 00 00 00 00 1F E5            STORE dx_MM_SIZE
+107E  25 00 00 00 00 00 00 10 CD            CALL dx_mm_malloc
+1087  14 00 00 00 00 00 00 1F F5            LOAD dx_MM_RES
+1090  15 00 00 00 00 00 00 10 C5            STORE c
+1099  14 00 00 00 00 00 00 10 BD            LOAD b
+10A2  15 00 00 00 00 00 00 1F FD            STORE dx_MM_ARG
+10AB  25 00 00 00 00 00 00 17 3C            CALL dx_mm_free
+10B4  27                                    HALT
+                                            a:
+10B5  00 00 00 00 00 00 00 00               .VAR a, b, c
+                                            b:
+10BD  00 00 00 00 00 00 00 00               .VAR a, b, c
+                                            c:
+10C5  00 00 00 00 00 00 00 00               .VAR a, b, c
+                                            ; ---- biblioteca precompilada memoria (bibliotecas/memoria.lib) ----
+                                            dx_mm_malloc:
+10CD  10 00 00 00 00 00 00 00 01            PUSH 1
+10D6  15 00 00 00 00 00 00 20 0D            STORE dx_MM_OP
+10DF  10 00 00 00 00 00 00 00 00            PUSH 0
+10E8  15 00 00 00 00 00 00 1F F5            STORE dx_MM_RES
+10F1  10 00 00 00 00 00 00 00 00            PUSH 0
+10FA  15 00 00 00 00 00 00 20 05            STORE dx_MM_STATUS
+1103  10 00 00 00 00 00 00 00 00            PUSH 0
+110C  15 00 00 00 00 00 00 20 1D            STORE dx_MM_OP_PAL
+1115  14 00 00 00 00 00 00 1F E5            LOAD dx_MM_SIZE
+111E  10 00 00 00 00 00 00 00 00            PUSH 0
+1127  02                                    SUB
+1128  24 00 00 00 00 00 00 17 05            JLT mm_falla
+1131  14 00 00 00 00 00 00 1F E5            LOAD dx_MM_SIZE
+113A  10 00 00 00 00 00 00 00 07            PUSH 7
+1143  01                                    ADD
+1144  10 00 00 00 00 00 00 00 03            PUSH 3
+114D  0B                                    SHR
+114E  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1157  14 00 00 00 00 00 00 20 25            LOAD dx_MM_T0
+1160  10 00 00 00 00 00 00 00 00            PUSH 0
+1169  02                                    SUB
+116A  22 00 00 00 00 00 00 11 85            JNZ mm_tam_ok
+1173  10 00 00 00 00 00 00 00 01            PUSH 1
+117C  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+                                            mm_tam_ok:
+1185  14 00 00 00 00 00 00 20 25            LOAD dx_MM_T0
+118E  10 00 00 00 00 00 00 00 02            PUSH 2
+1197  01                                    ADD
+1198  15 00 00 00 00 00 00 20 2D            STORE dx_MM_T1
+11A1  14 00 00 00 00 00 00 20 2D            LOAD dx_MM_T1
+11AA  10 00 00 00 00 00 00 00 04            PUSH DXMM_MIN_PAL
+11B3  02                                    SUB
+11B4  24 00 00 00 00 00 00 11 C6            JLT mm_tam_min
+11BD  20 00 00 00 00 00 00 11 D8            JMP mm_buscar
+                                            mm_tam_min:
+11C6  10 00 00 00 00 00 00 00 04            PUSH DXMM_MIN_PAL
+11CF  15 00 00 00 00 00 00 20 2D            STORE dx_MM_T1
+                                            mm_buscar:
+11D8  14 00 00 00 00 00 00 1F DD            LOAD dx_MM_LIBRE
+11E1  15 00 00 00 00 00 00 20 7D            STORE dx_MM_CUR
+                                            mm_bucle:
+11EA  14 00 00 00 00 00 00 20 7D            LOAD dx_MM_CUR
+11F3  10 00 00 00 00 00 00 00 00            PUSH 0
+11FC  02                                    SUB
+11FD  21 00 00 00 00 00 00 15 9E            JZ mm_extender
+1206  14 00 00 00 00 00 00 20 7D              LOAD dx_MM_CUR
+120F  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1218  02                                      SUB
+1219  16                                      LOAD_OFF
+121A  15 00 00 00 00 00 00 20 65              STORE dx_MM_HDR
+1223  14 00 00 00 00 00 00 20 65            LOAD dx_MM_HDR
+122C  10 00 00 00 00 00 00 00 01            PUSH 1
+1235  0B                                    SHR
+1236  15 00 00 00 00 00 00 20 6D            STORE dx_MM_SZ
+123F  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+1248  14 00 00 00 00 00 00 20 2D            LOAD dx_MM_T1
+1251  02                                    SUB
+1252  24 00 00 00 00 00 00 12 64            JLT mm_siguiente
+125B  20 00 00 00 00 00 00 12 A6            JMP mm_tomar
+                                            mm_siguiente:
+1264  14 00 00 00 00 00 00 20 7D            LOAD dx_MM_CUR
+126D  10 00 00 00 00 00 00 00 08            PUSH 8
+1276  01                                    ADD
+1277  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1280  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1289  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1292  02                                      SUB
+1293  16                                      LOAD_OFF
+1294  15 00 00 00 00 00 00 20 7D              STORE dx_MM_CUR
+129D  20 00 00 00 00 00 00 11 EA            JMP mm_bucle
+                                            mm_tomar:
+12A6  14 00 00 00 00 00 00 20 7D            LOAD dx_MM_CUR
+12AF  15 00 00 00 00 00 00 20 8D            STORE dx_MM_Q
+12B8  25 00 00 00 00 00 00 1E 9B            CALL dx_mm_quitar_libre
+12C1  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+12CA  14 00 00 00 00 00 00 20 2D            LOAD dx_MM_T1
+12D3  02                                    SUB
+12D4  10 00 00 00 00 00 00 00 04            PUSH DXMM_MIN_PAL
+12DD  02                                    SUB
+12DE  24 00 00 00 00 00 00 14 B9            JLT mm_entero
+12E7  14 00 00 00 00 00 00 20 2D            LOAD dx_MM_T1
+12F0  10 00 00 00 00 00 00 00 01            PUSH 1
+12F9  0A                                    SHL
+12FA  10 00 00 00 00 00 00 00 01            PUSH 1
+1303  07                                    OR
+1304  15 00 00 00 00 00 00 20 65            STORE dx_MM_HDR
+130D  14 00 00 00 00 00 00 20 7D              LOAD dx_MM_CUR
+1316  10 00 00 00 00 00 00 FF FF              PUSH 65535
+131F  02                                      SUB
+1320  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+1329  13                                      SWAP
+132A  17                                      STORE_OFF
+132B  14 00 00 00 00 00 00 20 2D            LOAD dx_MM_T1
+1334  10 00 00 00 00 00 00 00 08            PUSH 8
+133D  03                                    MUL
+133E  15 00 00 00 00 00 00 20 35            STORE dx_MM_T2
+1347  14 00 00 00 00 00 00 20 7D            LOAD dx_MM_CUR
+1350  14 00 00 00 00 00 00 20 35            LOAD dx_MM_T2
+1359  01                                    ADD
+135A  10 00 00 00 00 00 00 00 08            PUSH 8
+1363  02                                    SUB
+1364  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+136D  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1376  10 00 00 00 00 00 00 FF FF              PUSH 65535
+137F  02                                      SUB
+1380  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+1389  13                                      SWAP
+138A  17                                      STORE_OFF
+138B  14 00 00 00 00 00 00 20 7D            LOAD dx_MM_CUR
+1394  14 00 00 00 00 00 00 20 35            LOAD dx_MM_T2
+139D  01                                    ADD
+139E  15 00 00 00 00 00 00 20 AD            STORE dx_MM_R
+13A7  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+13B0  14 00 00 00 00 00 00 20 2D            LOAD dx_MM_T1
+13B9  02                                    SUB
+13BA  15 00 00 00 00 00 00 20 B5            STORE dx_MM_RSZ
+13C3  14 00 00 00 00 00 00 20 B5            LOAD dx_MM_RSZ
+13CC  10 00 00 00 00 00 00 00 01            PUSH 1
+13D5  0A                                    SHL
+13D6  15 00 00 00 00 00 00 20 65            STORE dx_MM_HDR
+13DF  14 00 00 00 00 00 00 20 AD              LOAD dx_MM_R
+13E8  10 00 00 00 00 00 00 FF FF              PUSH 65535
+13F1  02                                      SUB
+13F2  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+13FB  13                                      SWAP
+13FC  17                                      STORE_OFF
+13FD  14 00 00 00 00 00 00 20 B5            LOAD dx_MM_RSZ
+1406  10 00 00 00 00 00 00 00 08            PUSH 8
+140F  03                                    MUL
+1410  15 00 00 00 00 00 00 20 3D            STORE dx_MM_T3
+1419  14 00 00 00 00 00 00 20 AD            LOAD dx_MM_R
+1422  14 00 00 00 00 00 00 20 3D            LOAD dx_MM_T3
+142B  01                                    ADD
+142C  10 00 00 00 00 00 00 00 08            PUSH 8
+1435  02                                    SUB
+1436  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+143F  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1448  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1451  02                                      SUB
+1452  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+145B  13                                      SWAP
+145C  17                                      STORE_OFF
+145D  14 00 00 00 00 00 00 20 AD            LOAD dx_MM_R
+1466  15 00 00 00 00 00 00 20 8D            STORE dx_MM_Q
+146F  25 00 00 00 00 00 00 1D AC            CALL dx_mm_insertar_libre
+1478  14 00 00 00 00 00 00 20 7D            LOAD dx_MM_CUR
+1481  10 00 00 00 00 00 00 00 08            PUSH 8
+148A  01                                    ADD
+148B  15 00 00 00 00 00 00 1F F5            STORE dx_MM_RES
+1494  14 00 00 00 00 00 00 20 2D            LOAD dx_MM_T1
+149D  10 00 00 00 00 00 00 00 02            PUSH 2
+14A6  02                                    SUB
+14A7  15 00 00 00 00 00 00 20 1D            STORE dx_MM_OP_PAL
+14B0  20 00 00 00 00 00 00 17 29            JMP mm_fin
+                                            mm_entero:
+14B9  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+14C2  10 00 00 00 00 00 00 00 01            PUSH 1
+14CB  0A                                    SHL
+14CC  10 00 00 00 00 00 00 00 01            PUSH 1
+14D5  07                                    OR
+14D6  15 00 00 00 00 00 00 20 65            STORE dx_MM_HDR
+14DF  14 00 00 00 00 00 00 20 7D              LOAD dx_MM_CUR
+14E8  10 00 00 00 00 00 00 FF FF              PUSH 65535
+14F1  02                                      SUB
+14F2  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+14FB  13                                      SWAP
+14FC  17                                      STORE_OFF
+14FD  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+1506  10 00 00 00 00 00 00 00 08            PUSH 8
+150F  03                                    MUL
+1510  15 00 00 00 00 00 00 20 35            STORE dx_MM_T2
+1519  14 00 00 00 00 00 00 20 7D            LOAD dx_MM_CUR
+1522  14 00 00 00 00 00 00 20 35            LOAD dx_MM_T2
+152B  01                                    ADD
+152C  10 00 00 00 00 00 00 00 08            PUSH 8
+1535  02                                    SUB
+1536  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+153F  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1548  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1551  02                                      SUB
+1552  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+155B  13                                      SWAP
+155C  17                                      STORE_OFF
+155D  14 00 00 00 00 00 00 20 7D            LOAD dx_MM_CUR
+1566  10 00 00 00 00 00 00 00 08            PUSH 8
+156F  01                                    ADD
+1570  15 00 00 00 00 00 00 1F F5            STORE dx_MM_RES
+1579  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+1582  10 00 00 00 00 00 00 00 02            PUSH 2
+158B  02                                    SUB
+158C  15 00 00 00 00 00 00 20 1D            STORE dx_MM_OP_PAL
+1595  20 00 00 00 00 00 00 17 29            JMP mm_fin
+                                            mm_extender:
+159E  14 00 00 00 00 00 00 20 2D            LOAD dx_MM_T1
+15A7  10 00 00 00 00 00 00 00 08            PUSH 8
+15B0  03                                    MUL
+15B1  15 00 00 00 00 00 00 20 35            STORE dx_MM_T2
+15BA  14 00 00 00 00 00 00 20 35            LOAD dx_MM_T2
+15C3  10 00 00 00 00 00 01 00 00            PUSH 65536
+15CC  02                                    SUB
+15CD  23 00 00 00 00 00 00 17 05            JGT mm_falla
+15D6  14 00 00 00 00 00 00 1F D5            LOAD dx_MM_BASE
+15DF  14 00 00 00 00 00 00 20 35            LOAD dx_MM_T2
+15E8  02                                    SUB
+15E9  15 00 00 00 00 00 00 20 3D            STORE dx_MM_T3
+15F2  14 00 00 00 00 00 00 1F ED            LOAD dx_MM_STACK
+15FB  10 00 00 00 00 00 00 01 00            PUSH DXMM_GUARDA
+1604  01                                    ADD
+1605  15 00 00 00 00 00 00 20 45            STORE dx_MM_T4
+160E  14 00 00 00 00 00 00 20 3D            LOAD dx_MM_T3
+1617  14 00 00 00 00 00 00 20 45            LOAD dx_MM_T4
+1620  02                                    SUB
+1621  24 00 00 00 00 00 00 17 05            JLT mm_falla
+162A  14 00 00 00 00 00 00 20 3D            LOAD dx_MM_T3
+1633  15 00 00 00 00 00 00 1F D5            STORE dx_MM_BASE
+163C  14 00 00 00 00 00 00 20 2D            LOAD dx_MM_T1
+1645  10 00 00 00 00 00 00 00 01            PUSH 1
+164E  0A                                    SHL
+164F  10 00 00 00 00 00 00 00 01            PUSH 1
+1658  07                                    OR
+1659  15 00 00 00 00 00 00 20 65            STORE dx_MM_HDR
+1662  14 00 00 00 00 00 00 20 3D              LOAD dx_MM_T3
+166B  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1674  02                                      SUB
+1675  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+167E  13                                      SWAP
+167F  17                                      STORE_OFF
+1680  14 00 00 00 00 00 00 20 3D            LOAD dx_MM_T3
+1689  14 00 00 00 00 00 00 20 35            LOAD dx_MM_T2
+1692  01                                    ADD
+1693  10 00 00 00 00 00 00 00 08            PUSH 8
+169C  02                                    SUB
+169D  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+16A6  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+16AF  10 00 00 00 00 00 00 FF FF              PUSH 65535
+16B8  02                                      SUB
+16B9  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+16C2  13                                      SWAP
+16C3  17                                      STORE_OFF
+16C4  14 00 00 00 00 00 00 20 3D            LOAD dx_MM_T3
+16CD  10 00 00 00 00 00 00 00 08            PUSH 8
+16D6  01                                    ADD
+16D7  15 00 00 00 00 00 00 1F F5            STORE dx_MM_RES
+16E0  14 00 00 00 00 00 00 20 2D            LOAD dx_MM_T1
+16E9  10 00 00 00 00 00 00 00 02            PUSH 2
+16F2  02                                    SUB
+16F3  15 00 00 00 00 00 00 20 1D            STORE dx_MM_OP_PAL
+16FC  20 00 00 00 00 00 00 17 29            JMP mm_fin
+                                            mm_falla:
+1705  10 00 00 00 00 00 00 00 01            PUSH 1
+170E  15 00 00 00 00 00 00 20 05            STORE dx_MM_STATUS
+1717  10 00 00 00 00 00 00 00 00            PUSH 0
+1720  15 00 00 00 00 00 00 1F F5            STORE dx_MM_RES
+                                            mm_fin:
+1729  14 00 00 00 00 00 00 1F F5            LOAD dx_MM_RES
+1732  15 00 00 00 00 00 00 20 15            STORE dx_MM_OP_DIR
+173B  26                                    RET
+                                            dx_mm_free:
+173C  10 00 00 00 00 00 00 00 02            PUSH 2
+1745  15 00 00 00 00 00 00 20 0D            STORE dx_MM_OP
+174E  10 00 00 00 00 00 00 00 00            PUSH 0
+1757  15 00 00 00 00 00 00 20 05            STORE dx_MM_STATUS
+1760  10 00 00 00 00 00 00 00 00            PUSH 0
+1769  15 00 00 00 00 00 00 20 1D            STORE dx_MM_OP_PAL
+1772  14 00 00 00 00 00 00 1F FD            LOAD dx_MM_ARG
+177B  15 00 00 00 00 00 00 20 15            STORE dx_MM_OP_DIR
+1784  14 00 00 00 00 00 00 1F FD            LOAD dx_MM_ARG
+178D  10 00 00 00 00 00 00 00 00            PUSH 0
+1796  02                                    SUB
+1797  21 00 00 00 00 00 00 1D AB            JZ mm_free_fin
+17A0  14 00 00 00 00 00 00 1F FD            LOAD dx_MM_ARG
+17A9  10 00 00 00 00 00 00 00 07            PUSH 7
+17B2  06                                    AND
+17B3  22 00 00 00 00 00 00 1D 99            JNZ mm_free_invalido
+17BC  14 00 00 00 00 00 00 1F FD            LOAD dx_MM_ARG
+17C5  10 00 00 00 00 00 00 00 08            PUSH 8
+17CE  02                                    SUB
+17CF  15 00 00 00 00 00 00 20 A5            STORE dx_MM_B
+17D8  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+17E1  14 00 00 00 00 00 00 1F D5            LOAD dx_MM_BASE
+17EA  02                                    SUB
+17EB  24 00 00 00 00 00 00 1D 99            JLT mm_free_invalido
+17F4  14 00 00 00 00 00 00 20 A5              LOAD dx_MM_B
+17FD  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1806  02                                      SUB
+1807  16                                      LOAD_OFF
+1808  15 00 00 00 00 00 00 20 65              STORE dx_MM_HDR
+1811  14 00 00 00 00 00 00 20 65            LOAD dx_MM_HDR
+181A  10 00 00 00 00 00 00 00 01            PUSH 1
+1823  0B                                    SHR
+1824  15 00 00 00 00 00 00 20 6D            STORE dx_MM_SZ
+182D  14 00 00 00 00 00 00 20 65            LOAD dx_MM_HDR
+1836  10 00 00 00 00 00 00 00 01            PUSH 1
+183F  06                                    AND
+1840  15 00 00 00 00 00 00 20 75            STORE dx_MM_USED
+1849  14 00 00 00 00 00 00 20 75            LOAD dx_MM_USED
+1852  10 00 00 00 00 00 00 00 00            PUSH 0
+185B  02                                    SUB
+185C  21 00 00 00 00 00 00 1D 7E            JZ mm_free_doble
+1865  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+186E  10 00 00 00 00 00 00 00 04            PUSH DXMM_MIN_PAL
+1877  02                                    SUB
+1878  24 00 00 00 00 00 00 1D 99            JLT mm_free_invalido
+1881  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+188A  10 00 00 00 00 00 00 00 08            PUSH 8
+1893  03                                    MUL
+1894  15 00 00 00 00 00 00 20 35            STORE dx_MM_T2
+189D  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+18A6  14 00 00 00 00 00 00 20 35            LOAD dx_MM_T2
+18AF  01                                    ADD
+18B0  15 00 00 00 00 00 00 20 3D            STORE dx_MM_T3
+18B9  14 00 00 00 00 00 00 20 3D            LOAD dx_MM_T3
+18C2  10 00 00 00 00 00 00 F0 00            PUSH DXMM_TOPE
+18CB  02                                    SUB
+18CC  23 00 00 00 00 00 00 1D 99            JGT mm_free_invalido
+18D5  14 00 00 00 00 00 00 20 3D            LOAD dx_MM_T3
+18DE  10 00 00 00 00 00 00 00 08            PUSH 8
+18E7  02                                    SUB
+18E8  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+18F1  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+18FA  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1903  02                                      SUB
+1904  16                                      LOAD_OFF
+1905  15 00 00 00 00 00 00 20 45              STORE dx_MM_T4
+190E  14 00 00 00 00 00 00 20 45            LOAD dx_MM_T4
+1917  14 00 00 00 00 00 00 20 65            LOAD dx_MM_HDR
+1920  02                                    SUB
+1921  22 00 00 00 00 00 00 1D 99            JNZ mm_free_invalido
+192A  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+1933  10 00 00 00 00 00 00 00 01            PUSH 1
+193C  0A                                    SHL
+193D  15 00 00 00 00 00 00 20 65            STORE dx_MM_HDR
+1946  14 00 00 00 00 00 00 20 A5              LOAD dx_MM_B
+194F  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1958  02                                      SUB
+1959  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+1962  13                                      SWAP
+1963  17                                      STORE_OFF
+1964  14 00 00 00 00 00 00 20 3D            LOAD dx_MM_T3
+196D  10 00 00 00 00 00 00 00 08            PUSH 8
+1976  02                                    SUB
+1977  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1980  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1989  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1992  02                                      SUB
+1993  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+199C  13                                      SWAP
+199D  17                                      STORE_OFF
+199E  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+19A7  14 00 00 00 00 00 00 1F D5            LOAD dx_MM_BASE
+19B0  02                                    SUB
+19B1  21 00 00 00 00 00 00 1B 1D            JZ mm_sin_izq
+19BA  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+19C3  10 00 00 00 00 00 00 00 08            PUSH 8
+19CC  02                                    SUB
+19CD  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+19D6  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+19DF  10 00 00 00 00 00 00 FF FF              PUSH 65535
+19E8  02                                      SUB
+19E9  16                                      LOAD_OFF
+19EA  15 00 00 00 00 00 00 20 45              STORE dx_MM_T4
+19F3  14 00 00 00 00 00 00 20 45            LOAD dx_MM_T4
+19FC  10 00 00 00 00 00 00 00 01            PUSH 1
+1A05  06                                    AND
+1A06  22 00 00 00 00 00 00 1B 1D            JNZ mm_sin_izq
+1A0F  14 00 00 00 00 00 00 20 45            LOAD dx_MM_T4
+1A18  10 00 00 00 00 00 00 00 01            PUSH 1
+1A21  0B                                    SHR
+1A22  15 00 00 00 00 00 00 20 BD            STORE dx_MM_PSZ
+1A2B  14 00 00 00 00 00 00 20 BD            LOAD dx_MM_PSZ
+1A34  10 00 00 00 00 00 00 00 08            PUSH 8
+1A3D  03                                    MUL
+1A3E  15 00 00 00 00 00 00 20 4D            STORE dx_MM_T5
+1A47  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+1A50  14 00 00 00 00 00 00 20 4D            LOAD dx_MM_T5
+1A59  02                                    SUB
+1A5A  15 00 00 00 00 00 00 20 CD            STORE dx_MM_PB
+1A63  14 00 00 00 00 00 00 20 CD            LOAD dx_MM_PB
+1A6C  14 00 00 00 00 00 00 1F D5            LOAD dx_MM_BASE
+1A75  02                                    SUB
+1A76  24 00 00 00 00 00 00 1B 1D            JLT mm_sin_izq
+1A7F  14 00 00 00 00 00 00 20 CD              LOAD dx_MM_PB
+1A88  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1A91  02                                      SUB
+1A92  16                                      LOAD_OFF
+1A93  15 00 00 00 00 00 00 20 55              STORE dx_MM_T6
+1A9C  14 00 00 00 00 00 00 20 55            LOAD dx_MM_T6
+1AA5  14 00 00 00 00 00 00 20 45            LOAD dx_MM_T4
+1AAE  02                                    SUB
+1AAF  22 00 00 00 00 00 00 1B 1D            JNZ mm_sin_izq
+1AB8  14 00 00 00 00 00 00 20 CD            LOAD dx_MM_PB
+1AC1  15 00 00 00 00 00 00 20 8D            STORE dx_MM_Q
+1ACA  25 00 00 00 00 00 00 1E 9B            CALL dx_mm_quitar_libre
+1AD3  14 00 00 00 00 00 00 20 BD            LOAD dx_MM_PSZ
+1ADC  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+1AE5  01                                    ADD
+1AE6  15 00 00 00 00 00 00 20 6D            STORE dx_MM_SZ
+1AEF  14 00 00 00 00 00 00 20 CD            LOAD dx_MM_PB
+1AF8  15 00 00 00 00 00 00 20 A5            STORE dx_MM_B
+1B01  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+1B0A  10 00 00 00 00 00 00 00 08            PUSH 8
+1B13  03                                    MUL
+1B14  15 00 00 00 00 00 00 20 35            STORE dx_MM_T2
+                                            mm_sin_izq:
+1B1D  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+1B26  14 00 00 00 00 00 00 20 35            LOAD dx_MM_T2
+1B2F  01                                    ADD
+1B30  15 00 00 00 00 00 00 20 D5            STORE dx_MM_NB
+1B39  14 00 00 00 00 00 00 20 D5            LOAD dx_MM_NB
+1B42  10 00 00 00 00 00 00 F0 00            PUSH DXMM_TOPE
+1B4B  02                                    SUB
+1B4C  21 00 00 00 00 00 00 1C 6D            JZ mm_sin_der
+1B55  14 00 00 00 00 00 00 20 D5              LOAD dx_MM_NB
+1B5E  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1B67  02                                      SUB
+1B68  16                                      LOAD_OFF
+1B69  15 00 00 00 00 00 00 20 45              STORE dx_MM_T4
+1B72  14 00 00 00 00 00 00 20 45            LOAD dx_MM_T4
+1B7B  10 00 00 00 00 00 00 00 01            PUSH 1
+1B84  06                                    AND
+1B85  22 00 00 00 00 00 00 1C 6D            JNZ mm_sin_der
+1B8E  14 00 00 00 00 00 00 20 45            LOAD dx_MM_T4
+1B97  10 00 00 00 00 00 00 00 01            PUSH 1
+1BA0  0B                                    SHR
+1BA1  15 00 00 00 00 00 00 20 C5            STORE dx_MM_NSZ
+1BAA  14 00 00 00 00 00 00 20 C5            LOAD dx_MM_NSZ
+1BB3  10 00 00 00 00 00 00 00 04            PUSH DXMM_MIN_PAL
+1BBC  02                                    SUB
+1BBD  24 00 00 00 00 00 00 1C 6D            JLT mm_sin_der
+1BC6  14 00 00 00 00 00 00 20 C5            LOAD dx_MM_NSZ
+1BCF  10 00 00 00 00 00 00 00 08            PUSH 8
+1BD8  03                                    MUL
+1BD9  15 00 00 00 00 00 00 20 4D            STORE dx_MM_T5
+1BE2  14 00 00 00 00 00 00 20 D5            LOAD dx_MM_NB
+1BEB  14 00 00 00 00 00 00 20 4D            LOAD dx_MM_T5
+1BF4  01                                    ADD
+1BF5  15 00 00 00 00 00 00 20 55            STORE dx_MM_T6
+1BFE  14 00 00 00 00 00 00 20 55            LOAD dx_MM_T6
+1C07  10 00 00 00 00 00 00 F0 00            PUSH DXMM_TOPE
+1C10  02                                    SUB
+1C11  23 00 00 00 00 00 00 1C 6D            JGT mm_sin_der
+1C1A  14 00 00 00 00 00 00 20 D5            LOAD dx_MM_NB
+1C23  15 00 00 00 00 00 00 20 8D            STORE dx_MM_Q
+1C2C  25 00 00 00 00 00 00 1E 9B            CALL dx_mm_quitar_libre
+1C35  14 00 00 00 00 00 00 20 C5            LOAD dx_MM_NSZ
+1C3E  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+1C47  01                                    ADD
+1C48  15 00 00 00 00 00 00 20 6D            STORE dx_MM_SZ
+1C51  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+1C5A  10 00 00 00 00 00 00 00 08            PUSH 8
+1C63  03                                    MUL
+1C64  15 00 00 00 00 00 00 20 35            STORE dx_MM_T2
+                                            mm_sin_der:
+1C6D  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+1C76  10 00 00 00 00 00 00 00 01            PUSH 1
+1C7F  0A                                    SHL
+1C80  15 00 00 00 00 00 00 20 65            STORE dx_MM_HDR
+1C89  14 00 00 00 00 00 00 20 A5              LOAD dx_MM_B
+1C92  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1C9B  02                                      SUB
+1C9C  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+1CA5  13                                      SWAP
+1CA6  17                                      STORE_OFF
+1CA7  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+1CB0  14 00 00 00 00 00 00 20 35            LOAD dx_MM_T2
+1CB9  01                                    ADD
+1CBA  10 00 00 00 00 00 00 00 08            PUSH 8
+1CC3  02                                    SUB
+1CC4  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1CCD  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1CD6  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1CDF  02                                      SUB
+1CE0  14 00 00 00 00 00 00 20 65              LOAD dx_MM_HDR
+1CE9  13                                      SWAP
+1CEA  17                                      STORE_OFF
+1CEB  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+1CF4  14 00 00 00 00 00 00 1F D5            LOAD dx_MM_BASE
+1CFD  02                                    SUB
+1CFE  22 00 00 00 00 00 00 1D 2C            JNZ mm_insertar
+1D07  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+1D10  14 00 00 00 00 00 00 20 35            LOAD dx_MM_T2
+1D19  01                                    ADD
+1D1A  15 00 00 00 00 00 00 1F D5            STORE dx_MM_BASE
+1D23  20 00 00 00 00 00 00 1D 47            JMP mm_free_ok
+                                            mm_insertar:
+1D2C  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+1D35  15 00 00 00 00 00 00 20 8D            STORE dx_MM_Q
+1D3E  25 00 00 00 00 00 00 1D AC            CALL dx_mm_insertar_libre
+                                            mm_free_ok:
+1D47  14 00 00 00 00 00 00 20 A5            LOAD dx_MM_B
+1D50  15 00 00 00 00 00 00 20 15            STORE dx_MM_OP_DIR
+1D59  14 00 00 00 00 00 00 20 6D            LOAD dx_MM_SZ
+1D62  10 00 00 00 00 00 00 00 02            PUSH 2
+1D6B  02                                    SUB
+1D6C  15 00 00 00 00 00 00 20 1D            STORE dx_MM_OP_PAL
+1D75  20 00 00 00 00 00 00 1D AB            JMP mm_free_fin
+                                            mm_free_doble:
+1D7E  10 00 00 00 00 00 00 00 03            PUSH 3
+1D87  15 00 00 00 00 00 00 20 05            STORE dx_MM_STATUS
+1D90  20 00 00 00 00 00 00 1D AB            JMP mm_free_fin
+                                            mm_free_invalido:
+1D99  10 00 00 00 00 00 00 00 02            PUSH 2
+1DA2  15 00 00 00 00 00 00 20 05            STORE dx_MM_STATUS
+                                            mm_free_fin:
+1DAB  26                                    RET
+                                            dx_mm_insertar_libre:
+1DAC  14 00 00 00 00 00 00 20 8D            LOAD dx_MM_Q
+1DB5  10 00 00 00 00 00 00 00 08            PUSH 8
+1DBE  01                                    ADD
+1DBF  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1DC8  14 00 00 00 00 00 00 1F DD            LOAD dx_MM_LIBRE
+1DD1  15 00 00 00 00 00 00 20 95            STORE dx_MM_QN
+1DDA  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1DE3  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1DEC  02                                      SUB
+1DED  14 00 00 00 00 00 00 20 95              LOAD dx_MM_QN
+1DF6  13                                      SWAP
+1DF7  17                                      STORE_OFF
+1DF8  14 00 00 00 00 00 00 20 8D            LOAD dx_MM_Q
+1E01  10 00 00 00 00 00 00 00 10            PUSH 16
+1E0A  01                                    ADD
+1E0B  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1E14  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1E1D  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1E26  02                                      SUB
+1E27  10 00 00 00 00 00 00 00 00              PUSH 0
+1E30  13                                      SWAP
+1E31  17                                      STORE_OFF
+1E32  14 00 00 00 00 00 00 20 95            LOAD dx_MM_QN
+1E3B  10 00 00 00 00 00 00 00 00            PUSH 0
+1E44  02                                    SUB
+1E45  21 00 00 00 00 00 00 1E 88            JZ mm_ins_fin
+1E4E  14 00 00 00 00 00 00 20 95            LOAD dx_MM_QN
+1E57  10 00 00 00 00 00 00 00 10            PUSH 16
+1E60  01                                    ADD
+1E61  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1E6A  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1E73  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1E7C  02                                      SUB
+1E7D  14 00 00 00 00 00 00 20 8D              LOAD dx_MM_Q
+1E86  13                                      SWAP
+1E87  17                                      STORE_OFF
+                                            mm_ins_fin:
+1E88  14 00 00 00 00 00 00 20 8D            LOAD dx_MM_Q
+1E91  15 00 00 00 00 00 00 1F DD            STORE dx_MM_LIBRE
+1E9A  26                                    RET
+                                            dx_mm_quitar_libre:
+1E9B  14 00 00 00 00 00 00 20 8D            LOAD dx_MM_Q
+1EA4  10 00 00 00 00 00 00 00 08            PUSH 8
+1EAD  01                                    ADD
+1EAE  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1EB7  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1EC0  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1EC9  02                                      SUB
+1ECA  16                                      LOAD_OFF
+1ECB  15 00 00 00 00 00 00 20 95              STORE dx_MM_QN
+1ED4  14 00 00 00 00 00 00 20 8D            LOAD dx_MM_Q
+1EDD  10 00 00 00 00 00 00 00 10            PUSH 16
+1EE6  01                                    ADD
+1EE7  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1EF0  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1EF9  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1F02  02                                      SUB
+1F03  16                                      LOAD_OFF
+1F04  15 00 00 00 00 00 00 20 9D              STORE dx_MM_QP
+1F0D  14 00 00 00 00 00 00 20 9D            LOAD dx_MM_QP
+1F16  10 00 00 00 00 00 00 00 00            PUSH 0
+1F1F  02                                    SUB
+1F20  22 00 00 00 00 00 00 1F 44            JNZ mm_quitar_prev
+1F29  14 00 00 00 00 00 00 20 95            LOAD dx_MM_QN
+1F32  15 00 00 00 00 00 00 1F DD            STORE dx_MM_LIBRE
+1F3B  20 00 00 00 00 00 00 1F 7E            JMP mm_quitar_next
+                                            mm_quitar_prev:
+1F44  14 00 00 00 00 00 00 20 9D            LOAD dx_MM_QP
+1F4D  10 00 00 00 00 00 00 00 08            PUSH 8
+1F56  01                                    ADD
+1F57  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1F60  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1F69  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1F72  02                                      SUB
+1F73  14 00 00 00 00 00 00 20 95              LOAD dx_MM_QN
+1F7C  13                                      SWAP
+1F7D  17                                      STORE_OFF
+                                            mm_quitar_next:
+1F7E  14 00 00 00 00 00 00 20 95            LOAD dx_MM_QN
+1F87  10 00 00 00 00 00 00 00 00            PUSH 0
+1F90  02                                    SUB
+1F91  21 00 00 00 00 00 00 1F D4            JZ mm_quitar_fin
+1F9A  14 00 00 00 00 00 00 20 95            LOAD dx_MM_QN
+1FA3  10 00 00 00 00 00 00 00 10            PUSH 16
+1FAC  01                                    ADD
+1FAD  15 00 00 00 00 00 00 20 25            STORE dx_MM_T0
+1FB6  14 00 00 00 00 00 00 20 25              LOAD dx_MM_T0
+1FBF  10 00 00 00 00 00 00 FF FF              PUSH 65535
+1FC8  02                                      SUB
+1FC9  14 00 00 00 00 00 00 20 9D              LOAD dx_MM_QP
+1FD2  13                                      SWAP
+1FD3  17                                      STORE_OFF
+                                            mm_quitar_fin:
+1FD4  26                                    RET
+                                            dx_MM_BASE:
+1FD5  00 00 00 00 00 00 F0 00               .WORD 0xF000
+                                            dx_MM_LIBRE:
+1FDD  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_SIZE:
+1FE5  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_STACK:
+1FED  00 00 00 00 00 00 10 00               .WORD 0x1000
+                                            dx_MM_RES:
+1FF5  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_ARG:
+1FFD  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_STATUS:
+2005  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_OP:
+200D  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_OP_DIR:
+2015  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_OP_PAL:
+201D  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_T0:
+2025  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_T1:
+202D  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_T2:
+2035  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_T3:
+203D  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_T4:
+2045  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_T5:
+204D  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_T6:
+2055  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_T7:
+205D  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_HDR:
+2065  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_SZ:
+206D  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_USED:
+2075  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_CUR:
+207D  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_PREV:
+2085  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_Q:
+208D  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_QN:
+2095  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_QP:
+209D  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_B:
+20A5  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_R:
+20AD  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_RSZ:
+20B5  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_PSZ:
+20BD  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_NSZ:
+20C5  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_PB:
+20CD  00 00 00 00 00 00 00 00               .WORD 0
+                                            dx_MM_NB:
+20D5  00 00 00 00 00 00 00 00               .WORD 0

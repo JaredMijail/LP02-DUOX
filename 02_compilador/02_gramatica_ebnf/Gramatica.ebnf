@@ -164,7 +164,7 @@ additiveExpression ::= multiplicativeExpression ( ( '+' | '-' ) multiplicativeEx
 
 multiplicativeExpression ::= unaryExpression ( ( '*' | '/' | '%' ) unaryExpression )*
 
-unaryExpression    ::= ( '+' | '-' | '!' | 'not' | '~' | '&' | '*' | 'free' ) unaryExpression
+unaryExpression    ::= ( '+' | '-' | '!' | 'not' | '~' | '&' | '*' ) unaryExpression
                      | powerExpression
 
 powerExpression    ::= postfixExpression ( '**' unaryExpression )?
@@ -180,7 +180,6 @@ primaryExpression  ::= literal
                      | qualifiedName
                      | constructorExpression
                      | '(' expression ')'
-                     | 'new' typeSpec ( '[' expression ']' )? ( '(' argumentList? ')' )?
                      | 'sizeof' '(' sizeofOperand ')'
                      | 'input' '(' expression? ')'
 

@@ -11,6 +11,7 @@ Uso:
     python3 ejecutar.py bin/heron.hex --visor      # también acepta código ya ensamblado
     python3 ejecutar.py asm/heron.asm --consola    # menú de texto original (paso a paso)
     python3 ejecutar.py asm/heron.asm --traza      # con la traza por ciclo del emulador
+    python3 ejecutar.py asm/heron.asm --heap       # imprime el montículo al terminar
     python3 ejecutar.py asm/heron.asm --verificar64
         # además comprueba en cada ciclo que TOS y NOS caben en 64 bits
     python3 ejecutar.py prog.asm -I mis_includes   # directorio extra para #include
@@ -149,6 +150,19 @@ def main(argv=None):
     print("=" * 72)
     print(emu.salida, end="" if emu.salida.endswith("\n") else "\n")
     print("=" * 72)
+    if "--heap" in opciones:
+        import monticulo
+        simbolos = {n: v for n, v, _c, _o in ens.tabla_simbolos()} if ens else {}
+        if "dx_MM_BASE" in simbolos:
+            base = emu.leer_mem(simbolos["dx_MM_BASE"])
+            bloques, errores = monticulo.analizar(emu.ram, base)
+            r = monticulo.resumen(bloques)
+            print(f"[Montículo] base=0x{base:04X} tope=0x{monticulo.TOPE:04X} "
+                  f"usado={r['bytes_usados']} B libre={r['bytes_libres']} B "
+                  f"bloques={r['bloques']} fragmentación={r['fragmentacion']:.1f}%")
+            print(monticulo.mapa_texto(bloques, errores))
+        else:
+            print("[Montículo] el programa no usa malloc/free")
     print(f"[DUOS] HALT tras {pasos:,} instrucciones en {dt:.1f} s"
           + ("  (registros verificados en 64 bits)" if "--verificar64" in opciones else ""))
 

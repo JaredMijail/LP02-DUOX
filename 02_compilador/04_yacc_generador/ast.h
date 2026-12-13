@@ -38,7 +38,6 @@ typedef enum {
     AST_INDEX,
     AST_MEMBER,
     AST_CALL,
-    AST_NEW,
     AST_SIZEOF,
     AST_INPUT,
     AST_IDENT,
@@ -57,7 +56,7 @@ typedef enum {
     OP_LOR, OP_LAND, OP_BOR, OP_BXOR, OP_BAND,
     OP_EQ, OP_NEQ, OP_LT, OP_GT, OP_LE, OP_GE,
     OP_SHL, OP_SHR, OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_MOD, OP_POW,
-    OP_UPLUS, OP_UMINUS, OP_LNOT, OP_BNOT, OP_ADDR, OP_DEREF, OP_FREE
+    OP_UPLUS, OP_UMINUS, OP_LNOT, OP_BNOT, OP_ADDR, OP_DEREF
 } OpKind;
 
 typedef struct ASTNode {

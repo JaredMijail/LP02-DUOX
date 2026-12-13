@@ -151,9 +151,7 @@
 #define TOKEN_KW_OR          291   /* Disyunción lógica (alternativa a ||) */
 #define TOKEN_KW_NOT         292   /* Negación lógica (alternativa a !)    */
 
-/* Gestión de memoria dinámica */
-#define TOKEN_KW_NEW         293   /* Creación dinámica de instancia (heap) */
-#define TOKEN_KW_FREE        294   /* Liberación de memoria dinámica        */
+/* Memoria dinámica: malloc/free son funciones predefinidas, no palabras clave */
 #define TOKEN_KW_SIZEOF      295   /* Tamaño en bytes de un tipo/variable   */
 
 /* --- 1.2 Identificadores y Literales --- */
@@ -458,8 +456,6 @@ ASM_MNEM     @asm_({LETTER}|{UNDERSCORE})({ALNUM}|{UNDERSCORE})*
 "or"         { imprimir_token(TOKEN_KW_OR,  yytext); return TOKEN_KW_OR;  }
 "not"        { imprimir_token(TOKEN_KW_NOT, yytext); return TOKEN_KW_NOT; }
 
-"new"        { imprimir_token(TOKEN_KW_NEW,    yytext); return TOKEN_KW_NEW;    }
-"free"       { imprimir_token(TOKEN_KW_FREE,   yytext); return TOKEN_KW_FREE;   }
 "sizeof"     { imprimir_token(TOKEN_KW_SIZEOF, yytext); return TOKEN_KW_SIZEOF; }
 
     /* --- 3.4 Mnemónicos de Ensamblador Inline DUOX (48 Opcodes nativos) --- */
@@ -658,9 +654,7 @@ const char *token_nombre(int tok) {
         case TOKEN_KW_AND:         return "KW_AND";
         case TOKEN_KW_OR:          return "KW_OR";
         case TOKEN_KW_NOT:         return "KW_NOT";
-        /* Palabras reservadas - Memoria dinámica */
-        case TOKEN_KW_NEW:         return "KW_NEW";
-        case TOKEN_KW_FREE:        return "KW_FREE";
+        /* Memoria dinámica: sizeof sigue siendo palabra reservada */
         case TOKEN_KW_SIZEOF:      return "KW_SIZEOF";
         /* Identificadores y literales */
         case TOKEN_ID:             return "IDENTIFICADOR";

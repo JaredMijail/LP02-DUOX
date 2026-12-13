@@ -1,4 +1,4 @@
-# Compilador DUOXC en YACC / Bison — Taller #02 (Inciso e)
+# Compilador DUOXC en YACC / Bison — Talleres #02 y #03
 
 > **Asignatura:** Lenguajes de Programacion (LP02) — Universidad Nacional de Colombia  
 > **Grupo:** Grupo F (`LP02-DUOX`)  
@@ -28,13 +28,41 @@ fuente.dx ──▶ duoxc.l (FLEX, 134 tokens + ID_TIPO)
 | :--- | :--- |
 | `Makefile` | Automatiza la generacion con `bison -d -v`, `flex` y `gcc -std=c99` (`./duoxc_compiler`). |
 | `main.c` | Driver CLI: abre el fuente `.dx`, invoca parseo, analisis semantico y escritura limpia a `.asm`. |
-| `duoxc.l` | Especificacion FLEX alineada con `02_compilador/01_analizador_lexico/duoxc.l` (38 keywords, 48 opcodes `@asm_*`, literales multibase y distincion dinamica `TOKEN_ID` / `TOKEN_ID_TIPO`). |
+| `duoxc.l` | Especificacion FLEX alineada con `02_compilador/01_analizador_lexico/duoxc.l` (36 keywords, 48 opcodes `@asm_*`, literales multibase y distincion dinamica `TOKEN_ID` / `TOKEN_ID_TIPO`). |
 | `duoxc.y` | Gramatica Bison LALR(1) libre de conflictos que construye el AST de las 69 producciones. |
 | `ast.h`, `ast.c` | Representacion de nodos del Arbol de Sintaxis Abstracta y listas enlazadas. |
 | `tabla_simbolos.h`, `tabla_simbolos.c` | Pila de ambitos, resolucion de `struct` y campos (`offset_bytes`), asignacion de desplazamientos en marco (`FP+offset`) y tabla de tipos registrados para `TOKEN_ID_TIPO`. |
 | `semantico.h`, `semantico.c` | Analisis en 2 pasadas: structs/firmas/globales en pasada 1; tipos, promocion `int -> float`, lvalues, ciclos, retornos y tamanos de marco en pasada 2. |
-| `generador.h`, `generador.c` | Emite ensamblador DUOX nativo (respetando la pila de 2 registros `TOS`/`NOS`, direccionamiento indirecto mediante `BP = 0xFFFF` con `LOAD_OFF`/`STORE_OFF`, y bibliotecas `<macros>`, `<fpu>`, `<mate>` al final). |
-| `pruebas/` | 5 programas de prueba representativos en DUOXC (Euclides, Factorial recursivo, FPU IEEE 754, TDA `struct` con punteros e `ID_TIPO`, y Arreglos + Matrices con `for/in`). |
+| `generador.h`, `generador.c` | Emite ensamblador DUOX nativo (pila `TOS`/`NOS`, `LOAD_OFF`/`STORE_OFF`, FPU/mate y, si se usa heap, `#include <memoria>` al final). |
+| `pruebas/` | 6 programas de prueba en DUOXC (Euclides, Factorial recursivo, FPU IEEE 754, TDA `struct` con punteros, Arreglos + Matrices y `malloc`/`free`). |
+
+---
+
+## 2.1 Memoria dinamica: `malloc` / `free`
+
+La tercera entrega reemplaza `new T` por funciones predefinidas normales de C:
+
+```c
+int* v = malloc(4 * sizeof(int));
+v[0] = 42;
+free(v);
+
+Nodo* n = malloc(sizeof(Nodo));
+n->valor = 7;
+n->sig = null;
+free(n);
+```
+
+* `malloc(bytes)` recibe **bytes**, devuelve `void*` y retorna `null` si no hay
+  memoria.
+* `free(p)` libera el bloque; `free(null)` no hace nada.
+* `new` y `free` ya no son palabras reservadas.
+* El compilador enlaza `03_ensamblador/bibliotecas/memoria.lib`, que implementa
+  lista libre, primer ajuste, división y coalescencia.
+* El visor tiene una pestaña **Montículo (heap)** y `ejecutar.py --heap` imprime
+  el mapa en consola.
+
+Detalle completo: [`docs/memoria/`](../../docs/memoria/README.md).
 
 ---
 

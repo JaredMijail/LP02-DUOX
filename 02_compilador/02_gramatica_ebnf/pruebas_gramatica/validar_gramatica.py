@@ -298,7 +298,7 @@ PALABRAS = {
     "break", "continue", "return", "int", "float", "char", "bool", "string",
     "void", "struct", "array", "matrix", "true", "false", "null", "print",
     "println", "input", "func", "proc", "asm", "interrupt", "halt", "and",
-    "or", "not", "new", "free", "sizeof",
+    "or", "not", "sizeof",
 }
 
 OPERADORES = sorted(

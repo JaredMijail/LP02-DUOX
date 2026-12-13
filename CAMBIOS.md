@@ -1,3 +1,21 @@
+# Cambios de la versión 1.2
+
+Tercera entrega: gestión manual de memoria dinámica en el compilador YACC.
+
+* El lenguaje usa `malloc(bytes)` y `free(puntero)` como funciones
+  predefinidas, al estilo de C. `new` y `free` dejan de ser palabras
+  reservadas.
+* `03_ensamblador/bibliotecas/fuentes/memoria.asm` implementa el montículo con
+  lista libre, primer ajuste, cabecera/pie, división y coalescencia.
+* El compilador enlaza `memoria.lib` y el visor Tkinter incorpora la pestaña
+  **Montículo (heap)**.
+* Documentación: `docs/memoria/01_diseno.md` y
+  `docs/memoria/02_implementacion.md`.
+* Pruebas: `05_emulador_duos/pruebas/prueba_memoria.py` y
+  `02_compilador/04_yacc_generador/pruebas/ejecutar_pruebas.py`.
+
+---
+
 # Cambios de la versión 1.1
 
 Cambios pedidos en la revisión del proyecto, hechos sobre la versión 1 del

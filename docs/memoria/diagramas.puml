@@ -1,0 +1,117 @@
+@startuml Diseno_Gestion_Memoria
+title Gestión manual de memoria dinámica — DUOS
+
+class GestorMonticulo {
+  +dx_MM_BASE : int
+  +dx_MM_LIBRE : int
+  +dx_MM_SIZE : int
+  +dx_MM_STACK : int
+  +dx_MM_RES : int
+  +dx_MM_ARG : int
+  +dx_MM_STATUS : int
+  --
+  +dx_mm_malloc() : void
+  +dx_mm_free() : void
+  +insertar_libre(q) : void
+  +quitar_libre(q) : void
+}
+
+class Bloque {
+  +dir : int
+  +tam_palabras : int
+  +usado : bool
+  +header : int
+  +footer : int
+  +next_libre : int
+  +prev_libre : int
+  --
+  +fin() : int
+  +payload() : int
+}
+
+class CompiladorYACC {
+  +analizar_malloc()
+  +analizar_free()
+  +generar_llamada()
+}
+
+class VisorMonticulo {
+  +analizar(ram, base)
+  +resumen(bloques)
+  +mapa_texto(bloques)
+  +dibujar()
+}
+
+CompiladorYACC --> GestorMonticulo : genera llamadas
+GestorMonticulo "1" o-- "0..*" Bloque : administra
+VisorMonticulo --> Bloque : interpreta
+
+@enduml
+
+@startuml Flujo_Malloc
+title malloc(bytes)
+start
+:leer bytes;
+if (bytes < 0?) then (sí)
+  :status = 1;
+  :resultado = null;
+  stop
+endif
+:palabras = (bytes + 7) / 8;
+:total = max(4, palabras + 2);
+:recorrer lista libre;
+if (¿bloque libre >= total?) then (sí)
+  :quitar de la lista;
+  if (¿resto >= 4 palabras?) then (sí)
+    :dividir bloque;
+    :insertar resto libre;
+  else (no)
+    :usar bloque completo;
+  endif
+  :marcar ocupado;
+  :devolver B + 8;
+else (no)
+  :nueva base = base - 8*total;
+  if (¿nueva base < SPS + guarda?) then (sí)
+    :status = 1;
+    :devolver null;
+    stop
+  endif
+  :crear bloque ocupado;
+  :devolver nueva base + 8;
+endif
+stop
+@enduml
+
+@startuml Flujo_Free
+title free(p)
+start
+if (p == null?) then (sí)
+  stop
+endif
+if (¿alineado y dentro del heap?) then (no)
+  :status = 2;
+  stop
+endif
+if (¿cabecera == pie?) then (no)
+  :status = 2;
+  stop
+endif
+if (¿bloque ocupado?) then (no)
+  :status = 3;
+  stop
+endif
+:marcar libre;
+if (¿vecino izquierdo libre?) then (sí)
+  :quitar de la lista y fusionar;
+endif
+if (¿vecino derecho libre?) then (sí)
+  :quitar de la lista y fusionar;
+endif
+if (¿bloque en la base?) then (sí)
+  :subir dx_MM_BASE;
+else (no)
+  :insertar en la lista libre;
+endif
+stop
+@enduml

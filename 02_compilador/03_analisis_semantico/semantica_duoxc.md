@@ -9,6 +9,12 @@ de ejecución en la máquina DUOS (sección 3), la aritmética de punto flotante
 IEEE 754 (sección 4) y las reglas de tipos (sección 5). Las acciones de las
 producciones usan estos elementos.
 
+> **Nota de la tercera entrega:** el compilador YACC usa ahora
+> `malloc(bytes)` y `free(puntero)` como funciones predefinidas (estilo C).
+> Las secciones de `new`/`free` de este documento describen la versión
+> del Taller #02 y se conservan como referencia histórica. El diseño y la
+> implementación vigentes están en [`docs/memoria/`](../../docs/memoria/README.md).
+
 Contenido:
 
 1. [Arquitectura del compilador](#1-arquitectura-del-compilador)
@@ -124,7 +130,7 @@ Los encabezados de arreglos y matrices tienen el formato de
 | `0x0000 - 0x0FFF` | vectores e interrupciones del mini-SO (sin cambios) |
 | desde `0x1000` | código del programa, luego las bibliotecas enlazadas y el área de datos: variables globales, marcos de las rutinas, constantes `.DOUBLE` y cadenas |
 | después de los datos | **pila de marcos** (`_rt_pila`), crece hacia arriba |
-| hasta `0xEFFF` | **montículo** de `new` y `free`, crece hacia abajo; se verifica que no choque con la pila de marcos |
+| hasta `0xEFFF` | **montículo** de `malloc` y `free`, crece hacia abajo; se verifica que no choque con la pila de marcos |
 | `0xF000 - 0xFFFF` | pilas de hardware de los dos núcleos (direcciones de retorno de `CALLN` y de `INT`) |
 
 ### 3.3 Evaluación de expresiones

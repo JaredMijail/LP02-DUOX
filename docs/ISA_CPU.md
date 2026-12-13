@@ -105,8 +105,10 @@ guarda direcciones de retorno y el estado de las interrupciones; `CALL`, `RET`,
 | Vectores | `0x0000 - 0x0078` | 0 teclado, 1 print; 2-7 librería `mate` (`mate.lib`); 8-15 libres |
 | ISR | `0x0100` | `IRET` del teclado |
 | Llamada al sistema | `0x0200` | `LOAD` + `OUT` + `IRET` de impresión |
-| Programa | `0x1000 - 0xEFFF` | código y datos del usuario |
-| Pilas | `0xF000 - 0xFFFF` | núcleo 0 desde `0xFFFF`, núcleo 1 desde `0xF800` (2 KB cada una, sin protección) |
+| Programa | `0x1000 - __FIN_IMAGEN` | código, datos y bibliotecas enlazadas del usuario |
+| Pila de marcos | `__FIN_IMAGEN - dx_MM_BASE` | pila de software de DUOXC; crece hacia arriba |
+| Montículo | `dx_MM_BASE - 0xEFFF` | bloques de `malloc`/`free`; crece hacia abajo desde `0xF000` |
+| Pilas del sistema | `0xF000 - 0xFFFF` | pila de CPU de los núcleos 0 y 1 (núcleo 1 desde `0xF800`) |
 
 La RAM emulada es de 64 KB (direcciones de 16 bits), aunque el bus de direcciones
 del diseño sea de 64 bits.

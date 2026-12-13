@@ -90,6 +90,7 @@ FUENTES_BIBLIOTECAS = [
     ("macros", os.path.join(FUENTES, "macros.inc")),
     ("fpu", os.path.join(FUENTES, "fpu.asm")),
     ("mate", os.path.join(FUENTES, "mate.inc")),
+    ("memoria", os.path.join(FUENTES, "memoria.asm")),
     ("estructuras", os.path.join(RAIZ, "06_pruebas_e_integracion", "tarea29", "lib", "estructuras.inc")),
 ]
 

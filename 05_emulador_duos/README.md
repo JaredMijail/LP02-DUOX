@@ -43,7 +43,8 @@ prototipos anteriores quedaron en [`historico/`](../../historico/README.md).
 | `biblioteca.py` | Lector y escritor del formato DUOS-LIB de las bibliotecas precompiladas ([`docs/bibliotecas.md`](../../docs/bibliotecas.md)). |
 | `cargador.py` | Monta el código enlazado en RAM desde 0x1000 y deja el PC listo. |
 | `ejecutar.py` | Ensambla (o lee un `.hex`), carga y ejecuta. `--visor`, `--consola`, `--traza`, `--verificar64`, `-I dir`. |
-| `visor.py` | Visor Tkinter del estado de la máquina. |
+| `visor.py` | Visor Tkinter del estado de la máquina, con pestaña **Montículo (heap)**. |
+| `monticulo.py` | Lector independiente del heap: bloques, lista libre, uso y fragmentación. |
 | `main.py` | Arranque: visor (o la consola de `interfaz.py` si no hay Tkinter). |
 | `interfaz.py` | Menú de texto original (paso a paso, ejecutar todo, interrupción, salida). |
 | `bibliotecas/*.lib` | Bibliotecas **precompiladas**: `macros`, `fpu`, `mate`, `estructuras`. |
@@ -56,6 +57,7 @@ prototipos anteriores quedaron en [`historico/`](../../historico/README.md).
 | `bin/` | Programas ya ensamblados: `.hex` (sirve con `main.py`), `.lst` y `.sym`. |
 | `pruebas/prueba_isa.py` | Una prueba por instrucción y coherencia ISA ↔ emulador ↔ ensamblador ↔ doc. |
 | `pruebas/prueba_bibliotecas.py` | Formato `.lib`, equivalencia biblioteca = texto, reubicación, errores con línea original, visor. |
+| `pruebas/prueba_memoria.py` | `malloc/free`: reserva, reutilización, división, coalescencia, errores y lector del heap. |
 | `pruebas/pruebas_fpu.py` | Pruebas diferenciales del FPU contra la aritmética IEEE real. |
 | `pruebas/referencia.py` | Herón y Brun en Python; compara bit a bit con la salida de DUOS. |
 | `pruebas/mapeo_mate.py` | Mide las expansiones de `mate` (tablas de `docs/mapeo_ensamblador.md`). |
@@ -64,6 +66,7 @@ prototipos anteriores quedaron en [`historico/`](../../historico/README.md).
 
 ```bash
 python3 pruebas/prueba_isa.py               # ISA completo (< 1 s)
+python3 pruebas/prueba_memoria.py           # malloc/free y montículo
 python3 pruebas/prueba_bibliotecas.py       # bibliotecas y cadena unificada
 python3 ejecutar.py asm/demo_fpu.asm        # formato y casos especiales (< 1 s)
 python3 ejecutar.py asm/heron.asm           # método de Herón (< 1 s)
@@ -72,8 +75,9 @@ python3 ejecutar.py asm/brun.asm            # constante de Brun hasta 10^5 (~35 
 python3 pruebas/pruebas_fpu.py 2000         # pruebas del FPU (~20 s)
 python3 pruebas/referencia.py               # Herón y Brun contra Python
 
-# Ver la máquina por dentro (registros, banderas, pila, variables):
+# Ver la máquina por dentro (registros, banderas, pila, variables y montículo):
 python3 ejecutar.py asm/clasicos/euclides.asm --visor
+python3 ejecutar.py programa_con_heap.asm --heap   # mapa del montículo en consola
 # Con la interfaz de texto original (imprime la traza de cada ciclo):
 python3 ejecutar.py asm/heron.asm --consola  # opción 2 (ejecutar todo) y luego 4 (salida)
 

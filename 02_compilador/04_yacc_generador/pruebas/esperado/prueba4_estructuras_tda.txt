@@ -1,0 +1,2 @@
+Area del rectangulo:
+7.905050333460e-323

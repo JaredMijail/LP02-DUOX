@@ -169,15 +169,6 @@ static Tipo analizar_expr(ASTNode *n) {
             break;
         }
 
-        case AST_NEW: {
-            G_SEM->usa_heap = true;
-            Tipo t = resolver_tipo_declaracion(n->c0, NULL, n->linea);
-            if (n->c1) analizar_expr(n->c1);
-            for (ASTNode *a = n->c2; a; a = a->next) analizar_expr(a);
-            n->tipo_eval = crear_tipo_puntero(t, 1);
-            break;
-        }
-
         case AST_INDEX: {
             Tipo tb = analizar_expr(n->c0);
             Tipo ti = analizar_expr(n->c1);
@@ -252,6 +243,27 @@ static Tipo analizar_expr(ASTNode *n) {
                 nargs++;
             }
             if (!fn) {
+                /* Funciones predefinidas de memoria dinamica (estilo C). */
+                if (fname && strcmp(fname, "malloc") == 0) {
+                    G_SEM->usa_heap = true;
+                    if (nargs != 1) {
+                        sem_error(n->linea, "malloc esperaba 1 argumento (bytes) y recibio %d.", nargs);
+                    } else if (!es_tipo_entero(n->c1->tipo_eval)) {
+                        sem_error(n->linea, "malloc requiere un numero entero de bytes.");
+                    }
+                    n->tipo_eval = crear_tipo_puntero(crear_tipo_primitivo(TIPO_VOID), 1);
+                    break;
+                }
+                if (fname && strcmp(fname, "free") == 0) {
+                    G_SEM->usa_heap = true;
+                    if (nargs != 1) {
+                        sem_error(n->linea, "free esperaba 1 argumento (puntero) y recibio %d.", nargs);
+                    } else if (n->c1->tipo_eval.nivel_puntero <= 0) {
+                        sem_error(n->linea, "free requiere un puntero.");
+                    }
+                    n->tipo_eval = crear_tipo_primitivo(TIPO_VOID);
+                    break;
+                }
                 /* Puede ser constructor definido por struct */
                 Symbol *st = fname ? buscar_struct(fname) : NULL;
                 if (st) {
@@ -320,13 +332,6 @@ static Tipo analizar_expr(ASTNode *n) {
                         n->tipo_eval = r;
                         n->es_lvalue = true;
                     }
-                    break;
-                case OP_FREE:
-                    G_SEM->usa_heap = true;
-                    if (t.nivel_puntero <= 0) {
-                        sem_error(n->linea, "'free' requiere un puntero.");
-                    }
-                    n->tipo_eval = crear_tipo_primitivo(TIPO_VOID);
                     break;
                 default:
                     n->tipo_eval = t;

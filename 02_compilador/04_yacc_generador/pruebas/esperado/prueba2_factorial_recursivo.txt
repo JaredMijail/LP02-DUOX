@@ -1,0 +1,2 @@
+Factorial de 6:
+720

@@ -33,6 +33,7 @@ for _d in (AQUI, os.path.join(RAIZ, "03_ensamblador"), os.path.join(RAIZ, "04_ca
         sys.path.insert(0, _d)
 
 from config import Global                      # noqa: E402
+import monticulo                                # noqa: E402
 from ensamblador import BASE, ISA              # noqa: E402
 from ejecutar import nueva_maquina             # noqa: E402
 
@@ -99,11 +100,12 @@ class Visor:
         if ens is not None:
             self.filas = sorted(ens.filas(self.codigo), key=lambda f: f["dir"])
             self.etq = ens.etiquetas()
-            self.variables = [(n, v, c) for n, v, c, _o in ens.tabla_simbolos()
-                              if c == "dato"]
+            tabla = ens.tabla_simbolos()
+            self.simbolos = {n: v for n, v, _c, _o in tabla}
+            self.variables = [(n, v, c) for n, v, c, _o in tabla if c == "dato"]
         else:
             self.filas = desensamblar(self.codigo)
-            self.etq, self.variables = {}, []
+            self.etq, self.variables, self.simbolos = {}, [], {}
         self.texto_dir = {f["dir"]: f["texto"] for f in self.filas}
         self.nombre_dir = {v: n for n, v, _c in self.variables}
         for d, n in self.etq.items():
@@ -111,6 +113,9 @@ class Visor:
 
         self.paradas: set = set()
         self.corriendo = False
+        self.heap_sig = None
+        self.heap_bloques = []
+        self.heap_errores = []
         self._construir()
         self.reiniciar()
 
@@ -214,8 +219,12 @@ class Visor:
                                 relief=tk.FLAT)
         self.t_efecto.pack(fill=tk.X)
 
-        abajo = ttk.Frame(der)
-        abajo.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
+        cuaderno = ttk.Notebook(der)
+        cuaderno.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
+
+        # --- pestaña: pila y variables
+        abajo = ttk.Frame(cuaderno)
+        cuaderno.add(abajo, text="Pila y variables")
         pil = ttk.LabelFrame(abajo, text="Pila en memoria (desde SP)", padding=4)
         pil.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.pila = ttk.Treeview(pil, columns=("dir", "valor"), show="headings", height=8)
@@ -242,6 +251,35 @@ class Visor:
         for n, v, _c in self.variables:
             self.vars.insert("", tk.END, iid=f"v{v}", values=(n, f"{v:04X}", "", ""))
 
+        # --- pestaña: montículo
+        tab_heap = ttk.Frame(cuaderno)
+        cuaderno.add(tab_heap, text="Montículo (heap)")
+        self.heap_resumen = ttk.Label(tab_heap, text="", font=FUENTE_B, anchor=tk.W,
+                                      justify=tk.LEFT)
+        self.heap_resumen.pack(fill=tk.X, padx=4, pady=(4, 2))
+        self.heap_canvas = tk.Canvas(tab_heap, height=92, bg="#f7f7f7",
+                                     highlightthickness=0)
+        self.heap_canvas.pack(fill=tk.X, padx=4)
+        self.heap_canvas.bind("<Configure>", lambda _e: self._dibujar_monticulo())
+        self.heap_nota = ttk.Label(tab_heap, text="", font=FUENTE, foreground="#555555",
+                                   anchor=tk.W)
+        self.heap_nota.pack(fill=tk.X, padx=4, pady=(2, 2))
+        cols_h = ("dir", "fin", "estado", "palabras", "bytes", "payload", "next", "prev")
+        self.heap_tabla = ttk.Treeview(tab_heap, columns=cols_h, show="headings", height=7)
+        for c, t, w in (("dir", "Dir", 58), ("fin", "Fin", 58), ("estado", "Estado", 62),
+                        ("palabras", "Pal.", 42), ("bytes", "Bytes", 48),
+                        ("payload", "Payload", 58), ("next", "Next libre", 62),
+                        ("prev", "Prev libre", 62)):
+            self.heap_tabla.heading(c, text=t, anchor=tk.W)
+            self.heap_tabla.column(c, width=w, anchor=tk.W, stretch=(c == "estado"))
+        sbh = ttk.Scrollbar(tab_heap, orient=tk.VERTICAL, command=self.heap_tabla.yview)
+        self.heap_tabla.configure(yscrollcommand=sbh.set)
+        sbh.pack(side=tk.RIGHT, fill=tk.Y)
+        self.heap_tabla.pack(fill=tk.BOTH, expand=True, padx=(4, 0), pady=(0, 4))
+        self.heap_tabla.tag_configure("ocupado", background="#ffe0e0")
+        self.heap_tabla.tag_configure("libre", background="#dcf5dc")
+        self.heap_tabla.tag_configure("ultimo", background=AMARILLO)
+
         con = ttk.LabelFrame(der, text="Consola de la máquina (OUT)", padding=4)
         con.pack(fill=tk.BOTH, expand=False, pady=(6, 0))
         self.consola = tk.Text(con, height=7, font=FUENTE, bg="#101418", fg="#d8f5d0",
@@ -265,6 +303,8 @@ class Visor:
         self.pasos = 0
         self.terminado = False
         self._motivo = None
+        self.heap_sig = None
+        self.heap_bloques = []
         self.antes = self._foto()
         self._efecto("Máquina reiniciada: mini-SO cargado y programa en "
                      f"0x{Global.PROGRAMA_BASE:04X}. Pulse Paso (F10) o Ejecutar (F5).")
@@ -458,6 +498,110 @@ class Visor:
         ram = self.emu.ram
         return {d: int.from_bytes(ram[d:d + 8], "big") for _n, d, _c in self.variables}
 
+    # --------------------------------------------------------- montículo
+    def _simbolo(self, nombre: str) -> int | None:
+        return self.simbolos.get(nombre)
+
+    def _actualizar_monticulo(self):
+        """Lee el estado del heap desde la RAM y refresca la pestaña."""
+        base = self._simbolo("dx_MM_BASE")
+        if base is None:
+            self.heap_resumen.config(text="Este programa no usa el gestor de memoria "
+                                         "(dx_mm_malloc / dx_mm_free).")
+            self.heap_nota.config(text="Compile un programa que use malloc/free.")
+            self.heap_tabla.delete(*self.heap_tabla.get_children())
+            self.heap_canvas.delete("all")
+            self.heap_canvas.create_text(10, 20, anchor=tk.W,
+                                         text="sin montículo", fill="#777777")
+            self.heap_sig = None
+            return
+
+        base = int.from_bytes(self.emu.ram[base:base + 8], "big")
+        libre = self.emu.leer_mem(self._simbolo("dx_MM_LIBRE"))
+        op = self.emu.leer_mem(self._simbolo("dx_MM_OP")) if self._simbolo("dx_MM_OP") else 0
+        op_dir = self.emu.leer_mem(self._simbolo("dx_MM_OP_DIR")) if self._simbolo("dx_MM_OP_DIR") else 0
+        op_pal = self.emu.leer_mem(self._simbolo("dx_MM_OP_PAL")) if self._simbolo("dx_MM_OP_PAL") else 0
+        bloques, errores = monticulo.analizar(self.emu.ram, base)
+        firma = (base, libre, op, op_dir, op_pal,
+                 tuple((b.dir, b.header) for b in bloques), tuple(errores))
+        if firma == self.heap_sig:
+            return
+        self.heap_sig = firma
+        self.heap_bloques, self.heap_errores = bloques, errores
+
+        est = monticulo.resumen(bloques)
+        texto_op = {1: "malloc", 2: "free"}.get(op, "-")
+        if op_dir:
+            texto_op += f"  bloque 0x{op_dir:04X} ({op_pal} palabra(s))"
+        self.heap_resumen.config(
+            text=(f"base 0x{base:04X} · tope 0x{monticulo.TOPE:04X} · "
+                  f"{est['bloques']} bloque(s) · "
+                  f"payload libre {est['bytes_libres']} B en {est['libres']} bloque(s) · "
+                  f"payload usado {est['bytes_usados']} B · "
+                  f"mayor libre {est['mayor_libre']} palabra(s) · "
+                  f"fragmentación {est['fragmentacion']:.1f}%\n"
+                  f"última operación: {texto_op} · "
+                  f"cabeza de la lista libre: "
+                  f"{('0x%04X' % libre) if libre else 'null'}")
+        )
+        self.heap_nota.config(
+            text=("Los bloques ocupados se pintan en rojo y los libres en verde; "
+                  "la franja oscura de cada extremo es cabecera/pie. "
+                  + ("ERRORES: " + " | ".join(errores) if errores else ""))
+        )
+
+        self.heap_tabla.delete(*self.heap_tabla.get_children())
+        for i, b in enumerate(bloques):
+            tags = ["ocupado" if b.usado else "libre"]
+            if op_dir and b.dir <= op_dir < b.fin:
+                tags.append("ultimo")
+            self.heap_tabla.insert("", tk.END, iid=f"h{i}", values=(
+                f"{b.dir:04X}", f"{b.fin:04X}", b.estado,
+                str(b.tam_palabras), str(b.bytes), f"{b.payload:04X}",
+                f"{b.next_libre:04X}" if b.next_libre else "-",
+                f"{b.prev_libre:04X}" if b.prev_libre else "-"),
+                tags=tuple(tags))
+        self._dibujar_monticulo()
+
+    def _dibujar_monticulo(self):
+        """Dibuja una barra proporcional al tramo gestionado del montículo."""
+        c = self.heap_canvas
+        c.delete("all")
+        self.heap_bloques = getattr(self, "heap_bloques", [])
+        if not self.heap_bloques:
+            c.create_text(10, 24, anchor=tk.W, text="montículo vacío",
+                          fill="#777777", font=FUENTE)
+            return
+        ancho = max(200, c.winfo_width() - 8)
+        alto = 58
+        x0, y0 = 4, 4
+        base, tope = self.heap_bloques[0].dir, monticulo.TOPE
+        tramo = max(1, tope - base)
+        x = x0
+        for i, b in enumerate(self.heap_bloques):
+            w = max(2.0, (b.bytes / tramo) * (ancho - 2))
+            color = "#e57373" if b.usado else "#81c784"
+            c.create_rectangle(x, y0, x + w, y0 + alto, fill=color,
+                               outline="#333333")
+            # cabecera y pie, si hay espacio
+            if w >= 10:
+                c.create_rectangle(x, y0, x + min(3.0, w / 3), y0 + alto,
+                                   fill="#555555", outline="")
+                c.create_rectangle(x + max(0, w - 3), y0, x + w, y0 + alto,
+                                   fill="#555555", outline="")
+            if w >= 52:
+                etiqueta = f"0x{b.dir:04X}\n{b.estado}\n{b.tam_palabras} pal."
+                c.create_text(x + w / 2, y0 + alto / 2, text=etiqueta,
+                              fill="white", font=("TkDefaultFont", 8, "bold"))
+            x += w
+        c.create_text(x0, y0 + alto + 8, anchor=tk.W,
+                      text=f"0x{base:04X} (base)  →  crece hacia abajo  ←  0x{tope:04X} (tope)",
+                      fill="#444444", font=FUENTE)
+        if self.heap_errores:
+            c.create_text(x0, y0 + alto + 26, anchor=tk.W,
+                          text="Error de formato: " + self.heap_errores[0],
+                          fill="#b00020", font=FUENTE)
+
     def _refrescar(self, antes: dict, vals_antes: dict | None = None):
         """Muestra el estado actual. Se resalta lo que cambió respecto de
         `antes` (registros) y `vals_antes` (variables): la última instrucción."""
@@ -530,6 +674,7 @@ class Visor:
                 self.consola.delete("1.0", tk.END)
                 self.consola.insert("1.0", texto)
             self.consola.see(tk.END)
+        self._actualizar_monticulo()
 
 
 def abrir(codigo: bytes, ens=None, titulo: str = "programa") -> None:

@@ -1,5 +1,5 @@
 # Sistema de Procesamiento del Lenguaje (SPL) — Máquina DUOX / DUOS
-## Talleres #01 y #02 — Grupo F (Universidad Nacional de Colombia, 2026-II)
+## Talleres #01, #02 y #03 — Grupo F (Universidad Nacional de Colombia, 2026-II)
 
 **Integrantes:**
 * Sara Isabel Ospina Valderrama
@@ -36,7 +36,7 @@ LP02-DUOX/
 │   ├── 01_analizador_lexico/                #   [Subfase 1] FLEX + tabla de símbolos (duoxc.l)
 │   ├── 02_gramatica_ebnf/                   #   [Subfase 2] Gramatica.ebnf, gramatica_duoxc.md y validador Earley
 │   ├── 03_analisis_semantico/               #   [Subfase 3] Reglas semánticas, generar_semantica.py y UML
-│   ├── 04_yacc_generador/                   #   [Subfase 4] Compilador principal YACC/Bison + AST + Semántico + CodeGen DUOX
+│   ├── 04_yacc_generador/                   #   [Subfase 4] Compilador principal YACC/Bison + AST + Semántico + CodeGen DUOX + malloc/free
 │   └── 05_referencia_ply/                   #   [Referencia] Implementación paralela en Python/PLY + ejemplos
 │
 ├── 03_ensamblador/                          # MÓDULO 3: Ensamblador, Enlazador y Bibliotecas DUOS
@@ -44,7 +44,7 @@ LP02-DUOX/
 │   ├── lexico_asm.py                        #   Léxico PLY del ensamblador
 │   ├── biblioteca.py                        #   Formato binario/texto DUOS-LIB (.lib)
 │   ├── ply/                                 #   Librería PLY 3.11 embebida
-│   ├── bibliotecas/                         #   macros.lib, fpu.lib, mate.lib, estructuras.lib + fuentes/
+│   ├── bibliotecas/                         #   macros.lib, fpu.lib, mate.lib, memoria.lib, estructuras.lib + fuentes/
 │   ├── asm/                                 #   Programas de ejemplo (.asm): heron, brun, clasicos/, etc.
 │   └── bin/                                 #   Salidas compiladas (.hex, .lst, .sym)
 │
@@ -68,8 +68,9 @@ LP02-DUOX/
 │   ├── resultados/                          #   Ensambladores .asm generados para los 5 casos
 │   └── tarea29/                             #   Integración con librería estructuras.inc (listas/matrices)
 │
-├── docs/                                    # Arquitectura hardware, bibliotecas y enunciados
+├── docs/                                    # Arquitectura hardware, bibliotecas, memoria y enunciados
 │   ├── ISA_CPU.md                           #   Especificación formal de las 48 instrucciones DUOS
+│   ├── memoria/                             #   Diseño e implementación de malloc/free y del montículo
 │   ├── bibliotecas.md                       #   Formato DUOS-LIB y protocolo de reubicación
 │   ├── mapeo_ensamblador.md                 #   Mapeo de mate.inc a instrucciones nativas y FPU
 │   ├── informes/                            #   Informe técnico FPU IEEE 754 (.docx)
@@ -116,6 +117,7 @@ source .venv/bin/activate
   ```bash
   python3 04_cargador/ejecutar.py 03_ensamblador/asm/clasicos/euclides.asm --visor
   python3 04_cargador/ejecutar.py 03_ensamblador/asm/heron.asm
+  python3 04_cargador/ejecutar.py 03_ensamblador/asm/heron.asm --heap
   python3 05_emulador_duos/pruebas/prueba_isa.py
   python3 05_emulador_duos/pruebas/pruebas_fpu.py 300
   ```
@@ -133,4 +135,5 @@ source .venv/bin/activate
 * **Gramática E-BNF (Bottlecaps RR):** [`02_compilador/02_gramatica_ebnf/Gramatica.ebnf`](02_compilador/02_gramatica_ebnf/Gramatica.ebnf).
 * **Especificación semántica y UML (69 producciones):** [`02_compilador/03_analisis_semantico/semantica_duoxc.md`](02_compilador/03_analisis_semantico/semantica_duoxc.md).
 * **Experimentación y pruebas de escritorio (5 casos):** [`06_pruebas_e_integracion/Pruebas y trazabilidad.md`](06_pruebas_e_integracion/Pruebas%20y%20trazabilidad.md).
+* **Gestión de memoria dinámica (Taller #03):** [`docs/memoria/`](docs/memoria/README.md) (diseño UML, `malloc/free`, montículo y visor).
 * **Detalles de cambios v1.1:** [`CAMBIOS.md`](CAMBIOS.md).

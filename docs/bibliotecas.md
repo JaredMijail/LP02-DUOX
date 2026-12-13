@@ -3,7 +3,7 @@
 ## 1. La idea
 
 Las bibliotecas escritas para el lenguaje de la máquina (`macros`, `fpu`,
-`mate` y `estructuras`) **ya están compiladas**. Un programa no vuelve a
+`mate`, `memoria` y `estructuras`) **ya están compiladas**. Un programa no vuelve a
 ensamblar su texto cada vez: el preprocesador le pasa al ensamblador la
 biblioteca compilada y el ensamblador la une al programa.
 
@@ -112,6 +112,7 @@ Software*, §2.3): cuántas veces aparece "la base del programa" en el valor.
 | `macros.lib` | `bibliotecas/fuentes/macros.inc` | 0 bytes | 47 macros (memoria a memoria, comparaciones, `CALL` por vector, interfaz del FPU) y 20 constantes |
 | `fpu.lib` | `bibliotecas/fuentes/fpu.asm` | 13 960 bytes | el FPU IEEE 754 (FADD ... FHEX, PRINTU); requiere `macros` |
 | `mate.lib` | `bibliotecas/fuentes/mate.inc` | 7 030 bytes | 40 instrucciones matemáticas (macros) y sus subrutinas; requiere `macros` y `fpu` |
+| `memoria.lib` | `bibliotecas/fuentes/memoria.asm` | 4 112 bytes | `malloc`, `free`, lista libre, división y coalescencia del montículo |
 | `estructuras.lib` | `tarea29/lib/estructuras.inc` | 0 bytes | listas y matrices (macros) de la Tarea 29; requiere `macros` |
 
 Se recompilan todas, en orden, con:

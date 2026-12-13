@@ -119,7 +119,7 @@ STR_LIT     \"({ESC_SEQ}|[^"\\\n])*\"
     return 0;
 }
 
-    /* Palabras Reservadas (38 keywords de docs/gramatica_duoxc.md) */
+    /* Palabras Reservadas (36 keywords de docs/gramatica_duoxc.md) */
 "if"        { total_tokens++; return TOKEN_KW_IF; }
 "elif"      { total_tokens++; return TOKEN_KW_ELIF; }
 "else"      { total_tokens++; return TOKEN_KW_ELSE; }
@@ -160,8 +160,6 @@ STR_LIT     \"({ESC_SEQ}|[^"\\\n])*\"
 "and"       { total_tokens++; return TOKEN_KW_AND; }
 "or"        { total_tokens++; return TOKEN_KW_OR; }
 "not"       { total_tokens++; return TOKEN_KW_NOT; }
-"new"       { total_tokens++; return TOKEN_KW_NEW; }
-"free"      { total_tokens++; return TOKEN_KW_FREE; }
 "sizeof"    { total_tokens++; return TOKEN_KW_SIZEOF; }
 
     /* 48 Mnemónicos Inline DUOX (@asm_...) según docs/ISA_CPU.md */

@@ -34,7 +34,7 @@ ASTNode *raiz_ast = NULL;
 %token <ival> TOKEN_KW_TRUE TOKEN_KW_FALSE TOKEN_KW_NULL
 %token TOKEN_KW_PRINT TOKEN_KW_PRINTLN TOKEN_KW_INPUT
 %token TOKEN_KW_FUNC TOKEN_KW_PROC TOKEN_KW_ASM TOKEN_KW_INTERRUPT
-%token TOKEN_KW_AND TOKEN_KW_OR TOKEN_KW_NOT TOKEN_KW_NEW TOKEN_KW_FREE TOKEN_KW_SIZEOF
+%token TOKEN_KW_AND TOKEN_KW_OR TOKEN_KW_NOT TOKEN_KW_SIZEOF
 
 /* Literales e Identificadores */
 %token <sval> TOKEN_ID TOKEN_ID_TIPO TOKEN_LIT_STR
@@ -79,7 +79,7 @@ ASTNode *raiz_ast = NULL;
 %type <node> bitwiseOrExpression bitwiseXorExpression bitwiseAndExpression
 %type <node> equalityExpression relationalExpression shiftExpression additiveExpression multiplicativeExpression
 %type <node> unaryExpression powerExpression postfixExpression primaryExpression
-%type <node> constructorExpression sizeofOperand optNewDimensions optNewArgs
+%type <node> constructorExpression sizeofOperand
 %type <node> literal intLiteral floatLiteral charLiteral stringLiteral booleanLiteral
 %type <node> optExpression optArgumentList argumentList
 
@@ -971,11 +971,6 @@ unaryExpression:
         ASTNode *n = ast_new(AST_UNOP, yylineno);
         n->op = OP_DEREF; n->c0 = $2; $$ = n;
     }
-    | TOKEN_KW_FREE unaryExpression
-    {
-        ASTNode *n = ast_new(AST_UNOP, yylineno);
-        n->op = OP_FREE; n->c0 = $2; $$ = n;
-    }
     ;
 
 powerExpression:
@@ -1021,16 +1016,6 @@ primaryExpression:
     }
     | constructorExpression { $$ = $1; }
     | TOKEN_LPAREN expression TOKEN_RPAREN { $$ = $2; }
-    | TOKEN_KW_NEW typeSpec optNewDimensions optNewArgs
-    {
-        ASTNode *n = ast_new(AST_NEW, yylineno);
-        ASTNode *tn = ast_new(AST_TYPE_NODE, yylineno);
-        tn->tipo_decl = $2;
-        n->c0 = tn;
-        n->c1 = $3;
-        n->c2 = $4;
-        $$ = n;
-    }
     | TOKEN_KW_SIZEOF TOKEN_LPAREN sizeofOperand TOKEN_RPAREN
     { $$ = $3; }
     | TOKEN_KW_INPUT TOKEN_LPAREN optExpression TOKEN_RPAREN
@@ -1039,20 +1024,6 @@ primaryExpression:
         n->c0 = $3;
         $$ = n;
     }
-    ;
-
-optNewDimensions:
-    /* vacio */
-    { $$ = NULL; }
-    | TOKEN_LBRACKET expression TOKEN_RBRACKET
-    { $$ = $2; }
-    ;
-
-optNewArgs:
-    /* vacio */
-    { $$ = NULL; }
-    | TOKEN_LPAREN optArgumentList TOKEN_RPAREN
-    { $$ = $2; }
     ;
 
 constructorExpression:

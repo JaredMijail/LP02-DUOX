@@ -12,7 +12,7 @@ struct Punto {
 };
 
 func nuevo(int v) : Nodo* {
-    Nodo* n = new Nodo;
+    Nodo* n = malloc(sizeof(Nodo));
     n->valor = v;
     n->siguiente = null;
     return n;

@@ -22,12 +22,16 @@ PASOS = [
     ("Gramática E-BNF del compilador (Taller #02a): completitud y casos",
      [sys.executable, "02_compilador/02_gramatica_ebnf/pruebas_gramatica/validar_gramatica.py"], "."),
     ("Léxico DUOXC ajustado (Taller #02b): mismos terminales que la gramática",
-     [sys.executable, "02_compilador/01_analizador_lexico/comparar_con_gramatica.py"], ".", "flex"),
+     [sys.executable, "02_compilador/01_analizador_lexico/comparar_con_gramatica.py"], ".", "flex", "gcc"),
     ("Preprocesador: directivas, bibliotecas y marcas #linea",
      [sys.executable, "pruebas/ejecutar.py"], "01_preprocesador"),
+    ("Compilador YACC (Taller #03): compilación y ejecución con malloc/free",
+     [sys.executable, "02_compilador/04_yacc_generador/pruebas/ejecutar_pruebas.py"], ".", "yacc"),
     ("Compilador de referencia PLY (Taller #02e): ejemplos, errores y ejecución",
      [sys.executable, "02_compilador/05_referencia_ply/pruebas/ejecutar_pruebas.py"], "."),
     ("ISA: 48 instrucciones", [sys.executable, "pruebas/prueba_isa.py"], EMU),
+    ("Gestor manual del montículo: malloc/free, división, coalescencia y visor",
+     [sys.executable, "pruebas/prueba_memoria.py"], EMU),
     ("Bibliotecas precompiladas y cadena unificada",
      [sys.executable, "pruebas/prueba_bibliotecas.py"], EMU),
     ("FPU IEEE 754 contra la aritmética real", [sys.executable, "pruebas/pruebas_fpu.py", "300"],
@@ -90,8 +94,9 @@ def main():
     resultados.append(("Analizador léxico DUOXC y tabla de símbolos", analizador_lexico()))
     for titulo, cmd, cwd, *req in PASOS:
         print(f"\n=== {titulo}")
-        if req and not (shutil.which("flex") and shutil.which("gcc")):
-            print("  omitido  se necesitan flex y gcc")
+        faltan = [x for x in req if not shutil.which(x)] if req else []
+        if faltan:
+            print("  omitido  se necesita: " + ", ".join(faltan))
             resultados.append((titulo, None))
             continue
         r = subprocess.run(cmd, cwd=os.path.join(RAIZ, cwd), capture_output=True, text=True,

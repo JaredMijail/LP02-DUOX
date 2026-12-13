@@ -106,7 +106,7 @@ En DUOXC, el tipo `float` y los operadores aritméticos (`+`, `-`, `*`, `/`, `**
 
 El vocabulario léxico de DUOXC comprende todos los símbolos terminales admitidos por el compilador, agrupados en categorías semánticas:
 
-### 3.1 Palabras Reservadas (35 Keywords)
+### 3.1 Palabras Reservadas (36 Keywords)
 | Token | ID | Lexema | Rol Semántico |
 |:------|:--:|:------:|:--------------|
 | `TOKEN_KW_IF` | 258 | `if` | Apertura de bifurcación condicional |
@@ -144,8 +144,6 @@ El vocabulario léxico de DUOXC comprende todos los símbolos terminales admitid
 | `TOKEN_KW_AND` | 290 | `and` | Operador lógico conjuntivo en palabra |
 | `TOKEN_KW_OR` | 291 | `or` | Operador lógico disyuntivo en palabra |
 | `TOKEN_KW_NOT` | 292 | `not` | Operador lógico de negación en palabra |
-| `TOKEN_KW_NEW` | 293 | `new` | Reserva dinámica de memoria en el heap |
-| `TOKEN_KW_FREE` | 294 | `free` | Liberación de memoria dinámica |
 | `TOKEN_KW_SIZEOF` | 295 | `sizeof` | Consulta de tamaño en bytes de un tipo/TDA |
 
 ### 3.2 Identificadores y Literales
@@ -221,7 +219,7 @@ Para la construcción del analizador sintáctico en el Taller #02, los tokens de
    - *Especificadores de Tipo*: `{ int, float, char, bool, string, void, struct, array, matrix }`
    - *Subprogramas*: `{ func, proc, interrupt }`
    - *Entrada/Salida*: `{ print, println, input }`
-   - *Gestión de Memoria*: `{ new, free, sizeof }`
+   - *Gestión de Memoria*: `{ sizeof }` y las funciones `malloc` / `free`
    - *Control de CPU*: `{ asm, halt }`
    - *Constantes literales especiales*: `{ true, false, null }`
 2. **`Terminal_Identificador`**: `{ IDENTIFICADOR, ID_TIPO }` (nombres definidos por el usuario para variables, procedimientos y campos; `ID_TIPO` para los TDAs ya declarados con `struct`).

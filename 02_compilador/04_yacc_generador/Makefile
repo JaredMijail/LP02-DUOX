@@ -4,7 +4,7 @@
 # ==============================================================================
 
 CC = gcc
-CFLAGS = -Wall -Wextra -std=c99 -g
+CFLAGS = -Wall -Wextra -std=c99 -g -D_POSIX_C_SOURCE=200809L
 FLEX = flex
 BISON = bison -d -v
 
@@ -53,5 +53,6 @@ test: $(TARGET)
 	./$(TARGET) pruebas/prueba3_punto_flotante_fpu.dx pruebas/salida_fpu.asm
 	./$(TARGET) pruebas/prueba4_estructuras_tda.dx pruebas/salida_tda.asm
 	./$(TARGET) pruebas/prueba5_arreglos_matrices.dx pruebas/salida_arreglos.asm
+	./$(TARGET) pruebas/prueba6_memoria_dinamica.dx pruebas/salida_memoria.asm
 
 .PHONY: all clean test
