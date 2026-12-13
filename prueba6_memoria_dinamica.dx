@@ -1,0 +1,35 @@
+// ============================================================
+//  prueba6_memoria_dinamica.dx
+//  Gestion manual con malloc(bytes) / free(puntero)
+// ============================================================
+
+struct Nodo {
+    int valor;
+    Nodo* sig;
+};
+
+proc main() {
+    // Arreglo dinamico de enteros: malloc recibe BYTES.
+    int* v = malloc(3 * sizeof(int));
+    v[0] = 11;
+    v[1] = 22;
+    v[2] = 33;
+    println(v[0], ",", v[1], ",", v[2]);
+
+    free(v);
+    free(null);              // permitido: no hace nada
+
+    // Lista enlazada construida con memoria del monticulo.
+    Nodo* a = malloc(sizeof(Nodo));
+    Nodo* b = malloc(sizeof(Nodo));
+    a->valor = 7;
+    a->sig = b;
+    b->valor = 9;
+    b->sig = null;
+
+    println(a->valor, " -> ", a->sig->valor);
+
+    free(b);
+    free(a);
+    halt;
+}

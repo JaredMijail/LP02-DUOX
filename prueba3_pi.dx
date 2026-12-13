@@ -1,0 +1,21 @@
+// ============================================================================
+// PRUEBA 3: ARITMETICA DE PUNTO FLOTANTE IEEE 754 Y POTENCIA (FPU)
+// Lenguaje: DUOXC (.dx) - Taller #02 (FPU/mate enlazados por el compilador)
+// ============================================================================
+#DEFINE ITERACIONES 100
+
+proc main() {
+    float suma = 0.0;
+    
+    int i = 0;
+    float integer = 0.0;
+    float signo = 1.0;
+    while i < ITERACIONES do
+            suma = suma + signo * (4.0 / (2.0 * integer + 1.0));
+            signo = signo * -1.0;
+            integer = integer + 1.0;
+            i = i + 1;
+        done
+
+    print(suma);
+}
