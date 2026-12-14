@@ -1,0 +1,24 @@
+Experimento 5: costo de malloc y free según el largo de la lista libre
+(instrucciones DUOS ejecutadas dentro de dx_mm_malloc / dx_mm_free)
+
+Caso A: malloc(64) que NO cabe en ningún hueco de 16 B -> recorre toda
+        la lista (peor caso del primer ajuste) y luego extiende la base.
+Caso B: malloc(16) que cabe en el primer hueco de la lista (mejor caso).
+
+ huecos  malloc A  free A  malloc B  free B
+      0        96     142         -       -
+      1       123     151       131     182
+      2       150     151       141     201
+      4       204     151       141     201
+      8       312     151       141     201
+     16       528     151       141     201
+     24       744     151       141     201
+     32       960     151       141     201
+     40      1176     151       141     201
+     48      1392     151       141     201
+     56      1608     151       141     201
+     64      1824     151       141     201
+
+Ajuste lineal del caso A: instrucciones ~ 96.0 + 27.00 * huecos
+Lectura: el costo del peor caso crece linealmente con la lista libre
+(O(n)); el mejor caso y free no dependen de n (O(1)).

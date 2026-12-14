@@ -1,0 +1,21 @@
+Escenario: escenario1_arreglo_dinamico.asm
+Imagen: 6630 bytes
+Instrucciones ejecutadas hasta HALT: 1,723
+Salida comparada con la esperada: OK
+
+--- Salida del programa ---
+malloc(40) -> v = 0xEFD0
+v = 11 22 33 44 55 
+suma = 165
+free(v) -> estado 0
+free(null) -> estado 0
+base del monticulo = 0xF000
+
+--- foto_1 (instrucción 1,304) ---
+base=0xEFC8  lista_libre=0x0000  bloques=1 (ocupados=1, libres=0)  payload usado=40 B  libre=0 B  mayor hueco=0 B  fragmentacion=0.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev
+0xEFC8  0xF000  ocupado        7 0xEFD0        -        -
+
+--- foto_2 (instrucción 1,722) ---
+base=0xF000  lista_libre=0x0000  bloques=0 (ocupados=0, libres=0)  payload usado=0 B  libre=0 B  mayor hueco=0 B  fragmentacion=0.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev

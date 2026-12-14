@@ -32,6 +32,8 @@ PASOS = [
     ("ISA: 48 instrucciones", [sys.executable, "pruebas/prueba_isa.py"], EMU),
     ("Gestor manual del montículo: malloc/free, división, coalescencia y visor",
      [sys.executable, "pruebas/prueba_memoria.py"], EMU),
+    ("Proyecto final: escenarios E1-E4 del montículo y costo de malloc/free",
+     [sys.executable, "06_pruebas_e_integracion/proyecto_memoria/correr_escenarios.py"], "."),
     ("Bibliotecas precompiladas y cadena unificada",
      [sys.executable, "pruebas/prueba_bibliotecas.py"], EMU),
     ("FPU IEEE 754 contra la aritmética real", [sys.executable, "pruebas/pruebas_fpu.py", "300"],

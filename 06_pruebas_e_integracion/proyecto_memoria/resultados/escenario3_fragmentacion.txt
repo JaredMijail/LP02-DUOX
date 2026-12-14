@@ -1,0 +1,71 @@
+Escenario: escenario3_fragmentacion.asm
+Imagen: 6527 bytes
+Instrucciones ejecutadas hasta HALT: 5,899
+Salida comparada con la esperada: OK
+
+--- Salida del programa ---
+malloc(32) -> 0xEFD8
+malloc(64) -> 0xEF88
+malloc(32) -> 0xEF58
+malloc(64) -> 0xEF08
+malloc(32) -> 0xEED8
+free(0xEF88) -> estado 0
+free(0xEF08) -> estado 0
+malloc(16) -> 0xEF08
+free(0xEF58) -> estado 0
+malloc(128) -> 0xEF28
+base tras malloc(128) = 0xEED0
+free(0xEF08) -> estado 0
+free(0xEF28) -> estado 0
+free(0xEFD8) -> estado 0
+free(0xEED8) -> estado 0
+base final = 0xF000
+
+--- foto_1 (instrucción 1,779) ---
+base=0xEED0  lista_libre=0x0000  bloques=5 (ocupados=5, libres=0)  payload usado=224 B  libre=0 B  mayor hueco=0 B  fragmentacion=0.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev
+0xEED0  0xEF00  ocupado        6 0xEED8        -        -
+0xEF00  0xEF50  ocupado       10 0xEF08        -        -
+0xEF50  0xEF80  ocupado        6 0xEF58        -        -
+0xEF80  0xEFD0  ocupado       10 0xEF88        -        -
+0xEFD0  0xF000  ocupado        6 0xEFD8        -        -
+
+--- foto_2 (instrucción 2,493) ---
+base=0xEED0  lista_libre=0xEF00  bloques=5 (ocupados=3, libres=2)  payload usado=96 B  libre=128 B  mayor hueco=64 B  fragmentacion=50.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev
+0xEED0  0xEF00  ocupado        6 0xEED8        -        -
+0xEF00  0xEF50  libre         10 0xEF08   0xEF80        -
+0xEF50  0xEF80  ocupado        6 0xEF58        -        -
+0xEF80  0xEFD0  libre         10 0xEF88        -   0xEF00
+0xEFD0  0xF000  ocupado        6 0xEFD8        -        -
+
+--- foto_3 (instrucción 2,969) ---
+base=0xEED0  lista_libre=0xEF20  bloques=6 (ocupados=4, libres=2)  payload usado=112 B  libre=96 B  mayor hueco=64 B  fragmentacion=33.3%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev
+0xEED0  0xEF00  ocupado        6 0xEED8        -        -
+0xEF00  0xEF20  ocupado        4 0xEF08        -        -
+0xEF20  0xEF50  libre          6 0xEF28   0xEF80        -
+0xEF50  0xEF80  ocupado        6 0xEF58        -        -
+0xEF80  0xEFD0  libre         10 0xEF88        -   0xEF20
+0xEFD0  0xF000  ocupado        6 0xEFD8        -        -
+
+--- foto_4 (instrucción 3,460) ---
+base=0xEED0  lista_libre=0xEF20  bloques=4 (ocupados=3, libres=1)  payload usado=80 B  libre=160 B  mayor hueco=160 B  fragmentacion=0.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev
+0xEED0  0xEF00  ocupado        6 0xEED8        -        -
+0xEF00  0xEF20  ocupado        4 0xEF08        -        -
+0xEF20  0xEFD0  libre         22 0xEF28        -        -
+0xEFD0  0xF000  ocupado        6 0xEFD8        -        -
+
+--- foto_5 (instrucción 4,123) ---
+base=0xEED0  lista_libre=0xEFB0  bloques=5 (ocupados=4, libres=1)  payload usado=208 B  libre=16 B  mayor hueco=16 B  fragmentacion=0.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev
+0xEED0  0xEF00  ocupado        6 0xEED8        -        -
+0xEF00  0xEF20  ocupado        4 0xEF08        -        -
+0xEF20  0xEFB0  ocupado       18 0xEF28        -        -
+0xEFB0  0xEFD0  libre          4 0xEFB8        -        -
+0xEFD0  0xF000  ocupado        6 0xEFD8        -        -
+
+--- foto_6 (instrucción 5,898) ---
+base=0xF000  lista_libre=0x0000  bloques=0 (ocupados=0, libres=0)  payload usado=0 B  libre=0 B  mayor hueco=0 B  fragmentacion=0.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev

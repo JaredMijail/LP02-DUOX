@@ -9,6 +9,11 @@ asignador manual que usa el compilador YACC.
 | [`02_implementacion.md`](02_implementacion.md) | Formato de bloques, algoritmos, pseudocódigo, trazas y pruebas. |
 | [`diagramas.puml`](diagramas.puml) | Fuente PlantUML de los diagramas principales. |
 
+Los entregables del proyecto final (marco teórico, justificación, UML,
+código, manuales y experimentación, literales a–f) están en
+[`docs/proyecto_final/`](../proyecto_final/README.md), y sus PDF en
+`entregables/proyecto_final/`.
+
 ## Resumen
 
 - El lenguaje usa **`malloc(bytes)`** y **`free(puntero)`** como funciones
