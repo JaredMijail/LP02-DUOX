@@ -22,6 +22,7 @@ las bibliotecas enlazadas) y .sym (tabla de símbolos).
 from __future__ import annotations
 
 import os
+import json
 import sys
 import time
 
@@ -68,6 +69,33 @@ def nueva_maquina(codigo: bytes | None, silencio: bool = True, destino=None) -> 
     return emu
 
 
+def crear_snapshot(ruta_hex: str, destino: str) -> None:
+    """Carga un .hex en una máquina limpia y escribe su estado inicial."""
+    codigo, _ens = preparar(ruta_hex)
+    emu = nueva_maquina(codigo, silencio=True)
+    datos = {
+        "ram": bytes(emu.ram).hex(),
+        "PC": emu.PC,
+        "TOS": emu.TOS,
+        "NOS": emu.NOS,
+        "SP": emu.SP,
+        "BP": emu.BP,
+        "PSW": dict(emu.PSW),
+        "_nucleo": emu._nucleo,
+        "_activos": list(emu._activos),
+        "_ctx": [
+            [ctx[0], ctx[1], ctx[2], ctx[3], ctx[4], dict(ctx[5]), ctx[6]]
+            for ctx in emu._ctx
+        ],
+        "_ceder": emu._ceder,
+        "halt": emu.halt,
+        "interrupt_pending": emu.interrupt_pending,
+        "salida": emu.salida,
+    }
+    with open(destino, "w", encoding="utf-8") as f:
+        json.dump(datos, f)
+
+
 def correr(emu: EmuladorDUOS, max_pasos: int = 10**9, verificar64: bool = False) -> int:
     """Ejecuta hasta HALT. Devuelve el número de instrucciones ejecutadas."""
     pasos = 0
@@ -109,11 +137,14 @@ def preparar(ruta: str, rutas=()):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    rutas, args = [], []
+    rutas, args, snapshot = [], [], None
     i = 0
     while i < len(argv):
         if argv[i] == "-I" and i + 1 < len(argv):
             rutas.append(argv[i + 1])
+            i += 2
+        elif argv[i] == "--snapshot" and i + 1 < len(argv):
+            snapshot = argv[i + 1]
             i += 2
         else:
             args.append(argv[i])
@@ -124,6 +155,17 @@ def main(argv=None):
         print(__doc__)
         sys.exit(1)
     ruta = archivos[0]
+    if "--cargar" in opciones:
+        if snapshot is None:
+            print("Falta --snapshot destino.json")
+            sys.exit(1)
+        try:
+            crear_snapshot(ruta, snapshot)
+        except (OSError, ValueError) as e:
+            print(f"No se pudo cargar {ruta}: {e}")
+            sys.exit(2)
+        print(f"[Cargador] Instantánea inicial escrita en {snapshot}")
+        return
     try:
         codigo, ens = preparar(ruta, rutas)
     except ErrorEnsamblador as e:

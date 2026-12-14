@@ -138,9 +138,11 @@ class Visor:
     REGISTROS = ("PC", "IR", "TOS", "NOS", "SP", "BP")
     BANDERAS = ("C", "Z", "N", "V", "I", "LOCK")
 
-    def __init__(self, raiz: tk.Tk, codigo: bytes, ens=None, titulo: str = "programa"):
+    def __init__(self, raiz: tk.Tk, codigo: bytes, ens=None,
+                 titulo: str = "programa", snapshot=None):
         self.raiz, self.codigo, self.ens = raiz, bytes(codigo), ens
         self.titulo = titulo
+        self.snapshot = snapshot
         raiz.title(f"Máquina DUOS — {titulo}")
         raiz.geometry("1340x820")
         raiz.minsize(1100, 680)
@@ -554,6 +556,8 @@ class Visor:
         self.b_correr.config(image=self.img_ejecutar)
         self.errores = []
         self.emu = nueva_maquina(self.codigo, silencio=True, destino=self._capturar)
+        if self.snapshot:
+            self._aplicar_snapshot(self.snapshot)
         self.pasos = 0
         self.terminado = False
         self._motivo = None
@@ -564,6 +568,32 @@ class Visor:
                      f"0x{Global.PROGRAMA_BASE:04X}. Pulse Paso (F10) o Ejecutar (F5).")
         self.consola.delete("1.0", tk.END)
         self._refrescar(self.antes)
+
+    def _aplicar_snapshot(self, datos: dict):
+        """Restaura el estado creado por el proceso cargador."""
+        e = self.emu
+        e.ram[:] = bytes.fromhex(datos["ram"])
+        e.PC = datos["PC"]
+        e.TOS = datos["TOS"]
+        e.NOS = datos["NOS"]
+        e.SP = datos["SP"]
+        e.BP = datos["BP"]
+        e.PSW = dict(datos["PSW"])
+        e._nucleo = datos["_nucleo"]
+        e._activos = list(datos["_activos"])
+        e._ctx = []
+        for ctx in datos["_ctx"]:
+            e._ctx.append((
+                ctx[0], ctx[1], ctx[2], ctx[3], ctx[4],
+                dict(ctx[5]), ctx[6],
+            ))
+        if e._ctx:
+            e._ctx[0] = (e._ctx[0][0], e._ctx[0][1], e._ctx[0][2],
+                         e._ctx[0][3], e._ctx[0][4], e.PSW, e._ctx[0][6])
+        e._ceder = datos["_ceder"]
+        e.halt = datos["halt"]
+        e.interrupt_pending = datos["interrupt_pending"]
+        e.salida = datos["salida"]
 
     def _foto(self) -> dict:
         e = self.emu
@@ -932,10 +962,11 @@ class Visor:
         self._actualizar_monticulo()
 
 
-def abrir(codigo: bytes, ens=None, titulo: str = "programa") -> None:
+def abrir(codigo: bytes, ens=None, titulo: str = "programa",
+          snapshot=None) -> None:
     raiz = tk.Tk()
     try:
-        Visor(raiz, codigo, ens, titulo)
+        Visor(raiz, codigo, ens, titulo, snapshot)
     except Exception as e:                      # noqa: BLE001
         messagebox.showerror("Visor DUOS", str(e))
         raise

@@ -6,12 +6,12 @@ y abre el visor cuando el programa queda cargado.
 """
 from __future__ import annotations
 
-import contextlib
-import io
+import json
 import os
 import shlex
 import subprocess
 import sys
+import tempfile
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -19,6 +19,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 COMPILADOR_DIR = os.path.join(RAIZ, "02_compilador", "04_yacc_generador")
 CARGADOR_DIR = os.path.join(RAIZ, "04_cargador")
+ENSAMBLADOR_PATH = os.path.join(RAIZ, "03_ensamblador", "ensamblador.py")
+EJECUTAR_PATH = os.path.join(CARGADOR_DIR, "ejecutar.py")
 if CARGADOR_DIR not in sys.path:
     sys.path.insert(0, CARGADOR_DIR)
 LOGO_PATH = os.path.join(RAIZ, "LOGO DUOS.png")
@@ -96,6 +98,40 @@ def compilar_dx(ruta_dx: str, destino: str | None = None) -> str:
     return ruta_asm
 
 
+class DatosEnsamblador:
+    """Metadatos serializados por el proceso ensamblador."""
+
+    def __init__(self, datos: dict):
+        self._datos = datos
+
+    def filas(self, codigo: bytes) -> list:
+        filas = []
+        for fila in self._datos["filas"]:
+            fila = dict(fila)
+            fila["bytes"] = bytes.fromhex(fila["bytes"])
+            filas.append(fila)
+        return filas
+
+    def etiquetas(self) -> dict:
+        return {int(k): v for k, v in self._datos["etiquetas"].items()}
+
+    def tabla_simbolos(self) -> list:
+        return [tuple(fila) for fila in self._datos["tabla"]]
+
+
+def _proceso(args: list[str]) -> tuple[int, str]:
+    """Inicia un proceso independiente y devuelve PID y salida."""
+    proceso = subprocess.Popen(
+        args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, encoding="utf-8", errors="replace",
+    )
+    salida, _ = proceso.communicate()
+    if proceso.returncode != 0:
+        raise RuntimeError(salida.strip() or f"Proceso terminado con código "
+                           f"{proceso.returncode}.")
+    return proceso.pid, salida
+
+
 def _redondear_rect(canvas: tk.Canvas, x1: int, y1: int, x2: int, y2: int,
                     radio: int, **kwargs) -> int:
     puntos = [
@@ -119,6 +155,7 @@ class Lanzador:
         self.raiz = raiz
         self.ruta = ""
         self.resultado = None
+        self._visor_listo = False
         self._construir()
 
     def _construir(self):
@@ -166,10 +203,10 @@ class Lanzador:
         derecha.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(12, 0))
 
         archivo = tk.Canvas(izquierda, bg=VERDE_PALE, highlightthickness=0,
-                            height=180)
+                            height=220)
         self._archivo_canvas = archivo
         archivo.pack(fill=tk.X)
-        _redondear_rect(archivo, 2, 2, 436, 178, 24,
+        _redondear_rect(archivo, 2, 2, 436, 218, 24,
                         fill=PANEL, outline=BORDER)
         archivo.create_text(26, 26, anchor=tk.NW, text="1 · ELIGE TU PROGRAMA",
                             fill=ROJO, font=FUENTE_IDENTIDAD)
@@ -187,13 +224,23 @@ class Lanzador:
         )
         archivo.create_window(26, 128, anchor=tk.NW, window=self.b_seleccionar)
         self.b_ejecutar = tk.Button(
-            archivo, text="Compilar y abrir visor", command=self.ejecutar,
+            archivo, text="Compilar programa", command=self.ejecutar,
             bg=OLIVA, fg=BLANCO, activebackground=ROJO,
             activeforeground=BLANCO, relief=tk.FLAT, bd=0,
             font=FUENTE_IDENTIDAD, padx=16, pady=9, cursor="hand2",
             state=tk.DISABLED,
         )
         archivo.create_window(226, 128, anchor=tk.NW, window=self.b_ejecutar)
+
+        self.img_abrir_visor = tk.PhotoImage(
+            file=os.path.join(RECURSOS, "abrir-visor.png"))
+        self.b_visor = tk.Button(
+            archivo, image=self.img_abrir_visor, command=self.abrir_visor,
+            bg=VERDE_PALE, activebackground=VERDE_PALE,
+            relief=tk.FLAT, bd=0, highlightthickness=0,
+            cursor="hand2", state=tk.DISABLED,
+        )
+        archivo.create_window(26, 174, anchor=tk.NW, window=self.b_visor)
 
         proceso = tk.Canvas(izquierda, bg=VERDE_PALE, highlightthickness=0,
                             height=350)
@@ -251,13 +298,25 @@ class Lanzador:
                 "DUOS", "Selecciona un archivo .dx, .asm o .hex.")
             return
         self.ruta = ruta
+        self.resultado = None
+        self._visor_listo = False
         self.b_ejecutar.configure(state=tk.NORMAL)
+        self.b_visor.configure(state=tk.DISABLED)
         self._archivo_canvas.itemconfigure(
             self.archivo_label, text=os.path.basename(ruta))
         self._mensaje(f"Archivo seleccionado: {ruta}\n")
         for clave, _texto in self.PASOS:
             self._paso(clave, "pendiente")
         self._paso("archivo", "ok")
+
+    def abrir_visor(self):
+        if not self._visor_listo or self.resultado is None:
+            messagebox.showwarning(
+                "DUOS", "Completa el proceso antes de abrir el visor.")
+            return
+        self._paso("visor", "activo")
+        self._mensaje("El usuario indicó abrir el visor.\n")
+        self.raiz.destroy()
 
     def _paso(self, clave: str, estado: str):
         circulo, circulo_texto, etiqueta = self.pasos[clave]
@@ -285,39 +344,71 @@ class Lanzador:
             messagebox.showwarning("DUOS", "Selecciona un programa primero.")
             return
         self.b_ejecutar.configure(state=tk.DISABLED)
+        self.b_visor.configure(state=tk.DISABLED)
+        self.resultado = None
+        self._visor_listo = False
+        self._paso("visor", "pendiente")
         self._mensaje("\nIniciando proceso...\n")
         try:
             ext = os.path.splitext(self.ruta)[1].lower()
             if ext not in (".dx", ".asm", ".hex"):
                 raise ValueError("Formato no soportado: usa .dx, .asm o .hex.")
-            ruta_asm = self.ruta
-            if ext == ".dx":
-                self._paso("compilar", "activo")
-                self._mensaje("Compilando DUOXC...\n")
-                ruta_asm = compilar_dx(self.ruta)
-                self._paso("compilar", "ok")
-                self._mensaje(f"  .asm generado: {ruta_asm}\n")
-            else:
-                self._paso("compilar", "ok")
-                self._mensaje("Se omite compilación: el archivo ya está en ensamblador.\n")
+            with tempfile.TemporaryDirectory(prefix="duos_") as tmp:
+                ruta_asm = self.ruta
+                if ext == ".dx":
+                    self._paso("compilar", "activo")
+                    self._mensaje("Compilando DUOXC...\n")
+                    ruta_asm = compilar_dx(
+                        self.ruta, os.path.join(tmp, "programa.asm"))
+                    self._paso("compilar", "ok")
+                    self._mensaje(f"  .asm generado: {ruta_asm}\n")
+                else:
+                    self._paso("compilar", "ok")
+                    self._mensaje(
+                        "Se omite compilación: el archivo ya está en ensamblador.\n")
 
-            self._paso("ensamblar", "activo")
-            self._mensaje("Ensamblando y enlazando bibliotecas...\n")
-            import ejecutar
-            salida = io.StringIO()
-            with contextlib.redirect_stdout(salida):
-                codigo, ens = ejecutar.preparar(ruta_asm)
-            self._mensaje(salida.getvalue())
-            self._paso("ensamblar", "ok")
+                ruta_hex = self.ruta
+                ens = None
+                if ext != ".hex":
+                    ruta_hex = os.path.join(tmp, "programa.hex")
+                    manifest = os.path.join(tmp, "ensamblador.json")
+                    self._paso("ensamblar", "activo")
+                    self._mensaje("Proceso ensamblador independiente...\n")
+                    pid, salida = _proceso([
+                        sys.executable, ENSAMBLADOR_PATH, ruta_asm,
+                        "-o", ruta_hex, "--manifest", manifest,
+                    ])
+                    self._mensaje(f"  PID ensamblador: {pid}\n{salida}")
+                    with open(manifest, encoding="utf-8") as f:
+                        ens = DatosEnsamblador(json.load(f))
+                    self._paso("ensamblar", "ok")
+                else:
+                    self._paso("ensamblar", "ok")
+                    self._mensaje("Se omite ensamblado: el archivo ya es .hex.\n")
 
-            self._paso("cargar", "activo")
-            self._mensaje("Cargando el programa en la máquina virtual...\n")
-            self._paso("cargar", "ok")
-            self._paso("visor", "activo")
-            self._mensaje("Abriendo el visor...\n")
-            self.raiz.update()
-            self.resultado = (codigo, ens, os.path.basename(ruta_asm))
-            self.raiz.destroy()
+                snapshot = os.path.join(tmp, "cargador.json")
+                self._paso("cargar", "activo")
+                self._mensaje("Proceso cargador independiente...\n")
+                pid, salida = _proceso([
+                    sys.executable, EJECUTAR_PATH, ruta_hex,
+                    "--cargar", "--snapshot", snapshot,
+                ])
+                self._mensaje(f"  PID cargador: {pid}\n{salida}")
+                with open(snapshot, encoding="utf-8") as f:
+                    datos_cargador = json.load(f)
+                with open(ruta_hex, encoding="utf-8") as f:
+                    codigo = bytes.fromhex("".join(f.read().split()))
+                self._paso("cargar", "ok")
+
+                titulo = os.path.basename(ruta_asm)
+                self.resultado = (codigo, ens, titulo, datos_cargador)
+                self._visor_listo = True
+                self._paso("visor", "ok")
+                self._mensaje(
+                    "\nProceso completo. El visor está listo.\n"
+                    "Pulsa «Abrir visor» cuando quieras continuar.\n")
+                self.b_visor.configure(state=tk.NORMAL)
+                self.b_ejecutar.configure(state=tk.NORMAL)
         except Exception as e:                    # noqa: BLE001
             self._mensaje(f"\nERROR: {e}\n")
             messagebox.showerror("DUOS — Error", str(e))
@@ -330,5 +421,5 @@ def abrir() -> None:
     raiz.mainloop()
     if app.resultado is not None:
         import visor
-        codigo, ens, titulo = app.resultado
-        visor.abrir(codigo, ens, titulo)
+        codigo, ens, titulo, snapshot = app.resultado
+        visor.abrir(codigo, ens, titulo, snapshot)

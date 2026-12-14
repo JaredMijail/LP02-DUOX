@@ -44,7 +44,7 @@ prototipos anteriores quedaron en [`historico/`](../../historico/README.md).
 | `cargador.py` | Monta el código enlazado en RAM desde 0x1000 y deja el PC listo. |
 | `ejecutar.py` | Ensambla (o lee un `.hex`), carga y ejecuta. `--visor`, `--consola`, `--traza`, `--verificar64`, `-I dir`. |
 | `visor.py` | Visor Tkinter del estado de la máquina, con pestaña **Montículo (heap)**. |
-| `lanzador.py` | Selector gráfico: compila `.dx`, ensambla, carga y abre el visor. |
+| `lanzador.py` | Selector gráfico: ejecuta compilador, ensamblador y cargador como procesos independientes, luego abre el visor. |
 | `monticulo.py` | Lector independiente del heap: bloques, lista libre, uso y fragmentación. |
 | `main.py` | Arranque: lanzador gráfico (o consola si no hay Tkinter). |
 | `interfaz.py` | Menú de texto original (paso a paso, ejecutar todo, interrupción, salida). |

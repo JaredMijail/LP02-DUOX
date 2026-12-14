@@ -67,6 +67,7 @@ Uso:
 from __future__ import annotations
 
 import os
+import json
 import re
 import struct
 import subprocess
@@ -990,7 +991,7 @@ def main(argv=None):
             print(f"Error de ensamblado: {e}")
             sys.exit(2)
         return
-    rutas, salida, resto = [], None, []
+    rutas, salida, manifest, resto = [], None, None, []
     i = 0
     while i < len(args):
         if args[i] == "-I" and i + 1 < len(args):
@@ -998,6 +999,9 @@ def main(argv=None):
             i += 2
         elif args[i] == "-o" and i + 1 < len(args):
             salida = args[i + 1]
+            i += 2
+        elif args[i] == "--manifest" and i + 1 < len(args):
+            manifest = args[i + 1]
             i += 2
         else:
             resto.append(args[i])
@@ -1013,6 +1017,24 @@ def main(argv=None):
         print(f"Error de ensamblado: {e}")
         sys.exit(2)
     escribir_salidas(salida, codigo, ens)
+    if manifest:
+        datos = {
+            "filas": [
+                {
+                    "dir": fila["dir"],
+                    "bytes": fila["bytes"].hex(),
+                    "texto": fila["texto"],
+                    "origen": fila["origen"],
+                    "nivel": fila["nivel"],
+                    "biblioteca": fila["biblioteca"],
+                }
+                for fila in ens.filas(codigo)
+            ],
+            "etiquetas": {str(k): v for k, v in ens.etiquetas().items()},
+            "tabla": [list(fila) for fila in ens.tabla_simbolos()],
+        }
+        with open(manifest, "w", encoding="utf-8") as f:
+            json.dump(datos, f, ensure_ascii=False)
     libs = ", ".join(f"{b.nombre} (0x{b.base:04X})" for b in ens.bibliotecas)
     print(f"{ruta}: {len(codigo)} bytes (0x{BASE:04X}-0x{BASE + len(codigo) - 1:04X}) -> {salida}"
           + (f"\n  bibliotecas enlazadas: {libs}" if libs else ""))
