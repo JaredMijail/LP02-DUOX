@@ -1,7 +1,7 @@
 """
 Máquina DUOS: arranque.
 
-    python3 main.py                    # visor Tkinter con el programa demo ("hola")
+    python3 main.py                    # lanzador gráfico .dx/.asm/.hex
     python3 main.py asm/heron.asm      # ensambla y abre el visor
     python3 main.py bin/heron.hex      # código ya ensamblado
 
@@ -31,11 +31,11 @@ def main() -> None:
     if args:
         ejecutar.main(args + (["--visor"] if hay_tk else ["--consola"]))
         return
-    programa = bytes.fromhex("".join(config._programa_demo().split()))
     if hay_tk:
-        import visor
-        visor.abrir(programa, None, "demo (hola)")
+        import lanzador
+        lanzador.abrir()
     else:
+        programa = bytes.fromhex("".join(config._programa_demo().split()))
         from interfaz import Interfaz
         emu = ejecutar.nueva_maquina(programa, silencio=False)
         Interfaz(emu).ejecutar()

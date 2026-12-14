@@ -5,10 +5,10 @@ Juan Manuel Cristancho Alvarez, Jared Mijail Ramirez Escalante,
 Gonzalo Rodriguez Bohorquez, David Felipe Lancheros Ramirez,
 Jorge Andrés Hernández Garcia.
 
-Para iniciar el programa (abre el visor de la máquina):
+Para iniciar el lanzador gráfico:
 
-python3 main.py                       # programa demo
-python3 main.py asm/heron.asm         # cualquier programa .asm o .hex
+python3 main.py                       # elegir .dx, .asm o .hex
+python3 main.py asm/heron.asm         # abrir directamente un .asm/.hex
 
 ---------------------------------------------------------------------------
 
@@ -44,8 +44,9 @@ prototipos anteriores quedaron en [`historico/`](../../historico/README.md).
 | `cargador.py` | Monta el código enlazado en RAM desde 0x1000 y deja el PC listo. |
 | `ejecutar.py` | Ensambla (o lee un `.hex`), carga y ejecuta. `--visor`, `--consola`, `--traza`, `--verificar64`, `-I dir`. |
 | `visor.py` | Visor Tkinter del estado de la máquina, con pestaña **Montículo (heap)**. |
+| `lanzador.py` | Selector gráfico: compila `.dx`, ensambla, carga y abre el visor. |
 | `monticulo.py` | Lector independiente del heap: bloques, lista libre, uso y fragmentación. |
-| `main.py` | Arranque: visor (o la consola de `interfaz.py` si no hay Tkinter). |
+| `main.py` | Arranque: lanzador gráfico (o consola si no hay Tkinter). |
 | `interfaz.py` | Menú de texto original (paso a paso, ejecutar todo, interrupción, salida). |
 | `bibliotecas/*.lib` | Bibliotecas **precompiladas**: `macros`, `fpu`, `mate`, `estructuras`. |
 | `bibliotecas/fuentes/` | Sus fuentes: `macros.inc` (macros memoria a memoria, comparaciones, CALL por vector), `fpu.asm` (**el FPU**: FADD, FSUB, FMUL, FDIV, FCMP, FI2F, FF2I, FPRINT, FHEX), `mate.inc` (40 instrucciones matemáticas). La de estructuras está en `tarea29/lib/`. |
