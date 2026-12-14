@@ -1,0 +1,43 @@
+Escenario: escenario2_lista_enlazada.asm
+Imagen: 8257 bytes
+Instrucciones ejecutadas hasta HALT: 4,931
+Salida comparada con la esperada: OK
+
+--- Salida del programa ---
+lista inicial:  50 40 30 20 10 
+free(nodo 30) en 0xEFA8 -> estado 0
+sin el 30:      50 40 20 10 
+malloc(16) para el 99 -> 0xEFA8 (reutiliza el hueco del 30)
+con el 99:      99 50 40 20 10 
+liberar todo -> errores 0, base del monticulo = 0xF000
+
+--- foto_1 (instrucción 1,484) ---
+base=0xEF60  lista_libre=0x0000  bloques=5 (ocupados=5, libres=0)  payload usado=80 B  libre=0 B  mayor hueco=0 B  fragmentacion=0.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev
+0xEF60  0xEF80  ocupado        4 0xEF68        -        -
+0xEF80  0xEFA0  ocupado        4 0xEF88        -        -
+0xEFA0  0xEFC0  ocupado        4 0xEFA8        -        -
+0xEFC0  0xEFE0  ocupado        4 0xEFC8        -        -
+0xEFE0  0xF000  ocupado        4 0xEFE8        -        -
+
+--- foto_2 (instrucción 2,589) ---
+base=0xEF60  lista_libre=0xEFA0  bloques=5 (ocupados=4, libres=1)  payload usado=64 B  libre=16 B  mayor hueco=16 B  fragmentacion=0.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev
+0xEF60  0xEF80  ocupado        4 0xEF68        -        -
+0xEF80  0xEFA0  ocupado        4 0xEF88        -        -
+0xEFA0  0xEFC0  libre          4 0xEFA8        -        -
+0xEFC0  0xEFE0  ocupado        4 0xEFC8        -        -
+0xEFE0  0xF000  ocupado        4 0xEFE8        -        -
+
+--- foto_3 (instrucción 3,729) ---
+base=0xEF60  lista_libre=0x0000  bloques=5 (ocupados=5, libres=0)  payload usado=80 B  libre=0 B  mayor hueco=0 B  fragmentacion=0.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev
+0xEF60  0xEF80  ocupado        4 0xEF68        -        -
+0xEF80  0xEFA0  ocupado        4 0xEF88        -        -
+0xEFA0  0xEFC0  ocupado        4 0xEFA8        -        -
+0xEFC0  0xEFE0  ocupado        4 0xEFC8        -        -
+0xEFE0  0xF000  ocupado        4 0xEFE8        -        -
+
+--- foto_4 (instrucción 4,930) ---
+base=0xF000  lista_libre=0x0000  bloques=0 (ocupados=0, libres=0)  payload usado=0 B  libre=0 B  mayor hueco=0 B  fragmentacion=0.0%
+Dir      Fin      Estado   Palabras  Payload   Next     Prev
