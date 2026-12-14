@@ -21,6 +21,8 @@ COMPILADOR_DIR = os.path.join(RAIZ, "02_compilador", "04_yacc_generador")
 CARGADOR_DIR = os.path.join(RAIZ, "04_cargador")
 ENSAMBLADOR_PATH = os.path.join(RAIZ, "03_ensamblador", "ensamblador.py")
 EJECUTAR_PATH = os.path.join(CARGADOR_DIR, "ejecutar.py")
+PREPROCESADOR_PATH = os.path.join(RAIZ, "01_preprocesador", "pp.py")
+BIBLIOTECAS_PATH = os.path.join(RAIZ, "03_ensamblador", "bibliotecas")
 if CARGADOR_DIR not in sys.path:
     sys.path.insert(0, CARGADOR_DIR)
 LOGO_PATH = os.path.join(RAIZ, "LOGO DUOS.png")
@@ -145,6 +147,7 @@ def _redondear_rect(canvas: tk.Canvas, x1: int, y1: int, x2: int, y2: int,
 class Lanzador:
     PASOS = (
         ("archivo", "Archivo seleccionado"),
+        ("preprocesar", "Preprocesar fuente"),
         ("compilar", "Compilar DUOXC"),
         ("ensamblar", "Ensamblar programa"),
         ("cargar", "Cargar máquina virtual"),
@@ -353,16 +356,46 @@ class Lanzador:
             ext = os.path.splitext(self.ruta)[1].lower()
             if ext not in (".dx", ".asm", ".hex"):
                 raise ValueError("Formato no soportado: usa .dx, .asm o .hex.")
+            titulo = os.path.basename(self.ruta)
             with tempfile.TemporaryDirectory(prefix="duos_") as tmp:
                 ruta_asm = self.ruta
+                ruta_preprocesada = self.ruta
+                if ext != ".hex":
+                    ruta_preprocesada = os.path.join(
+                        tmp, "programa.pp" + (".dx" if ext == ".dx" else ".asm"))
+                    self._paso("preprocesar", "activo")
+                    self._mensaje("Proceso preprocesador independiente (pp.py)...\n")
+                    args = [sys.executable, PREPROCESADOR_PATH, "-o",
+                            ruta_preprocesada, "-I", BIBLIOTECAS_PATH, self.ruta]
+                    if ext == ".asm":
+                        args.insert(2, "-m")
+                    pid, salida = _proceso(args)
+                    self._mensaje(f"  PID preprocesador: {pid}\n{salida}")
+                    self._paso("preprocesar", "ok")
+                else:
+                    self._paso("preprocesar", "ok")
+                    self._mensaje("Se omite preprocesado: el archivo ya es .hex.\n")
+
                 if ext == ".dx":
                     self._paso("compilar", "activo")
                     self._mensaje("Compilando DUOXC...\n")
                     ruta_asm = compilar_dx(
-                        self.ruta, os.path.join(tmp, "programa.asm"))
+                        ruta_preprocesada, os.path.join(tmp, "programa.asm"))
                     self._paso("compilar", "ok")
                     self._mensaje(f"  .asm generado: {ruta_asm}\n")
+                    ruta_asm_preprocesado = os.path.join(
+                        tmp, "programa.pp.asm")
+                    self._mensaje(
+                        "Preprocesando el .asm generado para el ensamblador...\n")
+                    pid, salida = _proceso([
+                        sys.executable, PREPROCESADOR_PATH, "-m", "-o",
+                        ruta_asm_preprocesado, "-I", BIBLIOTECAS_PATH,
+                        ruta_asm,
+                    ])
+                    self._mensaje(f"  PID preprocesador: {pid}\n{salida}")
+                    ruta_asm = ruta_asm_preprocesado
                 else:
+                    ruta_asm = ruta_preprocesada
                     self._paso("compilar", "ok")
                     self._mensaje(
                         "Se omite compilación: el archivo ya está en ensamblador.\n")
@@ -377,6 +410,7 @@ class Lanzador:
                     pid, salida = _proceso([
                         sys.executable, ENSAMBLADOR_PATH, ruta_asm,
                         "-o", ruta_hex, "--manifest", manifest,
+                        "--sin-preprocesar",
                     ])
                     self._mensaje(f"  PID ensamblador: {pid}\n{salida}")
                     with open(manifest, encoding="utf-8") as f:
@@ -400,7 +434,6 @@ class Lanzador:
                     codigo = bytes.fromhex("".join(f.read().split()))
                 self._paso("cargar", "ok")
 
-                titulo = os.path.basename(ruta_asm)
                 self.resultado = (codigo, ens, titulo, datos_cargador)
                 self._visor_listo = True
                 self._paso("visor", "ok")

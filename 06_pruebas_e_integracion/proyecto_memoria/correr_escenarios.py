@@ -79,7 +79,7 @@ ESPERADO = {
         "malloc(24) -> 0xEFB8, estado 0",
         "free(p)          -> estado 0",
         "free(p) otra vez -> estado 3",
-        "free(q + 8)      -> estado 3",      # hallazgo: lo correcto sería 2
+        "free(q + 8)      -> estado 2",
         "free(q)          -> estado 0",
         "free(q) otra vez -> estado 2",
         "base = 0xF000",

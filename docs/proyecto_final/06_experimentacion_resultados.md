@@ -286,7 +286,7 @@ malloc(24) -> 0xEFE0, estado 0
 malloc(24) -> 0xEFB8, estado 0
 free(p)          -> estado 0
 free(p) otra vez -> estado 3
-free(q + 8)      -> estado 3
+free(q + 8)      -> estado 2
 free(q)          -> estado 0
 free(q) otra vez -> estado 2
 base = 0xF000
@@ -305,7 +305,7 @@ liberar los bloques -> errores 0, base final = 0xF000
 | Caso | Esperado | Obtenido | Resultado |
 | --- | --- | --- | --- |
 | Doble `free` de un bloque dentro del montículo | 3 | 3 | ✔ |
-| `free(q + 8)` (no es inicio de bloque) | 2 | **3** | ⚠ hallazgo |
+| `free(q + 8)` (no es inicio de bloque) | 2 | 2 | ✔ |
 | Doble `free` del bloque de la base | error | 2 | ✔ (ver análisis) |
 | `free(12345)` (no alineado) | 2 | 2 | ✔ |
 | `free(0x2000)` (fuera del montículo) | 2 | 2 | ✔ |
@@ -326,15 +326,10 @@ liberar los bloques -> errores 0, base final = 0xF000
   y además se fusionó con `p`, ya libre), la memoria se devuelve y la base sube
   a `0xF000`. El segundo `free(q)` cae por debajo de la base y se reporta como
   inválido (2) en vez de doble (3). El error se detecta igual.
-- **Hallazgo.** `free(q + 8)` debería devolver 2 (puntero inválido), pero
-  devuelve 3 (doble `free`). La causa está en `dx_mm_free`: revisa el bit de
-  ocupado **antes** de validar el tamaño y el pie. Como `MEM[q]` es un dato del
-  usuario con bit 0 en 0, se interpreta como "bloque libre". El pseudocódigo de
-  `docs/memoria/02_implementacion.md` (§6) tiene el orden correcto; la
-  implementación no lo sigue. **Impacto:** bajo. El programa compilado se
-  detiene igual, porque `generador.c` trata 2 y 3 como error, y el montículo no
-  se modifica. **Corrección propuesta:** mover el bloque
-  `LOAD dx_MM_USED … JZ mm_free_doble` después de la comprobación del pie.
+- **Puntero interior.** `free(q + 8)` devuelve 2 (puntero inválido). La
+  implementación valida el tamaño y el pie antes de revisar el bit de ocupado.
+  Así, el dato del usuario situado en `MEM[q]` no se interpreta como un bloque
+  libre. El montículo no se modifica.
 
 ---
 
@@ -418,6 +413,6 @@ de `free` corresponde al caso A (no hay huecos).*
    constante. Coincide con el análisis teórico.
 6. **Herramienta didáctica.** El visor permitió ver una fuga real (I2) y la
    fusión de bloques (I3) sin instrumentar el programa.
-7. **Hallazgo.** Un puntero interior pasado a `free` se clasifica como doble
-   `free` en lugar de inválido. Tiene impacto bajo y una corrección de una
-   línea, que queda propuesta.
+7. **Puntero interior.** Un puntero interior pasado a `free` se clasifica como
+   inválido (2), porque la validación del tamaño y del pie ocurre antes de
+   revisar el bit de ocupado.

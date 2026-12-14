@@ -784,10 +784,15 @@ class Ensamblador:
         return codigo
 
     # ---------------------------------------------------------- API
-    def ensamblar(self, ruta: str, rutas=()) -> bytearray:
+    def ensamblar(self, ruta: str, rutas=(), preprocesar_archivo: bool = True) -> bytearray:
         """preprocesador -> léxico -> macros y bibliotecas -> paso 1 ->
         ubicación de bibliotecas -> paso 2. Devuelve el código desde 0x1000."""
-        lineas = self._expandir(self._lineas(preprocesar(ruta, rutas), ruta))
+        if preprocesar_archivo:
+            texto = preprocesar(ruta, rutas)
+        else:
+            with open(ruta, encoding="utf-8") as f:
+                texto = f.read()
+        lineas = self._expandir(self._lineas(texto, ruta))
         self._paso1(lineas)
         if not self.modo_biblioteca:
             self._ubicar_bibliotecas()
@@ -926,11 +931,11 @@ class Ensamblador:
         return lib
 
 
-def ensamblar_archivo(ruta: str, rutas=()):
+def ensamblar_archivo(ruta: str, rutas=(), preprocesar_archivo: bool = True):
     """Devuelve (codigo: bytearray, simbolos: dict, ensamblador). `simbolos`
     incluye las etiquetas del programa y las de las bibliotecas enlazadas."""
     ens = Ensamblador()
-    codigo = ens.ensamblar(ruta, rutas)
+    codigo = ens.ensamblar(ruta, rutas, preprocesar_archivo)
     simbolos = dict(ens.dir_lib)
     simbolos.update({k: v for k, v in ens.simbolos.items() if not k.startswith("__m")})
     return codigo, simbolos, ens
@@ -992,6 +997,7 @@ def main(argv=None):
             sys.exit(2)
         return
     rutas, salida, manifest, resto = [], None, None, []
+    sin_preprocesar = False
     i = 0
     while i < len(args):
         if args[i] == "-I" and i + 1 < len(args):
@@ -1003,6 +1009,9 @@ def main(argv=None):
         elif args[i] == "--manifest" and i + 1 < len(args):
             manifest = args[i + 1]
             i += 2
+        elif args[i] == "--sin-preprocesar":
+            sin_preprocesar = True
+            i += 1
         else:
             resto.append(args[i])
             i += 1
@@ -1012,7 +1021,8 @@ def main(argv=None):
     ruta = resto[0]
     salida = salida or os.path.splitext(ruta)[0] + ".hex"
     try:
-        codigo, _simbolos, ens = ensamblar_archivo(ruta, rutas)
+        codigo, _simbolos, ens = ensamblar_archivo(
+            ruta, rutas, preprocesar_archivo=not sin_preprocesar)
     except ErrorEnsamblador as e:
         print(f"Error de ensamblado: {e}")
         sys.exit(2)

@@ -78,13 +78,11 @@ python3 05_emulador_duos/main.py
 ```
 
 Se abre el **Lanzador de programas**: *Seleccionar archivo* (`.dx`, `.asm` o
-`.hex`) → *Compilar y abrir visor*. El panel *Proceso* muestra cada fase
-(compilar, ensamblar, cargar, visor) y *Detalle* muestra los mensajes. Si
-`duoxc_compiler` no existe, el lanzador intenta construirlo con `make`.
-
-El lanzador compila el `.dx` directamente, sin preprocesarlo. Si el programa
-usa `#DEFINE` o `#include`, primero hay que preprocesarlo (paso 1 de la
-sección 5.2) y abrir el archivo resultante.
+`.hex`) → *Compilar programa*. El panel *Proceso* muestra cada fase
+(preprocesar, compilar, ensamblar, cargar, visor) y *Detalle* muestra los
+mensajes. El lanzador ejecuta `pp.py` como proceso independiente; para `.dx`
+preprocesa antes de DUOXC y vuelve a preprocesar el `.asm` generado antes del
+ensamblador. Si `duoxc_compiler` no existe, intenta construirlo con `make`.
 
 ### 5.2 Desde la terminal
 

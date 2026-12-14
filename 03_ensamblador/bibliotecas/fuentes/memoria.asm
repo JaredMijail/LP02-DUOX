@@ -349,15 +349,6 @@ dx_mm_free:
     PUSH 1
     SHR
     STORE dx_MM_SZ
-    LOAD dx_MM_HDR
-    PUSH 1
-    AND
-    STORE dx_MM_USED
-    LOAD dx_MM_USED
-    PUSH 0
-    SUB
-    JZ mm_free_doble
-
     LOAD dx_MM_SZ
     PUSH DXMM_MIN_PAL
     SUB
@@ -386,6 +377,15 @@ dx_mm_free:
     LOAD dx_MM_HDR
     SUB
     JNZ mm_free_invalido
+
+    LOAD dx_MM_HDR
+    PUSH 1
+    AND
+    STORE dx_MM_USED
+    LOAD dx_MM_USED
+    PUSH 0
+    SUB
+    JZ mm_free_doble
 
     ; marcar libre
     LOAD dx_MM_SZ

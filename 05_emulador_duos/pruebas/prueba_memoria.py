@@ -163,6 +163,18 @@ def t_errores():
           str(mem(emu, sym, "dx_MM_STATUS")))
 
     emu, sym = ejecutar(
+        reservar("a", 16) +
+        "    LOAD a\n"
+        "    PUSH 8\n"
+        "    ADD\n"
+        "    STORE dx_MM_ARG\n"
+        "    CALL dx_mm_free\n"
+        "    .VAR a\n")
+    check("free de puntero interior se clasifica como inválido",
+          mem(emu, sym, "dx_MM_STATUS") == 2,
+          str(mem(emu, sym, "dx_MM_STATUS")))
+
+    emu, sym = ejecutar(
         "    PUSH 0\n"
         "    STORE dx_MM_ARG\n"
         "    CALL dx_mm_free\n")

@@ -1,6 +1,6 @@
 Escenario: escenario4_errores_limites.asm
 Imagen: 10048 bytes
-Instrucciones ejecutadas hasta HALT: 16,711
+Instrucciones ejecutadas hasta HALT: 16,735
 Salida comparada con la esperada: OK
 
 --- Salida del programa ---
@@ -8,7 +8,7 @@ malloc(24) -> 0xEFE0, estado 0
 malloc(24) -> 0xEFB8, estado 0
 free(p)          -> estado 0
 free(p) otra vez -> estado 3
-free(q + 8)      -> estado 3
+free(q + 8)      -> estado 2
 free(q)          -> estado 0
 free(q) otra vez -> estado 2
 base = 0xF000
@@ -23,11 +23,11 @@ fin de la pila (dx_SPS) = 0x3740, base del monticulo = 0x3930
 separacion pila-monticulo = 496 bytes
 liberar los bloques -> errores 0, base final = 0xF000
 
---- foto_1 (instrucción 2,265) ---
+--- foto_1 (instrucción 2,289) ---
 base=0xF000  lista_libre=0x0000  bloques=0 (ocupados=0, libres=0)  payload usado=0 B  libre=0 B  mayor hueco=0 B  fragmentacion=0.0%
 Dir      Fin      Estado   Palabras  Payload   Next     Prev
 
---- foto_2 (instrucción 8,941) ---
+--- foto_2 (instrucción 8,965) ---
 base=0x3930  lista_libre=0x0000  bloques=45 (ocupados=45, libres=0)  payload usado=46080 B  libre=0 B  mayor hueco=0 B  fragmentacion=0.0%
 Dir      Fin      Estado   Palabras  Payload   Next     Prev
 0x3930  0x3D40  ocupado      130 0x3938        -        -
@@ -76,6 +76,6 @@ Dir      Fin      Estado   Palabras  Payload   Next     Prev
 0xE7E0  0xEBF0  ocupado      130 0xE7E8        -        -
 0xEBF0  0xF000  ocupado      130 0xEBF8        -        -
 
---- foto_3 (instrucción 16,710) ---
+--- foto_3 (instrucción 16,734) ---
 base=0xF000  lista_libre=0x0000  bloques=0 (ocupados=0, libres=0)  payload usado=0 B  libre=0 B  mayor hueco=0 B  fragmentacion=0.0%
 Dir      Fin      Estado   Palabras  Payload   Next     Prev

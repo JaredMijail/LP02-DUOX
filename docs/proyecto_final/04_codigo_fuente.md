@@ -104,10 +104,11 @@ mm_siguiente:
     JLT mm_free_invalido        ; por debajo del montículo
     DXMM_LOAD dx_MM_HDR, dx_MM_B
     ...
+    ...                         ; validar tamaño y pie
     LOAD dx_MM_USED
     PUSH 0
     SUB
-    JZ mm_free_doble            ; bit ocupado = 0 -> doble free
+    JZ mm_free_doble            ; solo después de validar el bloque
 ```
 
 ### 4.3 Análisis semántico (`semantico.c`)
