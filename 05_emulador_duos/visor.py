@@ -20,6 +20,7 @@ Uso:
 """
 from __future__ import annotations
 
+import ctypes
 import os
 import struct
 import sys
@@ -38,9 +39,55 @@ from ensamblador import BASE, ISA              # noqa: E402
 from ejecutar import nueva_maquina             # noqa: E402
 
 MASK64 = (1 << 64) - 1
-AMARILLO = "#fff2a8"
+AMARILLO = "#dde2c6"
 FUENTE = ("TkFixedFont", 10)
 FUENTE_B = ("TkFixedFont", 10, "bold")
+FUENTE_UI = ("Crimson Text", 11)
+FUENTE_UI_B = ("Crimson Text", 11, "bold")
+FUENTE_IDENTIDAD = ("Unica One", 11, "bold")
+
+ROJO = "#a72608"
+OLIVA = "#8a9c6e"
+VERDE_CLARO = "#dde2c6"
+VERDE_PALE = "#e6eed6"
+FONDO = VERDE_PALE
+PANEL = "#fbfcf7"
+BORDER = VERDE_CLARO
+TEXTO = "#38402d"
+MUTE = "#69785a"
+CONSOLA = "#2f3328"
+ACENTO = ROJO
+ACENTO_HOVER = "#7d1e06"
+BLANCO = "#ffffff"
+
+LOGO_PATH = os.path.join(RAIZ, "LOGO DUOS.png")
+VISOR_PATH = os.path.join(RAIZ, "Visor.png")
+RECURSOS = os.path.join(AQUI, "recursos")
+
+
+def _cargar_fuentes() -> None:
+    """Carga las fuentes locales en Windows antes de crear los widgets."""
+    if sys.platform != "win32":
+        return
+    carpeta = os.path.join(AQUI, "fuentes")
+    for nombre in ("CrimsonText-Regular.ttf", "CrimsonText-Bold.ttf",
+                   "UnicaOne.ttf"):
+        ruta = os.path.join(carpeta, nombre)
+        if not os.path.isfile(ruta):
+            raise FileNotFoundError(f"No se encontró la fuente: {ruta}")
+        ctypes.windll.gdi32.AddFontResourceW(ruta)
+    ctypes.windll.user32.SendMessageW(0xffff, 0x001d, 0, 0)
+
+
+def _redondear_rect(canvas: tk.Canvas, x1: int, y1: int, x2: int, y2: int,
+                    radio: int, **kwargs) -> int:
+    """Dibuja un rectángulo redondeado con el Canvas de Tkinter."""
+    puntos = [
+        x1 + radio, y1, x2 - radio, y1, x2, y1, x2, y1 + radio,
+        x2, y2 - radio, x2, y2, x2 - radio, y2, x1 + radio, y2,
+        x1, y2, x1, y2 - radio, x1, y1 + radio, x1, y1,
+    ]
+    return canvas.create_polygon(puntos, smooth=True, splinesteps=24, **kwargs)
 
 # opcode -> (mnemónico, tamaño, tipo de operando)
 OPCODES = {}
@@ -93,6 +140,7 @@ class Visor:
 
     def __init__(self, raiz: tk.Tk, codigo: bytes, ens=None, titulo: str = "programa"):
         self.raiz, self.codigo, self.ens = raiz, bytes(codigo), ens
+        self.titulo = titulo
         raiz.title(f"Máquina DUOS — {titulo}")
         raiz.geometry("1340x820")
         raiz.minsize(1100, 680)
@@ -121,55 +169,177 @@ class Visor:
 
     # ------------------------------------------------------------ interfaz
     def _construir(self):
+        _cargar_fuentes()
         estilo = ttk.Style(self.raiz)
         try:
             estilo.theme_use("clam")
         except tk.TclError:
             pass
-        estilo.configure("Treeview", font=FUENTE, rowheight=19)
-        estilo.configure("Treeview.Heading", font=("TkDefaultFont", 9, "bold"))
+        self.raiz.configure(bg=FONDO)
+        estilo.configure(".", background=FONDO, foreground=TEXTO, font=FUENTE_UI)
+        estilo.configure("TFrame", background=FONDO)
+        estilo.configure("Toolbar.TFrame", background=PANEL)
+        estilo.configure("Card.TFrame", background=PANEL)
+        estilo.configure("TLabel", background=FONDO, foreground=TEXTO, font=FUENTE_UI)
+        estilo.configure("Card.TLabel", background=PANEL, foreground=TEXTO,
+                         font=FUENTE_UI)
+        estilo.configure("Section.TLabel", background=PANEL, foreground=ACENTO,
+                         font=FUENTE_UI_B)
+        estilo.configure("Toolbar.TLabel", background=PANEL, foreground=MUTE,
+                         font=FUENTE_UI_B)
+        estilo.configure("TLabelframe", background=PANEL, foreground=TEXTO,
+                         borderwidth=1, relief="flat")
+        estilo.configure("TLabelframe.Label", background=PANEL, foreground=ACENTO,
+                         font=FUENTE_UI_B)
+        estilo.configure("Panel.TLabelframe", background=PANEL, foreground=TEXTO,
+                         borderwidth=1, relief="flat")
+        estilo.configure("Panel.TLabelframe.Label", background=PANEL,
+                         foreground=ACENTO, font=FUENTE_UI_B)
+        estilo.configure("TPanedwindow", background=FONDO, sashwidth=8)
+        estilo.configure("Panel.TNotebook", background=PANEL, borderwidth=0)
+        estilo.configure("Panel.TNotebook.Tab", background=VERDE_CLARO,
+                         foreground=TEXTO,
+                         padding=(14, 8), font=FUENTE_UI_B)
+        estilo.map("Panel.TNotebook.Tab",
+                   background=[("selected", PANEL), ("active", VERDE_PALE)],
+                   foreground=[("selected", ACENTO)])
+        estilo.configure("Treeview", background=PANEL, foreground=TEXTO,
+                         fieldbackground=PANEL, font=FUENTE, rowheight=23,
+                         borderwidth=0)
+        estilo.configure("Treeview.Heading", background=VERDE_CLARO, foreground=TEXTO,
+                         font=FUENTE_UI_B, padding=(6, 7), relief="flat")
+        estilo.map("Treeview.Heading", background=[("active", VERDE_PALE)])
+        estilo.configure("TButton", background=VERDE_CLARO, foreground=TEXTO,
+                         padding=(12, 8), font=FUENTE_UI_B, borderwidth=0)
+        estilo.map("TButton", background=[("active", "#cbd4b2"), ("pressed", OLIVA)])
+        estilo.configure("Primary.TButton", background=ACENTO, foreground=BLANCO,
+                         padding=(14, 8), font=FUENTE_UI_B, borderwidth=0)
+        estilo.map("Primary.TButton",
+                   background=[("active", ACENTO_HOVER), ("pressed", "#661806")],
+                   foreground=[("active", BLANCO)])
+        estilo.configure("Horizontal.TScale", background=PANEL,
+                         troughcolor=VERDE_CLARO, lightcolor=OLIVA,
+                         darkcolor=OLIVA)
+        estilo.configure("Vertical.TScrollbar", background=VERDE_CLARO,
+                         troughcolor=VERDE_PALE, arrowcolor=MUTE, borderwidth=0)
 
-        barra = ttk.Frame(self.raiz, padding=(6, 4))
+        encabezado = tk.Frame(self.raiz, bg=VERDE_PALE, height=178)
+        encabezado.pack(side=tk.TOP, fill=tk.X)
+        encabezado.pack_propagate(False)
+        self.logo_img = tk.PhotoImage(file=LOGO_PATH)
+        self.visor_img = tk.PhotoImage(file=VISOR_PATH)
+        tk.Label(encabezado, image=self.logo_img, bg=VERDE_PALE,
+                 borderwidth=0).pack(side=tk.LEFT, padx=(24, 12), pady=8)
+        ident = tk.Frame(encabezado, bg=VERDE_PALE)
+        ident.pack(side=tk.LEFT, fill=tk.Y, pady=18)
+        tk.Label(ident, image=self.visor_img, bg=VERDE_PALE,
+                 borderwidth=0).pack(anchor=tk.W)
+        tk.Label(ident, text=f"PROGRAMA · {self.titulo}", bg=VERDE_PALE,
+                 fg=MUTE, font=FUENTE_UI_B).pack(anchor=tk.W, pady=(10, 0))
+        self.estado = tk.Canvas(encabezado, width=420, height=38,
+                                bg=VERDE_PALE, highlightthickness=0)
+        self.estado.pack(side=tk.RIGHT, padx=24, pady=18)
+        _redondear_rect(self.estado, 2, 2, 418, 36, 16,
+                        fill=ROJO, outline=ROJO)
+        self.estado_texto = self.estado.create_text(
+            210, 19, text="", fill=BLANCO, font=FUENTE_UI_B)
+
+        barra = ttk.Frame(self.raiz, style="Toolbar.TFrame", padding=(14, 10))
         barra.pack(side=tk.TOP, fill=tk.X)
-        ttk.Button(barra, text="Paso (F10)", command=self.paso).pack(side=tk.LEFT)
-        self.b_correr = ttk.Button(barra, text="Ejecutar (F5)", command=self.alternar)
-        self.b_correr.pack(side=tk.LEFT, padx=4)
-        ttk.Button(barra, text="Hasta HALT", command=self.hasta_halt).pack(side=tk.LEFT)
-        ttk.Button(barra, text="Reiniciar", command=self.reiniciar).pack(side=tk.LEFT, padx=4)
-        ttk.Button(barra, text="Interrupción de teclado",
-                   command=self.interrumpir).pack(side=tk.LEFT)
-        ttk.Label(barra, text="   instrucciones por refresco:").pack(side=tk.LEFT)
+        self.img_paso = tk.PhotoImage(file=os.path.join(RECURSOS, "paso.png"))
+        self.img_ejecutar = tk.PhotoImage(file=os.path.join(RECURSOS, "ejecutar.png"))
+        self.img_pausa = tk.PhotoImage(file=os.path.join(RECURSOS, "pausa.png"))
+        self.img_halt = tk.PhotoImage(file=os.path.join(RECURSOS, "hasta-halt.png"))
+        self.img_reiniciar = tk.PhotoImage(
+            file=os.path.join(RECURSOS, "reiniciar.png"))
+        self.img_interrumpir = tk.PhotoImage(
+            file=os.path.join(RECURSOS, "interrupcion.png"))
+        boton_kwargs = dict(relief=tk.FLAT, bd=0, highlightthickness=0,
+                            activebackground=PANEL, takefocus=False,
+                            cursor="hand2", bg=PANEL)
+        tk.Button(barra, image=self.img_paso, command=self.paso,
+                  **boton_kwargs).pack(side=tk.LEFT)
+        self.b_correr = tk.Button(barra, image=self.img_ejecutar,
+                                  command=self.alternar, **boton_kwargs)
+        self.b_correr.pack(side=tk.LEFT, padx=6)
+        tk.Button(barra, image=self.img_halt, command=self.hasta_halt,
+                  **boton_kwargs).pack(side=tk.LEFT)
+        tk.Button(barra, image=self.img_reiniciar, command=self.reiniciar,
+                  **boton_kwargs).pack(side=tk.LEFT, padx=(12, 8))
+        tk.Button(barra, image=self.img_interrumpir, command=self.interrumpir,
+                  **boton_kwargs).pack(side=tk.LEFT, padx=(8, 0))
+        ttk.Label(barra, text="VELOCIDAD", style="Toolbar.TLabel").pack(
+            side=tk.LEFT, padx=(18, 6))
         self.velocidad = tk.IntVar(value=1)
         ttk.Scale(barra, from_=1, to=2000, variable=self.velocidad, length=180,
                   command=lambda _v: self.l_vel.config(text=str(self.velocidad.get()))
                   ).pack(side=tk.LEFT, padx=4)
-        self.l_vel = ttk.Label(barra, text="1", width=5)
+        self.l_vel = ttk.Label(barra, text="1", width=5, style="Toolbar.TLabel")
         self.l_vel.pack(side=tk.LEFT)
-        self.estado = ttk.Label(barra, text="", font=FUENTE_B)
-        self.estado.pack(side=tk.RIGHT)
 
-        cuerpo = ttk.PanedWindow(self.raiz, orient=tk.HORIZONTAL)
-        cuerpo.pack(fill=tk.BOTH, expand=True, padx=6, pady=(0, 6))
+        pestañas = tk.Frame(self.raiz, bg=VERDE_PALE,
+                            highlightthickness=1, highlightbackground=BORDER)
+        pestañas.pack(fill=tk.X, padx=12, pady=(10, 6))
+        contenido = tk.Frame(self.raiz, bg=FONDO)
+        contenido.pack(fill=tk.BOTH, expand=True, padx=12, pady=(0, 12))
 
-        # --- listado
-        izq = ttk.Frame(cuerpo)
-        cuerpo.add(izq, weight=3)
-        ttk.Label(izq, text="Programa en memoria  (doble clic: punto de parada · gris: "
-                            "biblioteca precompilada)").pack(anchor=tk.W)
+        nombres = (
+            ("programa", "Programa", "programa"),
+            ("cpu", "CPU", "cpu"),
+            ("pila", "Pila", "pila"),
+            ("variables", "Variables", "variables"),
+            ("monticulo", "Montículo", "monticulo"),
+            ("consola", "Consola", "consola"),
+        )
+        iconos = os.path.join(RECURSOS, "iconos")
+        self._tab_frames = {}
+        self._tab_buttons = {}
+        self._tab_imgs = {}
+        self._tab_actual = "programa"
+
+        for clave, texto, archivo in nombres:
+            marco = tk.Frame(contenido, bg=FONDO)
+            self._tab_frames[clave] = marco
+            self._tab_imgs[clave] = {
+                "activo": tk.PhotoImage(
+                    file=os.path.join(iconos, f"{archivo}-activo.png")),
+                "inactivo": tk.PhotoImage(
+                    file=os.path.join(iconos, f"{archivo}-inactivo.png")),
+            }
+            boton = tk.Button(
+                pestañas, text=texto, image=self._tab_imgs[clave]["inactivo"],
+                compound=tk.LEFT, command=lambda c=clave: self._mostrar_tab(c),
+                relief=tk.FLAT, bd=0, highlightthickness=0,
+                bg=VERDE_PALE, fg=MUTE,                 activebackground=ROJO,
+                activeforeground=BLANCO, font=FUENTE_IDENTIDAD,
+                cursor="hand2", padx=14, pady=8,
+            )
+            boton.pack(side=tk.LEFT, padx=(4, 0))
+            self._tab_buttons[clave] = boton
+
+        # --- pestaña: programa
+        tab = self._tab_frames["programa"]
+        programa_canvas, programa = self._panel_redondeado(
+            tab, "Programa en memoria", height=600)
+        programa_canvas.pack(fill=tk.BOTH, expand=True)
+        ttk.Label(programa, text="Doble clic: punto de parada · gris: biblioteca "
+                  "precompilada", style="Card.TLabel",
+                  foreground=MUTE).pack(anchor=tk.W, padx=8, pady=(4, 6))
         cols = ("dir", "bytes", "instr", "origen")
-        self.lista = ttk.Treeview(izq, columns=cols, show="headings", selectmode="browse")
+        self.lista = ttk.Treeview(programa, columns=cols, show="headings",
+                                  selectmode="browse")
         for c, t, w in (("dir", "Dir", 48), ("bytes", "Bytes", 190),
                         ("instr", "Instrucción", 230), ("origen", "Origen", 145)):
             self.lista.heading(c, text=t, anchor=tk.W)
             self.lista.column(c, width=w, anchor=tk.W, stretch=(c == "instr"))
-        sb = ttk.Scrollbar(izq, orient=tk.VERTICAL, command=self.lista.yview)
+        sb = ttk.Scrollbar(programa, orient=tk.VERTICAL, command=self.lista.yview)
         self.lista.configure(yscrollcommand=sb.set)
         sb.pack(side=tk.RIGHT, fill=tk.Y)
         self.lista.pack(fill=tk.BOTH, expand=True)
-        self.lista.tag_configure("pc", background="#ffd54f")
-        self.lista.tag_configure("etq", foreground="#1a5fb4", font=FUENTE_B)
-        self.lista.tag_configure("lib", foreground="#777777")
-        self.lista.tag_configure("parada", background="#f6b0b0")
+        self.lista.tag_configure("pc", background=AMARILLO)
+        self.lista.tag_configure("etq", foreground=ROJO, font=FUENTE_B)
+        self.lista.tag_configure("lib", foreground=MUTE)
+        self.lista.tag_configure("parada", background="#efc8bb")
         self.lista.bind("<Double-1>", self._alternar_parada)
         self.iid_dir = {}
         lib_actual = None
@@ -177,70 +347,88 @@ class Visor:
             if f["biblioteca"] != lib_actual:
                 lib_actual = f["biblioteca"]
                 if lib_actual:
-                    self.lista.insert("", tk.END, values=("", "", f"; ── biblioteca precompilada "
+                    self.lista.insert("", tk.END, values=("", "",
+                                      f"; ── biblioteca precompilada "
                                       f"{lib_actual}.lib ──", ""), tags=("lib",))
             if f["dir"] in self.etq:
-                self.lista.insert("", tk.END, values=("", "", self.etq[f["dir"]] + ":", ""),
-                                  tags=("etq",))
+                self.lista.insert("", tk.END, values=("", "",
+                                  self.etq[f["dir"]] + ":", ""), tags=("etq",))
             iid = f"f{k}"
             self.iid_dir.setdefault(f["dir"], iid)
             self.lista.insert("", tk.END, iid=iid, values=(
-                f"{f['dir']:04X}", f["bytes"][:9].hex(" ").upper() + (" …" if len(f["bytes"]) > 9 else ""),
+                f"{f['dir']:04X}",
+                f["bytes"][:9].hex(" ").upper() +
+                (" …" if len(f["bytes"]) > 9 else ""),
                 "  " * f["nivel"] + f["texto"], f["origen"]),
                 tags=("lib",) if f["biblioteca"] else ())
 
-        # --- panel de estado
-        der = ttk.Frame(cuerpo)
-        cuerpo.add(der, weight=2)
-
-        reg = ttk.LabelFrame(der, text="Registros del núcleo en curso", padding=6)
-        reg.pack(fill=tk.X)
+        # --- pestaña: CPU
+        tab = self._tab_frames["cpu"]
+        cpu = tk.Frame(tab, bg=FONDO)
+        cpu.pack(fill=tk.BOTH, expand=True)
+        cpu.grid_columnconfigure(0, weight=1)
+        cpu.grid_columnconfigure(1, weight=1)
+        cpu.grid_rowconfigure(0, weight=1)
+        reg_canvas, reg = self._panel_redondeado(
+            cpu, "Registros del núcleo en curso", height=420)
+        reg_canvas.grid(row=0, column=0, sticky=tk.NSEW, padx=(0, 6), pady=0)
         self.l_reg = {}
         for k, r in enumerate(self.REGISTROS):
-            ttk.Label(reg, text=r, font=FUENTE_B, width=4).grid(row=k, column=0, sticky=tk.W)
-            lbl = tk.Label(reg, text="", font=FUENTE, anchor=tk.W, width=58, bg="white",
-                           relief=tk.GROOVE, padx=4)
-            lbl.grid(row=k, column=1, sticky=tk.W, pady=1)
+            ttk.Label(reg, text=r, font=FUENTE_B, width=4,
+                      style="Card.TLabel").grid(row=k, column=0, sticky=tk.W)
+            lbl = tk.Label(reg, text="", font=FUENTE, anchor=tk.W, width=58,
+                           bg=PANEL, fg=TEXTO, relief=tk.FLAT, padx=4,
+                           highlightthickness=1, highlightbackground=BORDER)
+            lbl.grid(row=k, column=1, sticky=tk.W, pady=2)
             self.l_reg[r] = lbl
 
-        psw = ttk.LabelFrame(der, text="PSW (banderas) y núcleos", padding=6)
-        psw.pack(fill=tk.X, pady=(6, 0))
+        derecha = tk.Frame(cpu, bg=FONDO)
+        derecha.grid(row=0, column=1, sticky=tk.NSEW, padx=(6, 0))
+        psw_canvas, psw = self._panel_redondeado(
+            derecha, "PSW (banderas) y núcleos", height=180)
+        psw_canvas.pack(fill=tk.X)
         self.l_flag = {}
         for k, b in enumerate(self.BANDERAS):
-            lbl = tk.Label(psw, text="", font=FUENTE_B, width=7, relief=tk.GROOVE, bg="white")
+            lbl = tk.Label(psw, text="", font=FUENTE_B, width=7, relief=tk.FLAT,
+                           bg=PANEL, fg=TEXTO, highlightthickness=1,
+                           highlightbackground=BORDER)
             lbl.grid(row=0, column=k, padx=2)
             self.l_flag[b] = lbl
-        self.l_nucleo = ttk.Label(psw, text="", font=FUENTE)
-        self.l_nucleo.grid(row=1, column=0, columnspan=6, sticky=tk.W, pady=(4, 0))
+        self.l_nucleo = ttk.Label(psw, text="", font=FUENTE,
+                                  style="Card.TLabel")
+        self.l_nucleo.grid(row=1, column=0, columnspan=6,
+                           sticky=tk.W, pady=(8, 0))
+        ult_canvas, ult = self._panel_redondeado(
+            derecha, "Última instrucción ejecutada y su efecto", height=220)
+        ult_canvas.pack(fill=tk.BOTH, expand=True, pady=(12, 0))
+        self.t_efecto = tk.Text(ult, height=5, font=FUENTE, wrap=tk.WORD,
+                                bg=PANEL, fg=TEXTO, relief=tk.FLAT,
+                                highlightthickness=1, highlightbackground=BORDER)
+        self.t_efecto.pack(fill=tk.BOTH, expand=True)
 
-        ult = ttk.LabelFrame(der, text="Última instrucción ejecutada y su efecto", padding=6)
-        ult.pack(fill=tk.X, pady=(6, 0))
-        self.t_efecto = tk.Text(ult, height=5, font=FUENTE, wrap=tk.WORD, bg="#fbfbf4",
-                                relief=tk.FLAT)
-        self.t_efecto.pack(fill=tk.X)
-
-        cuaderno = ttk.Notebook(der)
-        cuaderno.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
-
-        # --- pestaña: pila y variables
-        abajo = ttk.Frame(cuaderno)
-        cuaderno.add(abajo, text="Pila y variables")
-        pil = ttk.LabelFrame(abajo, text="Pila en memoria (desde SP)", padding=4)
-        pil.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        self.pila = ttk.Treeview(pil, columns=("dir", "valor"), show="headings", height=8)
+        # --- pestaña: pila
+        tab = self._tab_frames["pila"]
+        pil_canvas, pil = self._panel_redondeado(
+            tab, "Pila en memoria (desde SP)", height=600)
+        pil_canvas.pack(fill=tk.BOTH, expand=True)
+        self.pila = ttk.Treeview(pil, columns=("dir", "valor"),
+                                 show="headings", height=8)
         self.pila.heading("dir", text="Dir", anchor=tk.W)
         self.pila.heading("valor", text="Palabra", anchor=tk.W)
-        self.pila.column("dir", width=80, anchor=tk.W)
-        self.pila.column("valor", width=170, anchor=tk.W)
+        self.pila.column("dir", width=120, anchor=tk.W)
+        self.pila.column("valor", width=260, anchor=tk.W)
         self.pila.tag_configure("cambio", background=AMARILLO)
         self.pila.pack(fill=tk.BOTH, expand=True)
 
-        var = ttk.LabelFrame(abajo, text="Variables del programa", padding=4)
-        var.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
+        # --- pestaña: variables
+        tab = self._tab_frames["variables"]
+        var_canvas, var = self._panel_redondeado(
+            tab, "Variables del programa", height=600)
+        var_canvas.pack(fill=tk.BOTH, expand=True)
         self.vars = ttk.Treeview(var, columns=("nombre", "dir", "ent", "dbl"),
                                  show="headings", height=8)
-        for c, t, w in (("nombre", "Nombre", 70), ("dir", "Dir", 44),
-                        ("ent", "Entero", 165), ("dbl", "Como double", 105)):
+        for c, t, w in (("nombre", "Nombre", 140), ("dir", "Dir", 80),
+                        ("ent", "Entero", 220), ("dbl", "Como double", 220)):
             self.vars.heading(c, text=t, anchor=tk.W)
             self.vars.column(c, width=w, anchor=tk.W)
         sbv = ttk.Scrollbar(var, orient=tk.VERTICAL, command=self.vars.yview)
@@ -249,45 +437,111 @@ class Visor:
         self.vars.tag_configure("cambio", background=AMARILLO)
         self.vars.pack(fill=tk.BOTH, expand=True)
         for n, v, _c in self.variables:
-            self.vars.insert("", tk.END, iid=f"v{v}", values=(n, f"{v:04X}", "", ""))
+            self.vars.insert("", tk.END, iid=f"v{v}",
+                             values=(n, f"{v:04X}", "", ""))
 
         # --- pestaña: montículo
-        tab_heap = ttk.Frame(cuaderno)
-        cuaderno.add(tab_heap, text="Montículo (heap)")
-        self.heap_resumen = ttk.Label(tab_heap, text="", font=FUENTE_B, anchor=tk.W,
-                                      justify=tk.LEFT)
+        tab = self._tab_frames["monticulo"]
+        heap_canvas, heap = self._panel_redondeado(
+            tab, "Montículo (heap)", height=600)
+        heap_canvas.pack(fill=tk.BOTH, expand=True)
+        self.heap_resumen = ttk.Label(heap, text="", font=FUENTE_B,
+                                      anchor=tk.W, justify=tk.LEFT,
+                                      style="Section.TLabel")
         self.heap_resumen.pack(fill=tk.X, padx=4, pady=(4, 2))
-        self.heap_canvas = tk.Canvas(tab_heap, height=92, bg="#f7f7f7",
-                                     highlightthickness=0)
+        self.heap_canvas = tk.Canvas(heap, height=92, bg=PANEL,
+                                     highlightthickness=1,
+                                     highlightbackground=BORDER)
         self.heap_canvas.pack(fill=tk.X, padx=4)
         self.heap_canvas.bind("<Configure>", lambda _e: self._dibujar_monticulo())
-        self.heap_nota = ttk.Label(tab_heap, text="", font=FUENTE, foreground="#555555",
-                                   anchor=tk.W)
+        self.heap_nota = ttk.Label(heap, text="", font=FUENTE,
+                                   foreground=MUTE, anchor=tk.W,
+                                   style="Card.TLabel")
         self.heap_nota.pack(fill=tk.X, padx=4, pady=(2, 2))
-        cols_h = ("dir", "fin", "estado", "palabras", "bytes", "payload", "next", "prev")
-        self.heap_tabla = ttk.Treeview(tab_heap, columns=cols_h, show="headings", height=7)
-        for c, t, w in (("dir", "Dir", 58), ("fin", "Fin", 58), ("estado", "Estado", 62),
-                        ("palabras", "Pal.", 42), ("bytes", "Bytes", 48),
-                        ("payload", "Payload", 58), ("next", "Next libre", 62),
-                        ("prev", "Prev libre", 62)):
+        cols_h = ("dir", "fin", "estado", "palabras", "bytes",
+                  "payload", "next", "prev")
+        self.heap_tabla = ttk.Treeview(heap, columns=cols_h,
+                                       show="headings", height=7)
+        for c, t, w in (("dir", "Dir", 58), ("fin", "Fin", 58),
+                        ("estado", "Estado", 62), ("palabras", "Pal.", 42),
+                        ("bytes", "Bytes", 48), ("payload", "Payload", 58),
+                        ("next", "Next libre", 62), ("prev", "Prev libre", 62)):
             self.heap_tabla.heading(c, text=t, anchor=tk.W)
-            self.heap_tabla.column(c, width=w, anchor=tk.W, stretch=(c == "estado"))
-        sbh = ttk.Scrollbar(tab_heap, orient=tk.VERTICAL, command=self.heap_tabla.yview)
+            self.heap_tabla.column(c, width=w, anchor=tk.W,
+                                   stretch=(c == "estado"))
+        sbh = ttk.Scrollbar(heap, orient=tk.VERTICAL,
+                           command=self.heap_tabla.yview)
         self.heap_tabla.configure(yscrollcommand=sbh.set)
         sbh.pack(side=tk.RIGHT, fill=tk.Y)
-        self.heap_tabla.pack(fill=tk.BOTH, expand=True, padx=(4, 0), pady=(0, 4))
-        self.heap_tabla.tag_configure("ocupado", background="#ffe0e0")
-        self.heap_tabla.tag_configure("libre", background="#dcf5dc")
+        self.heap_tabla.pack(fill=tk.BOTH, expand=True,
+                             padx=(4, 0), pady=(0, 4))
+        self.heap_tabla.tag_configure("ocupado", background="#f2d5cd")
+        self.heap_tabla.tag_configure("libre", background="#dce7cf")
         self.heap_tabla.tag_configure("ultimo", background=AMARILLO)
 
-        con = ttk.LabelFrame(der, text="Consola de la máquina (OUT)", padding=4)
-        con.pack(fill=tk.BOTH, expand=False, pady=(6, 0))
-        self.consola = tk.Text(con, height=7, font=FUENTE, bg="#101418", fg="#d8f5d0",
-                               insertbackground="white")
+        # --- pestaña: consola
+        tab = self._tab_frames["consola"]
+        con_canvas, con = self._panel_redondeado(
+            tab, "Consola de la máquina (OUT)", height=600)
+        con_canvas.pack(fill=tk.BOTH, expand=True)
+        self.consola = tk.Text(con, height=7, font=FUENTE, bg=CONSOLA,
+                               fg=VERDE_PALE, insertbackground=BLANCO,
+                               relief=tk.FLAT, highlightthickness=1,
+                               highlightbackground=OLIVA)
         self.consola.pack(fill=tk.BOTH, expand=True)
+
+        self._mostrar_tab("programa")
 
         self.raiz.bind("<F10>", lambda _e: self.paso())
         self.raiz.bind("<F5>", lambda _e: self.alternar())
+
+    def _mostrar_estado(self, texto: str):
+        self.estado.itemconfigure(self.estado_texto, text=texto)
+
+    def _panel_redondeado(self, parent, titulo: str, **_pack):
+        """Crea un panel con fondo redondeado y contenido transparente."""
+        canvas = tk.Canvas(parent, bg=FONDO, highlightthickness=0,
+                           height=_pack.get("height", 160))
+        frame = tk.Frame(canvas, bg=PANEL)
+        ventana = canvas.create_window(10, 34, anchor=tk.NW, window=frame)
+        fondo = _redondear_rect(canvas, 2, 2, 1, 1, 14,
+                                fill=PANEL, outline=BORDER)
+        canvas.create_rectangle(18, 8, 58, 11, fill=ROJO, outline="")
+        canvas.create_oval(18, 14, 24, 20, fill=ROJO, outline="")
+        canvas.create_text(31, 17, anchor=tk.W, text=titulo,
+                           fill=ACENTO, font=FUENTE_IDENTIDAD)
+
+        def ajustar(_ev=None):
+            ancho = max(1, canvas.winfo_width())
+            alto = max(1, canvas.winfo_height())
+            canvas.delete(fondo)
+            fondo_nuevo = _redondear_rect(
+                canvas, 2, 2, ancho - 2, alto - 2, 14,
+                fill=PANEL, outline=BORDER)
+            canvas.tag_lower(fondo_nuevo)
+            canvas.coords(ventana, 10, 34)
+            canvas.itemconfigure(ventana, width=max(1, ancho - 20),
+                                 height=max(1, alto - 44))
+
+        canvas.bind("<Configure>", ajustar)
+        return canvas, frame
+
+    def _mostrar_tab(self, clave: str):
+        """Cambia la pestaña visible y actualiza el estado de la navegación."""
+        if clave not in self._tab_frames:
+            return
+        self._tab_actual = clave
+        for nombre, marco in self._tab_frames.items():
+            marco.pack_forget()
+            activo = nombre == clave
+            boton = self._tab_buttons[nombre]
+            boton.config(
+                image=self._tab_imgs[nombre]["activo" if activo else "inactivo"],
+                bg=ROJO if activo else VERDE_PALE,
+                fg=BLANCO if activo else MUTE,
+                highlightthickness=0,
+            )
+        self._tab_frames[clave].pack(fill=tk.BOTH, expand=True)
 
     # ---------------------------------------------------------- máquina
     def _capturar(self, *args, **_kw):
@@ -297,7 +551,7 @@ class Visor:
 
     def reiniciar(self):
         self.corriendo = False
-        self.b_correr.config(text="Ejecutar (F5)")
+        self.b_correr.config(image=self.img_ejecutar)
         self.errores = []
         self.emu = nueva_maquina(self.codigo, silencio=True, destino=self._capturar)
         self.pasos = 0
@@ -354,15 +608,15 @@ class Visor:
     def _detener(self, motivo: str):
         self._motivo = motivo
         self.corriendo = False
-        self.b_correr.config(text="Ejecutar (F5)")
-        self.estado.config(text=motivo)
+        self.b_correr.config(image=self.img_ejecutar)
+        self._mostrar_estado(motivo)
 
     def alternar(self):
         if self.corriendo:
             self._detener(f"Pausa tras {self.pasos:,} instrucciones.")
             return
         self.corriendo = True
-        self.b_correr.config(text="Pausa (F5)")
+        self.b_correr.config(image=self.img_pausa)
         self._tick()
 
     def _tick(self):
@@ -386,7 +640,7 @@ class Visor:
         """Corre a toda velocidad (refrescando de vez en cuando) hasta HALT o
         hasta un punto de parada."""
         self.corriendo = True
-        self.b_correr.config(text="Pausa (F5)")
+        self.b_correr.config(image=self.img_pausa)
 
         def tramo():
             if not self.corriendo:
@@ -404,8 +658,8 @@ class Visor:
 
     def interrumpir(self):
         self.emu.interrupt_pending = True
-        self.estado.config(text="Interrupción pendiente: se atiende en el próximo ciclo "
-                                "si PSW.I = 1.")
+        self._mostrar_estado("Interrupción pendiente: se atiende en el próximo ciclo "
+                             "si PSW.I = 1.")
 
     def _alternar_parada(self, _ev):
         iid = self.lista.focus()
@@ -512,7 +766,7 @@ class Visor:
             self.heap_tabla.delete(*self.heap_tabla.get_children())
             self.heap_canvas.delete("all")
             self.heap_canvas.create_text(10, 20, anchor=tk.W,
-                                         text="sin montículo", fill="#777777")
+                                         text="sin montículo", fill=MUTE)
             self.heap_sig = None
             return
 
@@ -570,7 +824,7 @@ class Visor:
         self.heap_bloques = getattr(self, "heap_bloques", [])
         if not self.heap_bloques:
             c.create_text(10, 24, anchor=tk.W, text="montículo vacío",
-                          fill="#777777", font=FUENTE)
+                          fill=MUTE, font=FUENTE)
             return
         ancho = max(200, c.winfo_width() - 8)
         alto = 58
@@ -580,27 +834,27 @@ class Visor:
         x = x0
         for i, b in enumerate(self.heap_bloques):
             w = max(2.0, (b.bytes / tramo) * (ancho - 2))
-            color = "#e57373" if b.usado else "#81c784"
+            color = ROJO if b.usado else OLIVA
             c.create_rectangle(x, y0, x + w, y0 + alto, fill=color,
-                               outline="#333333")
+                               outline=CONSOLA)
             # cabecera y pie, si hay espacio
             if w >= 10:
                 c.create_rectangle(x, y0, x + min(3.0, w / 3), y0 + alto,
-                                   fill="#555555", outline="")
+                                   fill=CONSOLA, outline="")
                 c.create_rectangle(x + max(0, w - 3), y0, x + w, y0 + alto,
-                                   fill="#555555", outline="")
+                                   fill=CONSOLA, outline="")
             if w >= 52:
                 etiqueta = f"0x{b.dir:04X}\n{b.estado}\n{b.tam_palabras} pal."
                 c.create_text(x + w / 2, y0 + alto / 2, text=etiqueta,
-                              fill="white", font=("TkDefaultFont", 8, "bold"))
+                              fill=BLANCO, font=("TkDefaultFont", 8, "bold"))
             x += w
         c.create_text(x0, y0 + alto + 8, anchor=tk.W,
                       text=f"0x{base:04X} (base)  →  crece hacia abajo  ←  0x{tope:04X} (tope)",
-                      fill="#444444", font=FUENTE)
+                      fill=TEXTO, font=FUENTE)
         if self.heap_errores:
             c.create_text(x0, y0 + alto + 26, anchor=tk.W,
                           text="Error de formato: " + self.heap_errores[0],
-                          fill="#b00020", font=FUENTE)
+                          fill=ROJO, font=FUENTE)
 
     def _refrescar(self, antes: dict, vals_antes: dict | None = None):
         """Muestra el estado actual. Se resalta lo que cambió respecto de
@@ -619,12 +873,13 @@ class Visor:
         }
         for r, txt in valores.items():
             cambio = r in ("TOS", "NOS", "SP", "BP") and mismo and antes[r] != ahora[r]
-            self.l_reg[r].config(text=txt, bg=AMARILLO if cambio else "white")
+            self.l_reg[r].config(text=txt, bg=AMARILLO if cambio else PANEL)
         for b in self.BANDERAS:
             v = e.PSW.get(b, 0)
             cambio = mismo and antes["PSW"].get(b, 0) != v
             self.l_flag[b].config(text=f"{b}={v}",
-                                  bg=AMARILLO if cambio else ("#c8f0c8" if v else "white"))
+                                  bg=AMARILLO if cambio else
+                                  (VERDE_CLARO if v else PANEL))
         act = [k for k in (0, 1) if e._activos[k]]
         self.l_nucleo.config(text=f"Núcleo en curso: {e._nucleo} (CORE_ID={e.PSW.get('CORE_ID', 0)})"
                                   f" · activos: {act} · instrucciones: {self.pasos:,}"
@@ -643,7 +898,7 @@ class Visor:
             texto = f"PC=0x{e.PC:04X}: rutina del mini-SO (fuera del programa)"
         else:
             texto = ""
-        self.estado.config(text=self._motivo or texto)
+        self._mostrar_estado(self._motivo or texto)
         # pila en memoria
         self.pila.delete(*self.pila.get_children())
         sp_ant = antes["SP"]
