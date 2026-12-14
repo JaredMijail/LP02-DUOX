@@ -125,7 +125,8 @@ Dir      Fin      Estado   Palabras  Payload   Next     Prev
 ```
 
 El programa de la sección 4 debe imprimir `11,22,33` y `7`. Su versión
-completa, `prueba6_memoria_dinamica.dx`, se compiló y ejecutó en el
+completa, `06_pruebas_e_integracion/fuentes/prueba6_memoria_dinamica.dx`,
+se compiló y ejecutó en el
 documento 06 (escenario I3).
 
 ## 6. El visor y la pestaña *Montículo (heap)*

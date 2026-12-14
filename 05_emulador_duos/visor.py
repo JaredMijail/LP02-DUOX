@@ -60,9 +60,9 @@ ACENTO = ROJO
 ACENTO_HOVER = "#7d1e06"
 BLANCO = "#ffffff"
 
-LOGO_PATH = os.path.join(RAIZ, "LOGO DUOS.png")
-VISOR_PATH = os.path.join(RAIZ, "Visor.png")
 RECURSOS = os.path.join(AQUI, "recursos")
+LOGO_PATH = os.path.join(RECURSOS, "identidad", "LOGO DUOS.png")
+VISOR_PATH = os.path.join(RECURSOS, "identidad", "Visor.png")
 
 
 def _cargar_fuentes() -> None:

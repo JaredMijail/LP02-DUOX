@@ -66,6 +66,8 @@ LP02-DUOX/
 │   ├── Pruebas y trazabilidad.md            #   Pruebas de escritorio y resultados en DUOS (5 casos)
 │   ├── Analisis pruebas.pdf                 #   Informe PDF de experimentación y resultados
 │   ├── resultados/                          #   Ensambladores .asm generados para los 5 casos
+│   ├── fuentes/                             #   Fuentes DUOXC usados por integración
+│   ├── proyecto_memoria/                    #   Escenarios E1-E4 y experimento de rendimiento
 │   └── tarea29/                             #   Integración con librería estructuras.inc (listas/matrices)
 │
 ├── docs/                                    # Arquitectura hardware, bibliotecas, memoria y enunciados
@@ -76,13 +78,15 @@ LP02-DUOX/
 │   ├── informes/                            #   Informe técnico FPU IEEE 754 (.docx)
 │   └── enunciados/                          #   Taller 1.md y Taller2.md
 │
-├── entregables/                             # Entregables PDF oficiales del Taller #02 (01..06)
+├── entregables/                             # PDF del Taller #02 y del proyecto final
 │   ├── 01_marco_teorico.pdf
 │   ├── 02_descripcion_justificacion.pdf
 │   ├── 03_diseno_uml.pdf
 │   ├── 04_codigo_fuente.pdf
 │   ├── 05_manual_usuario_tecnico.pdf
-│   └── 06_experimentacion_resultados.pdf
+│   ├── 06_experimentacion_resultados.pdf
+│   ├── README.md                            #   Explica ambos conjuntos de entregables
+│   └── proyecto_final/                      #   PF_01..PF_06 del proyecto de memoria
 │
 ├── historico/                               # Material histórico v0 (fuera del build)
 ├── probar_todo.py                           # Ejecutor unificado de pruebas desde la raíz

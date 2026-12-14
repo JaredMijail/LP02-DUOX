@@ -65,7 +65,8 @@ python3 04_cargador/ejecutar.py output.asm            # consola
 python3 04_cargador/ejecutar.py output.asm --visor    # visor
 ```
 
-### 3.1 I1 · Euclides con el primer operando en el montículo (`prueba1_euclides.dx`)
+### 3.1 I1 · Euclides con el primer operando en el montículo
+(`06_pruebas_e_integracion/fuentes/prueba1_euclides.dx`)
 
 ```c
 #DEFINE NUMB 105
@@ -96,7 +97,8 @@ guardado en el montículo llega correctamente a la función. En `free(v)` el
 bloque se marca libre y, como está en la base, al terminar la base vuelve a
 `0xF000`. Esto prueba la integración de las cinco etapas.
 
-### 3.2 I2 · Fibonacci y matriz (`prueba5_arreglos_matrices.dx`)
+### 3.2 I2 · Fibonacci y matriz
+(`06_pruebas_e_integracion/fuentes/prueba5_arreglos_matrices.dx`)
 
 ```c
 int* v = malloc(2 * sizeof(int));
@@ -117,7 +119,8 @@ programa no llama a `free(v)`. Es una **fuga de memoria**. No produce un
 error, porque la gestión es manual, pero la herramienta la hace visible. Es
 exactamente el tipo de defecto que el visor permite enseñar.
 
-### 3.3 I3 · Arreglo dinámico y lista enlazada (`prueba6_memoria_dinamica.dx`)
+### 3.3 I3 · Arreglo dinámico y lista enlazada
+(`06_pruebas_e_integracion/fuentes/prueba6_memoria_dinamica.dx`)
 
 ```c
 int* v = malloc(3 * sizeof(int));  v[0] = 11; v[1] = 22; v[2] = 33;

@@ -25,9 +25,9 @@ PREPROCESADOR_PATH = os.path.join(RAIZ, "01_preprocesador", "pp.py")
 BIBLIOTECAS_PATH = os.path.join(RAIZ, "03_ensamblador", "bibliotecas")
 if CARGADOR_DIR not in sys.path:
     sys.path.insert(0, CARGADOR_DIR)
-LOGO_PATH = os.path.join(RAIZ, "LOGO DUOS.png")
-VISOR_PATH = os.path.join(RAIZ, "Visor.png")
 RECURSOS = os.path.join(AQUI, "recursos")
+LOGO_PATH = os.path.join(RECURSOS, "identidad", "LOGO DUOS.png")
+VISOR_PATH = os.path.join(RECURSOS, "identidad", "Visor.png")
 
 ROJO = "#a72608"
 OLIVA = "#8a9c6e"
